@@ -1,0 +1,95 @@
+{
+  "archivedOn": "2026-11-02",
+  "description": "本项目相关历史HTML；当前说明书位于../user-manual/系统使用说明书.html",
+  "count": 11,
+  "pages": [
+    {
+      "file": "20261031-231917-R-Pan本地运行.html",
+      "title": "R-Pan 已在本地运行",
+      "category": "project",
+      "originalFile": "r-pan-20261031-231917.html",
+      "sha256": "0b79183337f499d9843c4cf9e165ddde15a8c3f9d98074a640822594dceba5c6",
+      "bytes": 146302
+    },
+    {
+      "file": "20261031-235005-R-Pan项目认知地图.html",
+      "title": "R-Pan 项目认知地图",
+      "category": "project",
+      "originalFile": "r-pan-20261031-235005.html",
+      "sha256": "a5a039f5bd23e26503581e4959c706764fb12be504383b7db2483bcf45faf590",
+      "bytes": 216610
+    },
+    {
+      "file": "20261031-235830-文件分享完整代码流程.html",
+      "title": "一次文件分享，代码怎样走完全程？",
+      "category": "project",
+      "originalFile": "page-20261031-235830.html",
+      "sha256": "f080ede6d58d27b0c85f6821581666b77c156e4a15e86fd3468b7b75eea3aed8",
+      "bytes": 239565
+    },
+    {
+      "file": "20261031-235921-从加密网盘到策略隐私共享.html",
+      "title": "从加密网盘到策略隐私共享",
+      "category": "research",
+      "originalFile": "page-20261031-235921.html",
+      "sha256": "9465bff2d610f5e59ff79df014f47bc69b974bb2505fd5f2ed26601703c1471e",
+      "bytes": 175235
+    },
+    {
+      "file": "20261101-001110-文件分享修复与验证报告.html",
+      "title": "文件分享修复与验证报告",
+      "category": "project",
+      "originalFile": "page-20261101-001110.html",
+      "sha256": "08507a21d73cf38f13d594d754c08b34392458d5f294899e88b8bf05732f89fb",
+      "bytes": 179516
+    },
+    {
+      "file": "20261101-001402-策略隐藏应用场景调研.html",
+      "title": "策略隐藏论文的应用场景调研",
+      "category": "research",
+      "originalFile": "page-20261101-001402.html",
+      "sha256": "f29575cc1f151af44aba9fd1031836fcba3dd66b0c6e6f66bbab68d40902ed68",
+      "bytes": 163764
+    },
+    {
+      "file": "20261101-004741-远程会诊策略隐私项目背景.html",
+      "title": "项目背景：远程会诊资料的策略隐私保护",
+      "category": "research",
+      "originalFile": "page-20261101-004741.html",
+      "sha256": "9325e41d0d3d68b3537d11b9790e3b2f06c5391e0dd6553326758c79cd18e798",
+      "bytes": 158277
+    },
+    {
+      "file": "20261101-021921-权限模型与策略隐藏边界.html",
+      "title": "医联的权限模型与策略隐藏边界",
+      "category": "project",
+      "originalFile": "page-20261101-021921.html",
+      "sha256": "fee34698180fef4db08db93399cb885a6c8079bb2e5fd170f5984a6ceb697171",
+      "bytes": 145647
+    },
+    {
+      "file": "20261101-025522-密文预览与访问策略.html",
+      "title": "为什么密文预览里没有访问策略？",
+      "category": "project",
+      "originalFile": "page-20261101-025522.html",
+      "sha256": "1b94840fed4d4e413b1d42fcd6b787fafbd60ecfd866c37647a03624da6fae53",
+      "bytes": 146986
+    },
+    {
+      "file": "20261101-030021-CP-ABE策略与密文分开保存.html",
+      "title": "CP-ABE 的策略在密文中，为什么还能分开保存？",
+      "category": "project",
+      "originalFile": "cp-abe-20261101-030021.html",
+      "sha256": "be7fb048fcb0e6d269ebc15d87869e3f95a52979dbfb4030638b10b1cbd63612",
+      "bytes": 146537
+    },
+    {
+      "file": "20261101-132024-系统使用说明书初版.html",
+      "title": "医联 MediLink 系统使用说明书",
+      "category": "historical-manual",
+      "originalFile": "medilink-20261101-132024.html",
+      "sha256": "172d047d4feff8f50c57097859ab235d37784fe9d0440b2ee41e82080859f76f",
+      "bytes": 2897610
+    }
+  ]
+}

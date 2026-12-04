@@ -1,0 +1,39 @@
+sequenceDiagram
+    actor U as 用户
+    participant F as 前端 / 桌面端
+    participant B as 后端
+    participant D as MySQL
+    participant R as Redis
+    participant K as 密钥存储
+    U->>F: 输入账号与密码
+    F->>B: POST /user/login
+    B->>D: 核对账号与密码哈希
+    alt 校验失败
+        B-->>F: 业务错误
+        F-->>U: 提示登录失败
+    else 校验通过
+        rect rgb(242, 249, 246)
+            B->>R: 保存当前 JWT 会话
+            B->>D: 查询当前身份属性
+            B->>K: 签发 SK 并用密码加密保存
+            B-->>F: 返回登录令牌
+        end
+        F->>B: GET /user/
+        B->>R: 校验当前会话
+        B->>D: 查询角色、属性与根目录
+        B-->>F: 返回用户信息
+        opt Electron 桌面端
+            F->>B: GET /cpabe/getPK、getSK
+            B->>K: 读取公钥和加密私钥
+            B-->>F: 返回密钥
+            Note over F: 写入本地密钥<br/>保存解锁配置
+        end
+        F->>B: GET /user/checkDefaultPassword
+        B-->>F: 返回默认密码标记
+        alt 默认密码
+            F-->>U: 显示初始改密弹窗
+        else 非默认密码
+            Note over F: 按勾选状态保存或清除本机登录记忆
+            F-->>U: 按角色进入对应主页
+        end
+    end

@@ -1,0 +1,110 @@
+# 本地运行
+
+在 Windows PowerShell 中，从仓库根目录执行：
+
+```powershell
+cd D:\04_code\file-encrypt
+.\scripts\start-local.ps1
+```
+
+脚本依次启动独立 MySQL、Redis、RocketMQ NameServer/Broker、Spring Boot、Vite 和 Electron。后端冷启动约需 1–2 分钟。重复执行会复用本脚本已启动的进程；端口被其他进程占用时会停止并报告错误。
+
+| 入口 | 地址 |
+| --- | --- |
+| 桌面客户端 | 脚本自动打开的 MediLink 窗口 |
+| 前端开发页面 | http://localhost:3000 |
+| 后端接口文档 | http://127.0.0.1:8082/doc.html |
+| 独立 MySQL | 127.0.0.1:13306，数据库 `medilink_local` |
+| 独立 Redis | 127.0.0.1:16379，DB 1 |
+| RocketMQ NameServer / Broker | 19876 / 11911（原端口被 Windows 占用时选 21911） |
+
+浏览器可用于界面开发。登录后的本地密钥初始化、下载和加解密依赖 Electron，请使用桌面窗口体验完整流程。
+
+## 测试账号
+
+首次启动自动创建 27 个医疗协作账号，初始密码为 `MediLinkLocal123!`（以 `.local/local-secrets.json` 的 `demoPassword` 为准）。以下账号适合演示：
+
+| 账号 | 角色 | 属性 |
+| --- | --- | --- |
+| `medadmin` | 陆宁，平台管理员 | 管理身份与属性，不自动获得临床资料解密权限 |
+| `drchen01` | 陈明，主治医师 | 云州市中心医院 · 心血管内科 |
+| `drwang01` | 王静，主任医师 | 海川大学附属第一医院 · 心血管内科 |
+| `drli01` | 李远，副主任医师 | 青岚区人民医院 · 神经内科，用于跨科室拒绝验证 |
+| `drdu01` | 杜晓，住院医师 | 滨江市妇幼保健院 · 呼吸与危重症医学科，授权待审核 |
+
+账号密码使用项目的盐值和哈希算法生成。私钥使用同一密码加密，并在登录时按当前属性重新签发。初始化器只在 `local` profile 下运行。旧演示账号 `testuser / testuser1` 分别迁移为 `drchen01 / drwang01`，保留原 ID、密码、文件和共享；已迁移账号不因重启重置。旧教育属性迁移为科室及职称，新建姓名、医院、协作角色及授权状态等属性。
+
+全部机构、医生、患者与文档为虚构数据。完整清单与验证流程见 [MEDICAL-DEMO.md](MEDICAL-DEMO.md)。首次填充案例资料执行：
+
+```powershell
+.\scripts\seed-medical-demo.ps1
+```
+
+此脚本生成并上传 54 组案例、242 份原始文件及 54 份加密共享副本。可重复运行，按账号、文件夹和文件名复用现有数据；不会清空资料库。需要 Node.js 18+ 和带 `reportlab`、`Pillow` 的 Python（可用 `-Python` 指定路径）。账号登录会替换其现有会话，验证完成后重新登录客户端即可。
+
+原始 `fileEncryptSystem.sql` 含历史账号哈希和其他机器的文件路径。本地脚本仅向空的独立库导入表结构，随后创建上述测试数据，不导入历史记录。已有的系统 MySQL（3306）及仓库内的原始密钥数据保持不变。
+
+## 常用命令
+
+```powershell
+# 停止本脚本管理的进程，保留数据
+.\scripts\stop-local.ps1
+
+# 重新构建后端并启动；修改后端代码后先停止旧进程
+.\scripts\stop-local.ps1
+.\scripts\start-local.ps1 -Build
+
+# 仅启动后台服务和前端开发服务器
+.\scripts\start-local.ps1 -NoDesktop
+
+# 登录、上传下载及 AES/CP-ABE 验证
+node .\scripts\smoke-local.mjs
+
+# 策略树、前端错误提示与完整跨用户分享回归
+node --test .\scripts\test-share-client.mjs
+node .\scripts\smoke-share.mjs
+```
+
+自检使用三个测试账号，会使这些账号原有登录会话失效；完成后可重新登录桌面端。测试上传文件会移入回收站。自检验证匹配属性的用户可恢复文件，属性不匹配的用户无法恢复加密密钥。
+
+`smoke-share.mjs` 通过真实 HTTP 接口和桌面端 Java 桥接方法，验证原文件上传、密文分片上传、CT 保存、分享创建、接收列表、下载与解密。覆盖 OR、嵌套 AND/OR、三属性 AND、单属性文本策略及错误路径，并比较恢复文件的字节。报告保存于 `.local/smoke-share/<运行编号>/report.json`；测试分享会取消，上传文件会移入回收站。该脚本不执行桌面窗口鼠标操作。
+
+## 本地工具与配置
+
+依赖：JDK 8、Maven 3.x、Node 22/npm、MySQL 8 Windows 二进制文件、Windows Redis。脚本会复用本机工具，首次运行记录路径至 `.local/tools.json`。它优先识别当前机器的 `D:\develop_tools` 安装目录，也可在首次运行前用环境变量指定可执行文件：
+
+```powershell
+$env:MEDILINK_JAVA = 'C:\tools\jdk8\bin\java.exe'
+$env:MEDILINK_MAVEN = 'C:\tools\maven\bin\mvn.cmd'
+$env:MEDILINK_MYSQLD = 'C:\tools\mysql\bin\mysqld.exe'
+$env:MEDILINK_REDIS = 'C:\tools\redis\redis-server.exe'
+$env:MEDILINK_NODE = 'C:\tools\nodejs\node.exe'
+```
+
+已有 `.local/tools.json` 时直接编辑其中的路径。Maven 使用 `scripts/maven-settings.xml`，避免依赖本机已有镜像及编译 profile。构建脚本将仓库 `CPABE/lab` 中的两个 JPBC 2.0.0 JAR 安装到本地 Maven 仓库，然后构建算法并更新 `GP-client/electron/res/CPABE.jar`，再构建后端。修改算法后须重新构建并重启桌面进程。
+
+RocketMQ 4.9.8 从 [Apache 官方下载目录](https://downloads.apache.org/rocketmq/4.9.8/) 获取，并校验 SHA512；解压在 `.local/tools`。
+
+所有本次运行数据集中在已被 Git 忽略的 `.local/`：
+
+| 路径 | 内容 |
+| --- | --- |
+| `local-secrets.json` | 本机数据库密码、测试账号密码、JWT 签名和 ID 编码配置 |
+| `mysql/`、`redis/`、`rocketmq/` | 基础服务数据 |
+| `crypto/` | 本地环境公钥、主密钥、用户私钥和 CP-ABE 密文 |
+| `files/`、`chunks/` | 上传文件及分片 |
+| `client/`、`downloads/` | 桌面配置、客户端密钥和下载文件 |
+| `logs/` | 构建及各进程日志 |
+| `processes.json` | 本脚本管理的进程 ID 和启动时间 |
+
+后端本地配置位于 `GP-server/server/src/main/resources/application-local.yaml`。独立库使用随机密码，通过启动脚本的环境变量传入；不要直接用默认 profile 连接本地测试库。
+
+## 已有安装迁移
+
+本地启动脚本会检查项目专用 MySQL（13306），把原有的 11 张表复制到 `medilink_local`。复制在一致性快照中完成，最后一次性切换到新表名。原库、已有账号的密码、资料路径和分享记录均保留。有多个候选库时，在启动命令中加 `-PreviousDatabase <原库名>` 指定来源。已有完整目标库时直接使用它。
+
+桌面端使用 `~/.medilink` 存放密钥。本地脚本会把项目专用客户端目录中已有的密钥复制到新目录。独立桌面安装可执行 `.\scripts\import-client-keys.ps1 -SourceDirectory <原密钥目录>`；目标中已存在的文件优先。当前用户手册和文件共享 API 使用同一套加密与解密流程。
+
+新本地实例会在 `.local/local-secrets.json` 生成部署密钥。升级已有实例时保留原 JWT 签名值和 ID 编码向量，分别配置 `MEDILINK_JWT_KEY` 和 `MEDILINK_ID_VECTOR`（原有 16 字节值），以继续验证已签发的令牌和分享链接。独立运行服务时，同时设置 `MEDILINK_DB_PASSWORD`。IDEA 配置使用启动脚本生成的本机属性文件。这些配置和私钥只保存在部署环境中。
+
+分享详情的文件列表字段为 `mlUserFileVOList`。对接客户端读取该字段即可获取文件列表。

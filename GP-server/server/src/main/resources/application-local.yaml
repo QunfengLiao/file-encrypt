@@ -1,0 +1,41 @@
+# Used by scripts/start-local.ps1. All services and files are local to this checkout.
+spring:
+  datasource:
+    url: jdbc:mysql://127.0.0.1:13306/medilink_local?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+    username: medilink_local
+    password: ${MEDILINK_DB_PASSWORD}
+  redis:
+    host: 127.0.0.1
+    port: 16379
+    database: 1
+  cloud:
+    stream:
+      rocketmq:
+        binder:
+          name-server: 127.0.0.1:19876
+
+server:
+  address: 127.0.0.1
+  port: 8082
+
+logging:
+  file: ${MEDILINK_LOCAL_DIR}/logs/server.log
+
+medilink:
+  local-demo-password: ${MEDILINK_DEMO_PASSWORD:MediLinkLocal123!}
+  server:
+    share-prefix: http://localhost:3000/share/
+  storage:
+    engine:
+      local:
+        root-file-path: ${MEDILINK_LOCAL_DIR}/files/
+        root-file-chunk-path: ${MEDILINK_LOCAL_DIR}/chunks/
+  bloom:
+    filter:
+      local:
+        items:
+          - name: SHARE_SIMPLE_DETAIL
+            funnel-type-name: LONG
+            expected-insertions: 10000
+            fpp: 0.01
+

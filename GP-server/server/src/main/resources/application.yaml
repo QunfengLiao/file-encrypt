@@ -1,0 +1,100 @@
+spring:
+  redis:
+    database: 1
+    host: 127.0.0.1
+  application:
+    name: medilink-server
+  output:
+    ansi:
+      enabled: always
+  mvc:
+    servlet:
+      load-on-startup: 1
+  servlet:
+    multipart:
+      max-file-size: 3072MB
+      max-request-size: 3072MB
+  datasource:
+    username: root
+    password: ${MEDILINK_DB_PASSWORD}
+    url: jdbc:mysql://127.0.0.1:3306/medilink?characterEncoding=utf8&serverTimeZone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai&useUnicode=true&characterEncoding=UTF-8
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  cloud:
+    stream:
+      rocketmq:
+        binder:
+          name-server: 127.0.0.1:9876
+      bindings:
+        testInput:
+          destination: testTopic
+          group: testTopicGroup1
+        testOutput:
+          destination: testTopic
+        errorLogInput:
+          destination: errorLogTopic
+          group: errorLogGroup
+        deleteFileInput:
+          destination: deleteFileTopic
+          group: deleteFileGroup
+        fileRestoreInput:
+          destination: fileRestoreTopic
+          group: fileRestoreGroup
+        physicalDeleteFileInput:
+          destination: physicalDeleteFileTopic
+          group: physicalDeleteFileGroup
+        userSearchInput:
+          destination: userSearchTopic
+          group: userSearchGroup
+        errorLogOutput:
+          destination: errorLogTopic
+        deleteFileOutput:
+          destination: deleteFileTopic
+        fileRestoreOutput:
+          destination: fileRestoreTopic
+        physicalDeleteFileOutput:
+          destination: physicalDeleteFileTopic
+        userSearchOutput:
+          destination: userSearchTopic
+
+
+mybatis-plus:
+  mapper-locations: classpath:mappers/**/*.xml
+
+server:
+  port: 8082
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: '*'
+        exclude: env,beans
+
+swagger2:
+  show: true
+  group-name: ${spring.application.name}
+  base-package: com.medilink
+  title: medilink-server docs
+  description: medilink-server docs
+  terms-of-service-url: http://127.0.0.1:${server.port}
+  contact-name: MediLink
+  contact-url: https://github.com/QunfengLiao/file-encrypt
+  contact-email: ""
+  version: 1.0
+
+logging:
+  file: ${user.home}/logs/${spring.application.name}/${spring.application.name}.log
+  level:
+    root: INFO
+
+medilink:
+  server:
+    share-prefix: 127.0.0.1:8080/share/
+  bloom:
+    filter:
+      local:
+        items:
+          - name: SHARE_SIMPLE_DETAIL
+            funnel-type-name: LONG
+            expected-insertions: 10000000
+            fpp: 0.01

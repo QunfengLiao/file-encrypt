@@ -1,0 +1,42 @@
+sequenceDiagram
+    actor U as 接收者
+    participant F as 前端
+    participant E as Electron / Java
+    participant B as 后端
+    participant D as MySQL
+    participant S as 文件 / CT 存储
+    U->>F: 选择文件，点击解密下载
+    alt 缺少桌面 API
+        F-->>U: 提示使用桌面端，停止下载
+    else 桌面端可用
+        loop 顺序处理每个选中文件
+            F->>B: GET /cpabe/getStrategy<br/>shareId
+            B->>D: 读取策略树
+            B-->>F: 返回 root 与 nodes
+            Note over F: 统一编号和属性编码
+            F->>E: 下载 CT 与共享密文
+            E->>B: GET /cpabe/getCipher<br/>fileId
+            B->>S: 读取 CT
+            B-->>E: 返回 CT
+            E->>B: GET /share/file/download<br/>fileId + shareId
+            Note over B: 校验会话、期限与文件关联
+            alt 已撤销、到期或失效
+                B-->>E: 返回业务错误
+                E-->>F: 下载失败
+                F-->>U: 提示失败，停止当前批次
+            else 文件有效
+                B->>S: 读取加密文件
+                B-->>E: 返回文件密文
+                rect rgb(241, 248, 245)
+                    Note over E: 保存 .encrypted 原密文<br/>密码解锁 SK → CP-ABE 恢复 S<br/>AES 解密 → 另存明文
+                end
+                alt 口令、属性或 AES 解密失败
+                    E-->>F: 返回错误，保留原密文
+                    F-->>U: 提示失败，停止当前批次
+                else 解密成功
+                    E-->>F: 返回明文与原密文路径
+                    F-->>U: 显示成功及两个保存位置
+                end
+            end
+        end
+    end

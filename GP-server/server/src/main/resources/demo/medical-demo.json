@@ -1,0 +1,1593 @@
+{
+  "version": "medical-demo-v1",
+  "notice": "全部医院、人员、患者与资料均为虚构演示数据，不代表真实医疗记录，不用于临床决策。",
+  "hospitals": [
+    "云州市中心医院",
+    "海川大学附属第一医院",
+    "青岚区人民医院",
+    "松溪县人民医院",
+    "滨江市妇幼保健院",
+    "云州医学影像中心"
+  ],
+  "departments": [
+    "心血管内科",
+    "神经内科",
+    "呼吸与危重症医学科",
+    "肿瘤科",
+    "普外科",
+    "骨科",
+    "儿科",
+    "医学影像科",
+    "远程会诊中心"
+  ],
+  "attributes": [
+    {
+      "id": 101,
+      "name": "科室",
+      "value": "心血管内科",
+      "legacyName": "专业",
+      "legacyValue": "软件工程"
+    },
+    {
+      "id": 102,
+      "name": "职称",
+      "value": "主治医师",
+      "legacyName": "角色",
+      "legacyValue": "学生"
+    },
+    {
+      "id": 103,
+      "name": "职称",
+      "value": "主任医师",
+      "legacyName": "角色",
+      "legacyValue": "教师"
+    },
+    {
+      "id": 2001,
+      "name": "医院",
+      "value": "云州市中心医院"
+    },
+    {
+      "id": 2002,
+      "name": "医院",
+      "value": "海川大学附属第一医院"
+    },
+    {
+      "id": 2003,
+      "name": "医院",
+      "value": "青岚区人民医院"
+    },
+    {
+      "id": 2004,
+      "name": "医院",
+      "value": "松溪县人民医院"
+    },
+    {
+      "id": 2005,
+      "name": "医院",
+      "value": "滨江市妇幼保健院"
+    },
+    {
+      "id": 2006,
+      "name": "医院",
+      "value": "云州医学影像中心"
+    },
+    {
+      "id": 2007,
+      "name": "科室",
+      "value": "神经内科"
+    },
+    {
+      "id": 2008,
+      "name": "科室",
+      "value": "呼吸与危重症医学科"
+    },
+    {
+      "id": 2009,
+      "name": "科室",
+      "value": "肿瘤科"
+    },
+    {
+      "id": 2010,
+      "name": "科室",
+      "value": "普外科"
+    },
+    {
+      "id": 2011,
+      "name": "科室",
+      "value": "骨科"
+    },
+    {
+      "id": 2012,
+      "name": "科室",
+      "value": "儿科"
+    },
+    {
+      "id": 2013,
+      "name": "科室",
+      "value": "医学影像科"
+    },
+    {
+      "id": 2014,
+      "name": "科室",
+      "value": "远程会诊中心"
+    },
+    {
+      "id": 2015,
+      "name": "职称",
+      "value": "副主任医师"
+    },
+    {
+      "id": 2016,
+      "name": "职称",
+      "value": "住院医师"
+    },
+    {
+      "id": 2017,
+      "name": "协作角色",
+      "value": "主诊医师"
+    },
+    {
+      "id": 2018,
+      "name": "协作角色",
+      "value": "会诊专家"
+    },
+    {
+      "id": 2019,
+      "name": "协作角色",
+      "value": "影像医师"
+    },
+    {
+      "id": 2020,
+      "name": "协作角色",
+      "value": "会诊协调员"
+    },
+    {
+      "id": 2021,
+      "name": "协作角色",
+      "value": "平台管理员"
+    },
+    {
+      "id": 2022,
+      "name": "授权状态",
+      "value": "有效授权"
+    },
+    {
+      "id": 2023,
+      "name": "授权状态",
+      "value": "待审核"
+    },
+    {
+      "id": 2024,
+      "name": "姓名",
+      "value": "陈明"
+    },
+    {
+      "id": 2025,
+      "name": "姓名",
+      "value": "刘颖"
+    },
+    {
+      "id": 2026,
+      "name": "姓名",
+      "value": "周岚"
+    },
+    {
+      "id": 2027,
+      "name": "姓名",
+      "value": "孙悦"
+    },
+    {
+      "id": 2028,
+      "name": "姓名",
+      "value": "王静"
+    },
+    {
+      "id": 2029,
+      "name": "姓名",
+      "value": "吴峥"
+    },
+    {
+      "id": 2030,
+      "name": "姓名",
+      "value": "郑敏"
+    },
+    {
+      "id": 2031,
+      "name": "姓名",
+      "value": "冯宇"
+    },
+    {
+      "id": 2032,
+      "name": "姓名",
+      "value": "李远"
+    },
+    {
+      "id": 2033,
+      "name": "姓名",
+      "value": "何安"
+    },
+    {
+      "id": 2034,
+      "name": "姓名",
+      "value": "徐晨"
+    },
+    {
+      "id": 2035,
+      "name": "姓名",
+      "value": "郭婉"
+    },
+    {
+      "id": 2036,
+      "name": "姓名",
+      "value": "赵宁"
+    },
+    {
+      "id": 2037,
+      "name": "姓名",
+      "value": "林澈"
+    },
+    {
+      "id": 2038,
+      "name": "姓名",
+      "value": "马诚"
+    },
+    {
+      "id": 2039,
+      "name": "姓名",
+      "value": "罗欣"
+    },
+    {
+      "id": 2040,
+      "name": "姓名",
+      "value": "唐薇"
+    },
+    {
+      "id": 2041,
+      "name": "姓名",
+      "value": "韩毅"
+    },
+    {
+      "id": 2042,
+      "name": "姓名",
+      "value": "宋清"
+    },
+    {
+      "id": 2043,
+      "name": "姓名",
+      "value": "杜晓"
+    },
+    {
+      "id": 2044,
+      "name": "姓名",
+      "value": "江南"
+    },
+    {
+      "id": 2045,
+      "name": "姓名",
+      "value": "沈宁"
+    },
+    {
+      "id": 2046,
+      "name": "姓名",
+      "value": "叶知"
+    },
+    {
+      "id": 2047,
+      "name": "姓名",
+      "value": "魏然"
+    },
+    {
+      "id": 2048,
+      "name": "姓名",
+      "value": "许晴"
+    },
+    {
+      "id": 2049,
+      "name": "姓名",
+      "value": "程越"
+    },
+    {
+      "id": 2050,
+      "name": "姓名",
+      "value": "陆宁"
+    }
+  ],
+  "users": [
+    {
+      "username": "medadmin",
+
+      "name": "陆宁",
+      "role": "admin",
+      "hospital": "示范协作平台",
+      "department": "平台管理",
+      "title": "平台管理员",
+      "attributes": [
+        2050,
+        2021
+      ]
+    },
+    {
+      "username": "drchen01",
+      "name": "陈明",
+      "role": "user",
+      "hospital": "云州市中心医院",
+      "department": "心血管内科",
+      "title": "主治医师",
+      "attributes": [
+        2024,
+        2001,
+        101,
+        102,
+        2017,
+        2022
+      ],
+      "legacyUsername": "testuser"
+    },
+    {
+      "username": "drliu01",
+      "name": "刘颖",
+      "role": "user",
+      "hospital": "云州市中心医院",
+      "department": "神经内科",
+      "title": "副主任医师",
+      "attributes": [
+        2025,
+        2001,
+        2007,
+        2015,
+        2018,
+        2022
+      ]
+    },
+    {
+      "username": "drzhou01",
+      "name": "周岚",
+      "role": "user",
+      "hospital": "云州市中心医院",
+      "department": "呼吸与危重症医学科",
+      "title": "主任医师",
+      "attributes": [
+        2026,
+        2001,
+        2008,
+        103,
+        2018,
+        2022
+      ]
+    },
+    {
+      "username": "drsun01",
+      "name": "孙悦",
+      "role": "user",
+      "hospital": "云州市中心医院",
+      "department": "医学影像科",
+      "title": "副主任医师",
+      "attributes": [
+        2027,
+        2001,
+        2013,
+        2015,
+        2019,
+        2022
+      ]
+    },
+    {
+      "username": "drwang01",
+      "name": "王静",
+      "role": "user",
+      "hospital": "海川大学附属第一医院",
+      "department": "心血管内科",
+      "title": "主任医师",
+      "attributes": [
+        2028,
+        2002,
+        101,
+        103,
+        2018,
+        2022
+      ],
+      "legacyUsername": "testuser1"
+    },
+    {
+      "username": "drwu01",
+      "name": "吴峥",
+      "role": "user",
+      "hospital": "海川大学附属第一医院",
+      "department": "神经内科",
+      "title": "主任医师",
+      "attributes": [
+        2029,
+        2002,
+        2007,
+        103,
+        2018,
+        2022
+      ]
+    },
+    {
+      "username": "drzheng01",
+      "name": "郑敏",
+      "role": "user",
+      "hospital": "海川大学附属第一医院",
+      "department": "肿瘤科",
+      "title": "副主任医师",
+      "attributes": [
+        2030,
+        2002,
+        2009,
+        2015,
+        2018,
+        2022
+      ]
+    },
+    {
+      "username": "drfeng01",
+      "name": "冯宇",
+      "role": "user",
+      "hospital": "海川大学附属第一医院",
+      "department": "骨科",
+      "title": "主治医师",
+      "attributes": [
+        2031,
+        2002,
+        2011,
+        102,
+        2017,
+        2022
+      ]
+    },
+    {
+      "username": "drli01",
+      "name": "李远",
+      "role": "user",
+      "hospital": "青岚区人民医院",
+      "department": "神经内科",
+      "title": "副主任医师",
+      "attributes": [
+        2032,
+        2003,
+        2007,
+        2015,
+        2018,
+        2022
+      ]
+    },
+    {
+      "username": "drhe01",
+      "name": "何安",
+      "role": "user",
+      "hospital": "青岚区人民医院",
+      "department": "心血管内科",
+      "title": "主治医师",
+      "attributes": [
+        2033,
+        2003,
+        101,
+        102,
+        2017,
+        2022
+      ]
+    },
+    {
+      "username": "drxu01",
+      "name": "徐晨",
+      "role": "user",
+      "hospital": "青岚区人民医院",
+      "department": "呼吸与危重症医学科",
+      "title": "主治医师",
+      "attributes": [
+        2034,
+        2003,
+        2008,
+        102,
+        2017,
+        2022
+      ]
+    },
+    {
+      "username": "drguo01",
+      "name": "郭婉",
+      "role": "user",
+      "hospital": "青岚区人民医院",
+      "department": "儿科",
+      "title": "主任医师",
+      "attributes": [
+        2035,
+        2003,
+        2012,
+        103,
+        2018,
+        2022
+      ]
+    },
+    {
+      "username": "drzhao01",
+      "name": "赵宁",
+      "role": "user",
+      "hospital": "松溪县人民医院",
+      "department": "心血管内科",
+      "title": "主任医师",
+      "attributes": [
+        2036,
+        2004,
+        101,
+        103,
+        2018,
+        2022
+      ]
+    },
+    {
+      "username": "drlin01",
+      "name": "林澈",
+      "role": "user",
+      "hospital": "松溪县人民医院",
+      "department": "普外科",
+      "title": "主治医师",
+      "attributes": [
+        2037,
+        2004,
+        2010,
+        102,
+        2017,
+        2022
+      ]
+    },
+    {
+      "username": "drma01",
+      "name": "马诚",
+      "role": "user",
+      "hospital": "松溪县人民医院",
+      "department": "骨科",
+      "title": "副主任医师",
+      "attributes": [
+        2038,
+        2004,
+        2011,
+        2015,
+        2018,
+        2022
+      ]
+    },
+    {
+      "username": "drluo01",
+      "name": "罗欣",
+      "role": "user",
+      "hospital": "松溪县人民医院",
+      "department": "医学影像科",
+      "title": "主治医师",
+      "attributes": [
+        2039,
+        2004,
+        2013,
+        102,
+        2019,
+        2022
+      ]
+    },
+    {
+      "username": "drtang01",
+      "name": "唐薇",
+      "role": "user",
+      "hospital": "滨江市妇幼保健院",
+      "department": "儿科",
+      "title": "主任医师",
+      "attributes": [
+        2040,
+        2005,
+        2012,
+        103,
+        2018,
+        2022
+      ]
+    },
+    {
+      "username": "drhan01",
+      "name": "韩毅",
+      "role": "user",
+      "hospital": "滨江市妇幼保健院",
+      "department": "肿瘤科",
+      "title": "副主任医师",
+      "attributes": [
+        2041,
+        2005,
+        2009,
+        2015,
+        2018,
+        2022
+      ]
+    },
+    {
+      "username": "drsong01",
+      "name": "宋清",
+      "role": "user",
+      "hospital": "滨江市妇幼保健院",
+      "department": "神经内科",
+      "title": "主治医师",
+      "attributes": [
+        2042,
+        2005,
+        2007,
+        102,
+        2017,
+        2022
+      ]
+    },
+    {
+      "username": "drdu01",
+      "name": "杜晓",
+      "role": "user",
+      "hospital": "滨江市妇幼保健院",
+      "department": "呼吸与危重症医学科",
+      "title": "住院医师",
+      "attributes": [
+        2043,
+        2005,
+        2008,
+        2016,
+        2017,
+        2023
+      ]
+    },
+    {
+      "username": "drjiang01",
+      "name": "江南",
+      "role": "user",
+      "hospital": "云州医学影像中心",
+      "department": "医学影像科",
+      "title": "主任医师",
+      "attributes": [
+        2044,
+        2006,
+        2013,
+        103,
+        2019,
+        2022
+      ]
+    },
+    {
+      "username": "drshen01",
+      "name": "沈宁",
+      "role": "user",
+      "hospital": "云州医学影像中心",
+      "department": "医学影像科",
+      "title": "副主任医师",
+      "attributes": [
+        2045,
+        2006,
+        2013,
+        2015,
+        2019,
+        2022
+      ]
+    },
+    {
+      "username": "drye01",
+      "name": "叶知",
+      "role": "user",
+      "hospital": "云州医学影像中心",
+      "department": "心血管内科",
+      "title": "副主任医师",
+      "attributes": [
+        2046,
+        2006,
+        101,
+        2015,
+        2018,
+        2022
+      ]
+    },
+    {
+      "username": "drwei01",
+      "name": "魏然",
+      "role": "user",
+      "hospital": "云州医学影像中心",
+      "department": "普外科",
+      "title": "主任医师",
+      "attributes": [
+        2047,
+        2006,
+        2010,
+        103,
+        2018,
+        2022
+      ]
+    },
+    {
+      "username": "coordyun",
+      "name": "许晴",
+      "role": "user",
+      "hospital": "云州市中心医院",
+      "department": "远程会诊中心",
+      "title": "会诊协调员",
+      "attributes": [
+        2048,
+        2001,
+        2014,
+        2020,
+        2022
+      ]
+    },
+    {
+      "username": "coordhai",
+      "name": "程越",
+      "role": "user",
+      "hospital": "海川大学附属第一医院",
+      "department": "远程会诊中心",
+      "title": "会诊协调员",
+      "attributes": [
+        2049,
+        2002,
+        2014,
+        2020,
+        2022
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "id": "MDT-2026-0001",
+      "index": 1,
+      "topic": "反复胸闷的远程会诊评估",
+      "department": "心血管内科",
+      "owner": "drchen01",
+      "receiver": "drwang01",
+      "sourceHospital": "云州市中心医院",
+      "targetHospital": "海川大学附属第一医院",
+      "patient": "模拟患者 P001",
+      "sex": "女",
+      "age": 39,
+      "date": "2026-10-09",
+      "priority": "常规会诊",
+      "phase": "待联合讨论"
+    },
+    {
+      "id": "MDT-2026-0002",
+      "index": 2,
+      "topic": "心悸症状资料联合讨论",
+      "department": "心血管内科",
+      "owner": "drchen01",
+      "receiver": "drwang01",
+      "sourceHospital": "云州市中心医院",
+      "targetHospital": "海川大学附属第一医院",
+      "patient": "模拟患者 P002",
+      "sex": "男",
+      "age": 40,
+      "date": "2026-10-10",
+      "priority": "常规会诊",
+      "phase": "资料补充"
+    },
+    {
+      "id": "MDT-2026-0003",
+      "index": 3,
+      "topic": "血压波动随访资料复核",
+      "department": "心血管内科",
+      "owner": "drchen01",
+      "receiver": "drwang01",
+      "sourceHospital": "云州市中心医院",
+      "targetHospital": "海川大学附属第一医院",
+      "patient": "模拟患者 P003",
+      "sex": "女",
+      "age": 41,
+      "date": "2026-10-11",
+      "priority": "常规会诊",
+      "phase": "随访归档"
+    },
+    {
+      "id": "MDT-2026-0004",
+      "index": 4,
+      "topic": "反复胸闷的远程会诊评估",
+      "department": "心血管内科",
+      "owner": "drchen01",
+      "receiver": "drwang01",
+      "sourceHospital": "云州市中心医院",
+      "targetHospital": "海川大学附属第一医院",
+      "patient": "模拟患者 P004",
+      "sex": "男",
+      "age": 42,
+      "date": "2026-10-12",
+      "priority": "常规会诊",
+      "phase": "资料准备"
+    },
+    {
+      "id": "MDT-2026-0005",
+      "index": 5,
+      "topic": "心悸症状资料联合讨论",
+      "department": "心血管内科",
+      "owner": "drchen01",
+      "receiver": "drwang01",
+      "sourceHospital": "云州市中心医院",
+      "targetHospital": "海川大学附属第一医院",
+      "patient": "模拟患者 P005",
+      "sex": "女",
+      "age": 43,
+      "date": "2026-10-13",
+      "priority": "优先讨论",
+      "phase": "待联合讨论"
+    },
+    {
+      "id": "MDT-2026-0006",
+      "index": 6,
+      "topic": "血压波动随访资料复核",
+      "department": "心血管内科",
+      "owner": "drchen01",
+      "receiver": "drwang01",
+      "sourceHospital": "云州市中心医院",
+      "targetHospital": "海川大学附属第一医院",
+      "patient": "模拟患者 P006",
+      "sex": "男",
+      "age": 44,
+      "date": "2026-10-14",
+      "priority": "常规会诊",
+      "phase": "资料补充"
+    },
+    {
+      "id": "MDT-2026-0007",
+      "index": 7,
+      "topic": "反复胸闷的远程会诊评估",
+      "department": "心血管内科",
+      "owner": "drchen01",
+      "receiver": "drwang01",
+      "sourceHospital": "云州市中心医院",
+      "targetHospital": "海川大学附属第一医院",
+      "patient": "模拟患者 P007",
+      "sex": "女",
+      "age": 45,
+      "date": "2026-10-15",
+      "priority": "常规会诊",
+      "phase": "随访归档"
+    },
+    {
+      "id": "MDT-2026-0008",
+      "index": 8,
+      "topic": "心悸症状资料联合讨论",
+      "department": "心血管内科",
+      "owner": "drchen01",
+      "receiver": "drwang01",
+      "sourceHospital": "云州市中心医院",
+      "targetHospital": "海川大学附属第一医院",
+      "patient": "模拟患者 P008",
+      "sex": "男",
+      "age": 46,
+      "date": "2026-10-16",
+      "priority": "常规会诊",
+      "phase": "资料准备"
+    },
+    {
+      "id": "MDT-2026-0009",
+      "index": 9,
+      "topic": "血压波动随访资料复核",
+      "department": "心血管内科",
+      "owner": "drzhao01",
+      "receiver": "drchen01",
+      "sourceHospital": "松溪县人民医院",
+      "targetHospital": "云州市中心医院",
+      "patient": "模拟患者 P009",
+      "sex": "女",
+      "age": 47,
+      "date": "2026-10-17",
+      "priority": "常规会诊",
+      "phase": "待联合讨论"
+    },
+    {
+      "id": "MDT-2026-0010",
+      "index": 10,
+      "topic": "反复胸闷的远程会诊评估",
+      "department": "心血管内科",
+      "owner": "drye01",
+      "receiver": "drchen01",
+      "sourceHospital": "云州医学影像中心",
+      "targetHospital": "云州市中心医院",
+      "patient": "模拟患者 P010",
+      "sex": "男",
+      "age": 48,
+      "date": "2026-10-18",
+      "priority": "优先讨论",
+      "phase": "资料补充"
+    },
+    {
+      "id": "MDT-2026-0011",
+      "index": 11,
+      "topic": "心悸症状资料联合讨论",
+      "department": "心血管内科",
+      "owner": "drchen01",
+      "receiver": "drwang01",
+      "sourceHospital": "云州市中心医院",
+      "targetHospital": "海川大学附属第一医院",
+      "patient": "模拟患者 P011",
+      "sex": "女",
+      "age": 49,
+      "date": "2026-10-19",
+      "priority": "常规会诊",
+      "phase": "随访归档"
+    },
+    {
+      "id": "MDT-2026-0012",
+      "index": 12,
+      "topic": "血压波动随访资料复核",
+      "department": "心血管内科",
+      "owner": "drwang01",
+      "receiver": "drchen01",
+      "sourceHospital": "海川大学附属第一医院",
+      "targetHospital": "云州市中心医院",
+      "patient": "模拟患者 P012",
+      "sex": "男",
+      "age": 50,
+      "date": "2026-10-20",
+      "priority": "常规会诊",
+      "phase": "资料准备"
+    },
+    {
+      "id": "MDT-2026-0013",
+      "index": 13,
+      "topic": "反复头晕的专科会诊",
+      "department": "神经内科",
+      "owner": "drliu01",
+      "receiver": "drwu01",
+      "sourceHospital": "云州市中心医院",
+      "targetHospital": "海川大学附属第一医院",
+      "patient": "模拟患者 P013",
+      "sex": "女",
+      "age": 51,
+      "date": "2026-10-21",
+      "priority": "常规会诊",
+      "phase": "待联合讨论"
+    },
+    {
+      "id": "MDT-2026-0014",
+      "index": 14,
+      "topic": "肢体麻木资料联合评估",
+      "department": "神经内科",
+      "owner": "drwu01",
+      "receiver": "drliu01",
+      "sourceHospital": "海川大学附属第一医院",
+      "targetHospital": "云州市中心医院",
+      "patient": "模拟患者 P014",
+      "sex": "男",
+      "age": 52,
+      "date": "2026-10-22",
+      "priority": "常规会诊",
+      "phase": "资料补充"
+    },
+    {
+      "id": "MDT-2026-0015",
+      "index": 15,
+      "topic": "头痛随访检查资料复核",
+      "department": "神经内科",
+      "owner": "drli01",
+      "receiver": "drliu01",
+      "sourceHospital": "青岚区人民医院",
+      "targetHospital": "云州市中心医院",
+      "patient": "模拟患者 P015",
+      "sex": "女",
+      "age": 53,
+      "date": "2026-10-23",
+      "priority": "优先讨论",
+      "phase": "随访归档"
+    },
+    {
+      "id": "MDT-2026-0016",
+      "index": 16,
+      "topic": "反复头晕的专科会诊",
+      "department": "神经内科",
+      "owner": "drsong01",
+      "receiver": "drliu01",
+      "sourceHospital": "滨江市妇幼保健院",
+      "targetHospital": "云州市中心医院",
+      "patient": "模拟患者 P016",
+      "sex": "男",
+      "age": 54,
+      "date": "2026-10-24",
+      "priority": "常规会诊",
+      "phase": "资料准备"
+    },
+    {
+      "id": "MDT-2026-0017",
+      "index": 17,
+      "topic": "肢体麻木资料联合评估",
+      "department": "神经内科",
+      "owner": "drliu01",
+      "receiver": "drwu01",
+      "sourceHospital": "云州市中心医院",
+      "targetHospital": "海川大学附属第一医院",
+      "patient": "模拟患者 P017",
+      "sex": "女",
+      "age": 55,
+      "date": "2026-10-25",
+      "priority": "常规会诊",
+      "phase": "待联合讨论"
+    },
+    {
+      "id": "MDT-2026-0018",
+      "index": 18,
+      "topic": "头痛随访检查资料复核",
+      "department": "神经内科",
+      "owner": "drwu01",
+      "receiver": "drliu01",
+      "sourceHospital": "海川大学附属第一医院",
+      "targetHospital": "云州市中心医院",
+      "patient": "模拟患者 P018",
+      "sex": "男",
+      "age": 56,
+      "date": "2026-10-26",
+      "priority": "常规会诊",
+      "phase": "资料补充"
+    },
+    {
+      "id": "MDT-2026-0019",
+      "index": 19,
+      "topic": "持续咳嗽的呼吸专科会诊",
+      "department": "呼吸与危重症医学科",
+      "owner": "drzhou01",
+      "receiver": "drxu01",
+      "sourceHospital": "云州市中心医院",
+      "targetHospital": "青岚区人民医院",
+      "patient": "模拟患者 P019",
+      "sex": "女",
+      "age": 57,
+      "date": "2026-10-27",
+      "priority": "常规会诊",
+      "phase": "随访归档"
+    },
+    {
+      "id": "MDT-2026-0020",
+      "index": 20,
+      "topic": "活动后气促资料联合评估",
+      "department": "呼吸与危重症医学科",
+      "owner": "drxu01",
+      "receiver": "drzhou01",
+      "sourceHospital": "青岚区人民医院",
+      "targetHospital": "云州市中心医院",
+      "patient": "模拟患者 P020",
+      "sex": "男",
+      "age": 58,
+      "date": "2026-10-28",
+      "priority": "优先讨论",
+      "phase": "资料准备"
+    },
+    {
+      "id": "MDT-2026-0021",
+      "index": 21,
+      "topic": "肺部检查附件复核",
+      "department": "呼吸与危重症医学科",
+      "owner": "drzhou01",
+      "receiver": "drxu01",
+      "sourceHospital": "云州市中心医院",
+      "targetHospital": "青岚区人民医院",
+      "patient": "模拟患者 P021",
+      "sex": "女",
+      "age": 59,
+      "date": "2026-10-29",
+      "priority": "常规会诊",
+      "phase": "待联合讨论"
+    },
+    {
+      "id": "MDT-2026-0022",
+      "index": 22,
+      "topic": "持续咳嗽的呼吸专科会诊",
+      "department": "呼吸与危重症医学科",
+      "owner": "drxu01",
+      "receiver": "drzhou01",
+      "sourceHospital": "青岚区人民医院",
+      "targetHospital": "云州市中心医院",
+      "patient": "模拟患者 P022",
+      "sex": "男",
+      "age": 60,
+      "date": "2026-10-30",
+      "priority": "常规会诊",
+      "phase": "资料补充"
+    },
+    {
+      "id": "MDT-2026-0023",
+      "index": 23,
+      "topic": "活动后气促资料联合评估",
+      "department": "呼吸与危重症医学科",
+      "owner": "drzhou01",
+      "receiver": "drxu01",
+      "sourceHospital": "云州市中心医院",
+      "targetHospital": "青岚区人民医院",
+      "patient": "模拟患者 P023",
+      "sex": "女",
+      "age": 61,
+      "date": "2026-10-31",
+      "priority": "常规会诊",
+      "phase": "随访归档"
+    },
+    {
+      "id": "MDT-2026-0024",
+      "index": 24,
+      "topic": "肺部检查附件复核",
+      "department": "呼吸与危重症医学科",
+      "owner": "drxu01",
+      "receiver": "drzhou01",
+      "sourceHospital": "青岚区人民医院",
+      "targetHospital": "云州市中心医院",
+      "patient": "模拟患者 P024",
+      "sex": "男",
+      "age": 62,
+      "date": "2026-10-08",
+      "priority": "常规会诊",
+      "phase": "资料准备"
+    },
+    {
+      "id": "MDT-2026-0025",
+      "index": 25,
+      "topic": "肿瘤随访资料联合讨论",
+      "department": "肿瘤科",
+      "owner": "drzheng01",
+      "receiver": "drhan01",
+      "sourceHospital": "海川大学附属第一医院",
+      "targetHospital": "滨江市妇幼保健院",
+      "patient": "模拟患者 P025",
+      "sex": "女",
+      "age": 63,
+      "date": "2026-10-09",
+      "priority": "优先讨论",
+      "phase": "待联合讨论"
+    },
+    {
+      "id": "MDT-2026-0026",
+      "index": 26,
+      "topic": "病理附件与影像报告整理",
+      "department": "肿瘤科",
+      "owner": "drhan01",
+      "receiver": "drzheng01",
+      "sourceHospital": "滨江市妇幼保健院",
+      "targetHospital": "海川大学附属第一医院",
+      "patient": "模拟患者 P026",
+      "sex": "男",
+      "age": 64,
+      "date": "2026-10-10",
+      "priority": "常规会诊",
+      "phase": "资料补充"
+    },
+    {
+      "id": "MDT-2026-0027",
+      "index": 27,
+      "topic": "多学科随访资料复核",
+      "department": "肿瘤科",
+      "owner": "drzheng01",
+      "receiver": "drhan01",
+      "sourceHospital": "海川大学附属第一医院",
+      "targetHospital": "滨江市妇幼保健院",
+      "patient": "模拟患者 P027",
+      "sex": "女",
+      "age": 65,
+      "date": "2026-10-11",
+      "priority": "常规会诊",
+      "phase": "随访归档"
+    },
+    {
+      "id": "MDT-2026-0028",
+      "index": 28,
+      "topic": "肿瘤随访资料联合讨论",
+      "department": "肿瘤科",
+      "owner": "drhan01",
+      "receiver": "drzheng01",
+      "sourceHospital": "滨江市妇幼保健院",
+      "targetHospital": "海川大学附属第一医院",
+      "patient": "模拟患者 P028",
+      "sex": "男",
+      "age": 66,
+      "date": "2026-10-12",
+      "priority": "常规会诊",
+      "phase": "资料准备"
+    },
+    {
+      "id": "MDT-2026-0029",
+      "index": 29,
+      "topic": "病理附件与影像报告整理",
+      "department": "肿瘤科",
+      "owner": "drzheng01",
+      "receiver": "drhan01",
+      "sourceHospital": "海川大学附属第一医院",
+      "targetHospital": "滨江市妇幼保健院",
+      "patient": "模拟患者 P029",
+      "sex": "女",
+      "age": 67,
+      "date": "2026-10-13",
+      "priority": "常规会诊",
+      "phase": "待联合讨论"
+    },
+    {
+      "id": "MDT-2026-0030",
+      "index": 30,
+      "topic": "多学科随访资料复核",
+      "department": "肿瘤科",
+      "owner": "drhan01",
+      "receiver": "drzheng01",
+      "sourceHospital": "滨江市妇幼保健院",
+      "targetHospital": "海川大学附属第一医院",
+      "patient": "模拟患者 P030",
+      "sex": "男",
+      "age": 68,
+      "date": "2026-10-14",
+      "priority": "优先讨论",
+      "phase": "资料补充"
+    },
+    {
+      "id": "MDT-2026-0031",
+      "index": 31,
+      "topic": "腹部不适的外科会诊",
+      "department": "普外科",
+      "owner": "drlin01",
+      "receiver": "drwei01",
+      "sourceHospital": "松溪县人民医院",
+      "targetHospital": "云州医学影像中心",
+      "patient": "模拟患者 P031",
+      "sex": "女",
+      "age": 69,
+      "date": "2026-10-15",
+      "priority": "常规会诊",
+      "phase": "随访归档"
+    },
+    {
+      "id": "MDT-2026-0032",
+      "index": 32,
+      "topic": "术后随访资料联合讨论",
+      "department": "普外科",
+      "owner": "drwei01",
+      "receiver": "drlin01",
+      "sourceHospital": "云州医学影像中心",
+      "targetHospital": "松溪县人民医院",
+      "patient": "模拟患者 P032",
+      "sex": "男",
+      "age": 70,
+      "date": "2026-10-16",
+      "priority": "常规会诊",
+      "phase": "资料准备"
+    },
+    {
+      "id": "MDT-2026-0033",
+      "index": 33,
+      "topic": "外科检查资料复核",
+      "department": "普外科",
+      "owner": "drlin01",
+      "receiver": "drwei01",
+      "sourceHospital": "松溪县人民医院",
+      "targetHospital": "云州医学影像中心",
+      "patient": "模拟患者 P033",
+      "sex": "女",
+      "age": 71,
+      "date": "2026-10-17",
+      "priority": "常规会诊",
+      "phase": "待联合讨论"
+    },
+    {
+      "id": "MDT-2026-0034",
+      "index": 34,
+      "topic": "腹部不适的外科会诊",
+      "department": "普外科",
+      "owner": "drwei01",
+      "receiver": "drlin01",
+      "sourceHospital": "云州医学影像中心",
+      "targetHospital": "松溪县人民医院",
+      "patient": "模拟患者 P034",
+      "sex": "男",
+      "age": 72,
+      "date": "2026-10-18",
+      "priority": "常规会诊",
+      "phase": "资料补充"
+    },
+    {
+      "id": "MDT-2026-0035",
+      "index": 35,
+      "topic": "术后随访资料联合讨论",
+      "department": "普外科",
+      "owner": "drlin01",
+      "receiver": "drwei01",
+      "sourceHospital": "松溪县人民医院",
+      "targetHospital": "云州医学影像中心",
+      "patient": "模拟患者 P035",
+      "sex": "女",
+      "age": 73,
+      "date": "2026-10-19",
+      "priority": "优先讨论",
+      "phase": "随访归档"
+    },
+    {
+      "id": "MDT-2026-0036",
+      "index": 36,
+      "topic": "外科检查资料复核",
+      "department": "普外科",
+      "owner": "drwei01",
+      "receiver": "drlin01",
+      "sourceHospital": "云州医学影像中心",
+      "targetHospital": "松溪县人民医院",
+      "patient": "模拟患者 P036",
+      "sex": "男",
+      "age": 74,
+      "date": "2026-10-20",
+      "priority": "常规会诊",
+      "phase": "资料准备"
+    },
+    {
+      "id": "MDT-2026-0037",
+      "index": 37,
+      "topic": "膝关节不适的专科会诊",
+      "department": "骨科",
+      "owner": "drfeng01",
+      "receiver": "drma01",
+      "sourceHospital": "海川大学附属第一医院",
+      "targetHospital": "松溪县人民医院",
+      "patient": "模拟患者 P037",
+      "sex": "女",
+      "age": 75,
+      "date": "2026-10-21",
+      "priority": "常规会诊",
+      "phase": "待联合讨论"
+    },
+    {
+      "id": "MDT-2026-0038",
+      "index": 38,
+      "topic": "腰背痛资料联合评估",
+      "department": "骨科",
+      "owner": "drma01",
+      "receiver": "drfeng01",
+      "sourceHospital": "松溪县人民医院",
+      "targetHospital": "海川大学附属第一医院",
+      "patient": "模拟患者 P038",
+      "sex": "男",
+      "age": 76,
+      "date": "2026-10-22",
+      "priority": "常规会诊",
+      "phase": "资料补充"
+    },
+    {
+      "id": "MDT-2026-0039",
+      "index": 39,
+      "topic": "骨科随访影像附件复核",
+      "department": "骨科",
+      "owner": "drfeng01",
+      "receiver": "drma01",
+      "sourceHospital": "海川大学附属第一医院",
+      "targetHospital": "松溪县人民医院",
+      "patient": "模拟患者 P039",
+      "sex": "女",
+      "age": 38,
+      "date": "2026-10-23",
+      "priority": "常规会诊",
+      "phase": "随访归档"
+    },
+    {
+      "id": "MDT-2026-0040",
+      "index": 40,
+      "topic": "膝关节不适的专科会诊",
+      "department": "骨科",
+      "owner": "drma01",
+      "receiver": "drfeng01",
+      "sourceHospital": "松溪县人民医院",
+      "targetHospital": "海川大学附属第一医院",
+      "patient": "模拟患者 P040",
+      "sex": "男",
+      "age": 39,
+      "date": "2026-10-24",
+      "priority": "优先讨论",
+      "phase": "资料准备"
+    },
+    {
+      "id": "MDT-2026-0041",
+      "index": 41,
+      "topic": "腰背痛资料联合评估",
+      "department": "骨科",
+      "owner": "drfeng01",
+      "receiver": "drma01",
+      "sourceHospital": "海川大学附属第一医院",
+      "targetHospital": "松溪县人民医院",
+      "patient": "模拟患者 P041",
+      "sex": "女",
+      "age": 40,
+      "date": "2026-10-25",
+      "priority": "常规会诊",
+      "phase": "待联合讨论"
+    },
+    {
+      "id": "MDT-2026-0042",
+      "index": 42,
+      "topic": "骨科随访影像附件复核",
+      "department": "骨科",
+      "owner": "drma01",
+      "receiver": "drfeng01",
+      "sourceHospital": "松溪县人民医院",
+      "targetHospital": "海川大学附属第一医院",
+      "patient": "模拟患者 P042",
+      "sex": "男",
+      "age": 41,
+      "date": "2026-10-26",
+      "priority": "常规会诊",
+      "phase": "资料补充"
+    },
+    {
+      "id": "MDT-2026-0043",
+      "index": 43,
+      "topic": "儿童反复咳嗽的远程会诊",
+      "department": "儿科",
+      "owner": "drguo01",
+      "receiver": "drtang01",
+      "sourceHospital": "青岚区人民医院",
+      "targetHospital": "滨江市妇幼保健院",
+      "patient": "模拟患者 P043",
+      "sex": "女",
+      "age": 10,
+      "date": "2026-10-27",
+      "priority": "常规会诊",
+      "phase": "随访归档"
+    },
+    {
+      "id": "MDT-2026-0044",
+      "index": 44,
+      "topic": "儿科随访资料联合讨论",
+      "department": "儿科",
+      "owner": "drtang01",
+      "receiver": "drguo01",
+      "sourceHospital": "滨江市妇幼保健院",
+      "targetHospital": "青岚区人民医院",
+      "patient": "模拟患者 P044",
+      "sex": "男",
+      "age": 11,
+      "date": "2026-10-28",
+      "priority": "常规会诊",
+      "phase": "资料准备"
+    },
+    {
+      "id": "MDT-2026-0045",
+      "index": 45,
+      "topic": "儿童检查资料复核",
+      "department": "儿科",
+      "owner": "drguo01",
+      "receiver": "drtang01",
+      "sourceHospital": "青岚区人民医院",
+      "targetHospital": "滨江市妇幼保健院",
+      "patient": "模拟患者 P045",
+      "sex": "女",
+      "age": 12,
+      "date": "2026-10-29",
+      "priority": "优先讨论",
+      "phase": "待联合讨论"
+    },
+    {
+      "id": "MDT-2026-0046",
+      "index": 46,
+      "topic": "儿童反复咳嗽的远程会诊",
+      "department": "儿科",
+      "owner": "drtang01",
+      "receiver": "drguo01",
+      "sourceHospital": "滨江市妇幼保健院",
+      "targetHospital": "青岚区人民医院",
+      "patient": "模拟患者 P046",
+      "sex": "男",
+      "age": 13,
+      "date": "2026-10-30",
+      "priority": "常规会诊",
+      "phase": "资料补充"
+    },
+    {
+      "id": "MDT-2026-0047",
+      "index": 47,
+      "topic": "儿科随访资料联合讨论",
+      "department": "儿科",
+      "owner": "drguo01",
+      "receiver": "drtang01",
+      "sourceHospital": "青岚区人民医院",
+      "targetHospital": "滨江市妇幼保健院",
+      "patient": "模拟患者 P047",
+      "sex": "女",
+      "age": 14,
+      "date": "2026-10-31",
+      "priority": "常规会诊",
+      "phase": "随访归档"
+    },
+    {
+      "id": "MDT-2026-0048",
+      "index": 48,
+      "topic": "儿童检查资料复核",
+      "department": "儿科",
+      "owner": "drtang01",
+      "receiver": "drguo01",
+      "sourceHospital": "滨江市妇幼保健院",
+      "targetHospital": "青岚区人民医院",
+      "patient": "模拟患者 P048",
+      "sex": "男",
+      "age": 3,
+      "date": "2026-10-08",
+      "priority": "常规会诊",
+      "phase": "资料准备"
+    },
+    {
+      "id": "MDT-2026-0049",
+      "index": 49,
+      "topic": "跨院影像报告复核",
+      "department": "医学影像科",
+      "owner": "drsun01",
+      "receiver": "drluo01",
+      "sourceHospital": "云州市中心医院",
+      "targetHospital": "松溪县人民医院",
+      "patient": "模拟患者 P049",
+      "sex": "女",
+      "age": 48,
+      "date": "2026-10-09",
+      "priority": "常规会诊",
+      "phase": "待联合讨论"
+    },
+    {
+      "id": "MDT-2026-0050",
+      "index": 50,
+      "topic": "影像检查项目一致性讨论",
+      "department": "医学影像科",
+      "owner": "drluo01",
+      "receiver": "drsun01",
+      "sourceHospital": "松溪县人民医院",
+      "targetHospital": "云州市中心医院",
+      "patient": "模拟患者 P050",
+      "sex": "男",
+      "age": 49,
+      "date": "2026-10-10",
+      "priority": "优先讨论",
+      "phase": "资料补充"
+    },
+    {
+      "id": "MDT-2026-0051",
+      "index": 51,
+      "topic": "检查资料质量联合评估",
+      "department": "医学影像科",
+      "owner": "drjiang01",
+      "receiver": "drsun01",
+      "sourceHospital": "云州医学影像中心",
+      "targetHospital": "云州市中心医院",
+      "patient": "模拟患者 P051",
+      "sex": "女",
+      "age": 50,
+      "date": "2026-10-11",
+      "priority": "常规会诊",
+      "phase": "随访归档"
+    },
+    {
+      "id": "MDT-2026-0052",
+      "index": 52,
+      "topic": "跨院影像报告复核",
+      "department": "医学影像科",
+      "owner": "drshen01",
+      "receiver": "drsun01",
+      "sourceHospital": "云州医学影像中心",
+      "targetHospital": "云州市中心医院",
+      "patient": "模拟患者 P052",
+      "sex": "男",
+      "age": 51,
+      "date": "2026-10-12",
+      "priority": "常规会诊",
+      "phase": "资料准备"
+    },
+    {
+      "id": "MDT-2026-0053",
+      "index": 53,
+      "topic": "影像检查项目一致性讨论",
+      "department": "医学影像科",
+      "owner": "drsun01",
+      "receiver": "drluo01",
+      "sourceHospital": "云州市中心医院",
+      "targetHospital": "松溪县人民医院",
+      "patient": "模拟患者 P053",
+      "sex": "女",
+      "age": 52,
+      "date": "2026-10-13",
+      "priority": "常规会诊",
+      "phase": "待联合讨论"
+    },
+    {
+      "id": "MDT-2026-0054",
+      "index": 54,
+      "topic": "检查资料质量联合评估",
+      "department": "医学影像科",
+      "owner": "drluo01",
+      "receiver": "drsun01",
+      "sourceHospital": "松溪县人民医院",
+      "targetHospital": "云州市中心医院",
+      "patient": "模拟患者 P054",
+      "sex": "男",
+      "age": 53,
+      "date": "2026-10-14",
+      "priority": "常规会诊",
+      "phase": "资料补充"
+    }
+  ]
+}

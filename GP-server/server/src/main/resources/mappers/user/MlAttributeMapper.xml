@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.medilink.server.modules.user.mapper.MlAttributeMapper">
+
+    <resultMap id="BaseResultMap" type="com.medilink.server.modules.user.entity.MlAttribute">
+        <id property="attributeId" column="attribute_id" jdbcType="BIGINT"/>
+        <result property="attributeName" column="attribute_name" jdbcType="BIGINT"/>
+        <result property="attributeValue" column="attribute_value" jdbcType="BIGINT"/>
+        <result property="createUser" column="create_user" jdbcType="BIGINT"/>
+        <result property="createTime" column="create_time" jdbcType="TIMESTAMP"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        attribute_id
+        ,attribute_name,attribute_value,
+        create_user,create_time
+    </sql>
+
+    <select id="selectByAttributeId" resultType="com.medilink.server.modules.user.vo.UserAttributeVO">
+        SELECT attribute_id AS attributeID, attribute_name AS attributeName, attribute_value AS attributeValue
+        FROM ml_attribute
+        WHERE attribute_id = #{attributeID}
+    </select>
+
+    <select id="selectByAttributeName" resultType="com.medilink.server.modules.user.vo.UserAttributeVO">
+        SELECT attribute_id AS attributeID, attribute_name AS attributeName, attribute_value AS attributeValue
+        FROM ml_attribute
+        WHERE attribute_name = #{attributeName}
+    </select>
+
+    <select id="selectByNameAndValue" resultType="com.medilink.server.modules.user.entity.MlAttribute">
+        SELECT attribute_id
+                ,attribute_name,attribute_value,
+               create_user,create_time
+        FROM ml_attribute
+        WHERE attribute_name = #{attributeName} AND attribute_value = #{attributeValue}
+    </select>
+
+</mapper>

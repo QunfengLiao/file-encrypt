@@ -1,0 +1,2 @@
+# Keep historical archive checksums identical across checkouts.
+/docs/html/** -text

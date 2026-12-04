@@ -1,0 +1,31 @@
+sequenceDiagram
+    actor U as 发起者
+    participant F as 前端
+    participant E as Electron / Java
+    participant B as 后端
+    participant D as MySQL
+    participant S as 文件存储
+    U->>F: 选择文件，打开安全共享
+    F->>B: GET /user/attribute/list
+    B-->>F: 返回属性字典
+    U->>F: 设置条件、分组与期限
+    opt 文本策略或访问树预览
+        F->>B: GET /strategy2tree<br/>传入策略表达式
+        B-->>F: 返回属性 ID 树
+    end
+    U->>F: 点击加密并共享
+    alt 缺少桌面 API
+        F-->>U: 提示使用桌面端，停止提交
+    else 桌面端可用
+        Note over F: 校验策略，统一节点编号
+        F->>E: 下载原文件
+        E->>B: GET /file/download<br/>原文件 ID + 令牌
+        B->>D: 校验归属并查询物理路径
+        B->>S: 读取原文件
+        B-->>E: 返回原文字节
+        rect rgb(241, 248, 245)
+            Note over E: 生成口令 S → AES 加密文件<br/>用 PK 和策略加密 S → 生成 CT
+            E-->>F: 返回密文文件与 CT 路径
+        end
+        Note over F,E: 接图5-3(b)：上传与共享登记
+    end

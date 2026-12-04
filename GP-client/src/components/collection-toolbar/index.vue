@@ -1,0 +1,13 @@
+<template><div class="collection-toolbar"><div class="collection-actions"><slot/></div><div v-if="$slots.tools" class="collection-tools"><slot name="tools"/></div></div></template>
+<style>
+.collection-toolbar{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;min-height:72px;padding:18px 0;box-sizing:border-box}.collection-actions,.collection-tools{display:flex;align-items:flex-start;gap:10px;min-width:0}.collection-actions{flex:1}.collection-tools{margin-left:auto;align-items:center;flex-shrink:0}.collection-toolbar .el-button{height:36px;min-height:36px;border-radius:6px;font-size:13px;margin:0;padding:0 14px}.collection-toolbar .el-button.is-circle{width:36px;padding:0}.collection-toolbar .el-input__wrapper{min-height:36px}.collection-toolbar .pan-main-operating-content{margin:0!important;padding:0!important;width:100%;height:auto}.collection-toolbar .pan-main-button-content{display:flex;align-items:center;flex-wrap:wrap;gap:10px}.collection-toolbar .pan-main-button-content>div,.collection-toolbar .download-button-content,.collection-toolbar .cancel-button-content{margin:0!important;display:inline-flex;align-items:center}.collection-toolbar .pan-main-search-content{position:static!important;padding:0!important;height:auto!important;margin:0!important}.collection-toolbar .pan-main-search{width:220px}.collection-toolbar .selection-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid #edf1ed}.collection-toolbar .selection-actions>div{margin:0!important}.collection-toolbar .selection-actions .el-button{font-size:12px;padding:0 10px;height:32px;min-height:32px}.collection-count{font-size:12px;color:#626b62;white-space:nowrap}.workspace-main>.legacy-panel{padding-top:0}
+@media(max-width:680px){.collection-toolbar{flex-wrap:wrap;gap:12px;padding:18px 0}.collection-actions{flex-basis:100%}.collection-tools{flex:1;margin:0;justify-content:space-between}.collection-toolbar .pan-main-search-content,.collection-toolbar .pan-main-search{width:100%}.collection-tools .el-input{flex:1!important;width:auto!important}.collection-toolbar .el-button{font-size:12px;padding:0 12px}}
+.collection-actions:empty { display: none; }
+@media (max-width: 680px) {
+  .collection-toolbar:has(.pan-main-button-content) { align-items: center; }
+  .collection-toolbar:has(.pan-main-button-content) .collection-actions { flex: 0 1 auto; }
+  .collection-toolbar:has(.selection-actions) .collection-actions { flex-basis: 100%; }
+  .collection-toolbar:has(.pan-main-button-content) .collection-tools { flex: 1 1 145px; }
+  .collection-tools .pan-main-search-content { display: flex; min-width: 0; }
+}
+</style>

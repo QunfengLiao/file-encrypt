@@ -1,0 +1,58 @@
+# 本机运行数据与凭据
+/.local/
+/GP-server/data/
+/CPABE/src/main/resources/static/
+/CPABE/src/sk_encrypted.txt
+.env
+.env.*
+!.env.example
+!.env.template
+
+# 构建产物与缓存
+**/target/
+**/node_modules/
+/GP-client/dist/
+/GP-client/dist-electron/
+/CPABE/out/
+/CPABE/dependency-reduced-pom.xml
+/GP-client/auto-imports.d.ts
+/GP-client/components.d.ts
+__pycache__/
+*.pyc
+*.class
+*.log
+
+# 本机编辑器、协作工具和操作系统文件
+/.openidea/
+/AGENTS.md
+.idea/
+.vscode/
+/.run/*
+!/.run/MediLink Backend Local.run.xml
+*.iml
+*.tmp
+*.bak
+*~
+.DS_Store
+Thumbs.db
+
+# 前端未使用的脚手架图标与旧版界面素材
+/GP-client/public/vite.svg
+/GP-client/src/assets/vue.svg
+/GP-client/src/assets/imgs/404.png
+/GP-client/src/assets/imgs/bg.jpg
+
+# 本机界面回归截图与手册制图时的 PNG 副本
+/docs/ui-preview/
+/docs/user-manual/images/fig-5-1-login.png
+/docs/user-manual/images/fig-5-2-member.png
+/docs/user-manual/images/fig-5-3-share.png
+/docs/user-manual/images/fig-5-4-receive.png
+/docs/user-manual/images/fig-5-5-recycle.png
+
+# 原始归档含仍在使用的本地演示口令，仅在本机保留。
+/docs/html/20261031-231917-*.html
+/docs/html/20261031-235005-*.html
+/docs/html/20261101-132024-*.html
+/docs/医联MediLink系统使用说明书-V1.0.zip
+/docs/医联MediLink系统使用说明书-阅读增强版.zip

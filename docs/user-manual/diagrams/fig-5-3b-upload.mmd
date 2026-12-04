@@ -1,0 +1,32 @@
+sequenceDiagram
+    participant F as 前端
+    participant B as 后端
+    participant D as MySQL
+    participant S as 文件 / CT 存储
+    Note over F,S: 承接图5-3(a)：已在本地生成密文文件与 CT
+    F->>B: POST /file/sec-upload<br/>密文 MD5 与文件信息
+    alt 相同物理文件已存在
+        B->>D: 复用物理文件，新建目录项 F1
+    else 需要上传
+        loop 每个密文分片
+            F->>B: GET /file/chunk-upload<br/>查询已有分片
+            F->>B: POST /file/chunk-upload<br/>发送缺失分片
+            B->>S: 保存分片
+            B->>D: 保存分片记录
+        end
+        F->>B: POST /file/merge<br/>parentId = -10
+        B->>S: 按分片编号合并
+        B->>D: 保存物理文件及目录项 F1
+    end
+    B-->>F: 返回新文件 ID：F1
+    rect rgb(241, 248, 245)
+        F->>B: POST /cpabe/saveCipher<br/>CT + originalFileId = F1
+        B->>S: 保存 CT/F1.properties
+        F->>B: POST /share<br/>策略 + 期限 + F1
+        B->>D: 保存共享 H 及文件关联
+        loop 除发起者外的用户
+            B->>D: 查询属性，匹配并保存接收关联
+        end
+        B-->>F: 返回共享结果，显示成功提示
+    end
+    Note over F,S: 登录由切面统一校验<br/>文件、CT、共享登记分别提交，非一次原子事务

@@ -1,0 +1,203 @@
+# GP-client：MediLink 桌面客户端
+
+基于 **Electron + Vue 3 + Vite** 的桌面客户端，是 MediLink 网盘系统的用户入口。所有文件加解密均在客户端本地完成（借助 CPABE.jar），服务端只保存密文，实现"端侧加密、密文上云"的安全模型。
+
+> 也支持纯浏览器模式（`npm run dev` 后直接访问 `http://localhost:3000`），但加解密相关功能依赖 Electron 主进程提供的 IPC 桥。
+
+---
+
+## 1. 技术栈
+
+| 类别 | 技术 |
+| --- | --- |
+| 渲染层 | Vue 3（`<script setup>`）、Vite 6、Vue Router 4、Pinia |
+| UI | Element Plus、Font Awesome、vue3-image-viewer（图片预览） |
+| 上传 | simple-uploader.js（分片/断点续传）、spark-md5 / MD5（秒传校验） |
+| 桌面 | Electron 33、electron-builder、electron-store（本地配置）、electron-win-state（窗口状态记忆） |
+| 加密 | 内置 `electron/res/CPABE.jar`（Java 子进程，JSON-RPC 调用） |
+| 可视化 | ECharts（访问策略树可视化预览） |
+| 请求 | Axios（带 JWT 拦截器）、vue-cookie（token 存储） |
+
+---
+
+## 2. 功能列表
+
+### 2.1 网盘管理
+- 文件列表：全部文件、文档、图片、音乐、视频按类型筛选
+- 新建文件夹、重命名、批量删除、复制、移动（转移）、下载
+- 上传：单文件/多文件、拖拽上传、**分片上传 + 断点续传**、**MD5 秒传去重**、上传任务面板（暂停/恢复/取消/重试/进度/速度）
+- 文件预览：代码、Office、图片、音乐、视频
+- 全局搜索 + 搜索历史
+- 面包屑导航、文件夹树、多选操作
+
+### 2.2 回收站
+- 查看回收站、批量还原、彻底删除
+
+### 2.3 分享
+- **可视化策略树**（AND/OR + 系统属性）或**文本表达式**两种方式定义访问策略
+- 策略树 ECharts 可视化预览、有效性校验
+- 创建分享（7 天 / 30 天 / 永久）、取消分享、我的分享、分享给我的文件
+- 分享文件下载与保存至我的网盘
+- 分享流程自动完成"下载原文 → 本地加密 → 上传密文与 CT → 生成链接"
+
+### 2.4 管理后台（admin 角色）
+- 用户管理：注册、编辑（分配属性）、删除、重置密码
+- 属性管理：新增（单个/批量）、删除、列表（属性名 + 属性值，如 专业/计算机科学与技术）
+
+### 2.5 账号
+- 登录 / 登出、首次登录强制修改默认密码、忘记密码（找管理员重置）
+- 修改密码后自动**本地重加密 SK**（用旧密码解密、新密码加密）
+
+---
+
+## 3. 目录结构
+
+```
+GP-client/
+├── index.html
+├── package.json              # 脚本与依赖
+├── vite.config.js            # Vite 配置（端口 3000、@ 别名、ElementPlus 自动导入）
+├── electron/                 # Electron 主进程
+│   ├── main.js               # 创建窗口、注册控制器
+│   ├── preload/index.js      # contextBridge 暴露 configAPI / fileAPI / CPABEAPI
+│   ├── controller/
+│   │   ├── configController.js   # electron-store 本地配置
+│   │   ├── fileController.js     # 下载/删除/写文件/选目录
+│   │   ├── CPABEController.js    # spawn CPABE.jar，JSON-RPC 调用加解密
+│   │   └── syncController.js     # 文件同步（占位）
+│   └── res/
+│       ├── CPABE.jar                 # FAME CP-ABE 算法可执行 jar
+│       └── pairingParameters.properties  # JPBC Type A 配对参数
+└── src/
+    ├── api/        # user / file / recycle / share / cpabe 接口封装
+    ├── components/ # 文件表格、按钮组、上传、分享、属性选择、策略树等
+    ├── views/      # list-page(文件/图片/音乐/视频/文档/回收站/分享)、admin、login、preview、error
+    ├── stores/     # Pinia：user / file / navbar / breadcrumb / task
+    ├── utils/      # http(axios 拦截器)、simple-http、cookie、md5、common(panUtil)
+    └── router/     # 路由与登录守卫
+```
+
+---
+
+## 4. 环境依赖
+
+- Node.js 16+、npm
+- **JDK 8+**：客户端运行时会 `spawn('java', ['-jar', 'electron/res/CPABE.jar'])`，请确保 `java` 已在 PATH 中，且 `electron/res/` 下有 `CPABE.jar` 与 `pairingParameters.properties`
+- 已启动的 GP-server（默认 `http://127.0.0.1:8082`）
+
+---
+
+## 5. 开发与运行
+
+### 5.1 安装依赖
+
+```bash
+npm install
+```
+
+### 5.2 浏览器模式
+
+```bash
+npm run dev
+# 访问 http://localhost:3000
+```
+
+> 浏览器模式下 `window.CPABEAPI` 等 IPC 桥不存在，仅用于界面开发调试，加解密/下载功能需在 Electron 中验证。
+
+### 5.3 桌面端（Electron）
+
+```bash
+# 终端 1：启动 Vite 开发服务器（Electron 会加载 http://localhost:3000）
+npm run dev
+
+# 终端 2：启动 Electron（含主进程控制器）
+npm start
+```
+
+`npm start` 使用 nodemon 监听 `.js/.vue/.html/.css/.json` 变更自动重启。
+
+### 5.4 构建安装包
+
+```bash
+npm run dist        # electron-builder，输出 nsis(dmg/AppImage) 安装包
+```
+
+### 5.5 常用脚本
+
+| 命令 | 说明 |
+| --- | --- |
+| `npm run dev` | 启动 Vite（3000） |
+| `npm run build` | Vite 构建（产物 `dist/`） |
+| `npm start` | nodemon 启动 Electron |
+| `npm run dist` | electron-builder 打包 |
+
+---
+
+## 6. Electron 主进程与 IPC 桥
+
+`electron/preload/index.js` 通过 `contextBridge` 向渲染进程暴露三组 API：
+
+| 桥 | 主要方法 | 说明 |
+| --- | --- | --- |
+| `configAPI` | `getConfig` / `updateConfig` / `resetConfig` | 读写本地配置（electron-store），含 `defaultDownloadPath`、`secretPassword`（解锁 SK 用）等 |
+| `fileAPI` | `downloadFile` / `getDownloadPath` / `selectFolder` / `deleteFile` / `writeFile` / `getFile` | 本地文件操作 |
+| `CPABEAPI` | `cpabeEncrypt` / `cpabeDecrypt` / `fileEncrypt` / `fileDecrypt` / `getSKFileName` / `getCTFileName` / `getPKFileName` / `getBPFileName` | 调用 CPABE.jar 完成加解密 |
+
+`electron/controller/CPABEController.js` 启动时 `spawn` 一个 `java -jar CPABE.jar` 子进程，通过 stdin/stdout 交换 JSON-RPC 报文（`{id, method, params}` / `{id, status, result}`），渲染进程每次调用都对应一个递增 id 的 Promise。
+
+### 本地密钥/临时文件位置
+
+| 文件 | 路径 |
+| --- | --- |
+| 公钥 | `~/.medilink/pk.properties`（登录时从服务端拉取） |
+| 用户私钥 | `~/.medilink/<username>.sk`（登录时下载，用密码 AES 加密） |
+| 密文 CT | `~/.medilink/<username>.ct` |
+| 临时加密文件 | `~/.medilink/tempEncrypt.ct` |
+| 配对参数 | `electron/res/pairingParameters.properties` |
+
+---
+
+## 7. 客户端加解密流程
+
+### 7.1 登录初始化（`views/login/index.vue`）
+1. 调用 `/user/login` 获取 JWT，并保存到 cookie；
+2. 调用 `/cpabe/getPK` 获取公钥并写入 `~/.medilink/pk.properties`；
+3. 调用 `/cpabe/getSK` 下载用户私钥到 `~/.medilink/<username>.sk`；
+4. 将登录密码写入本地配置 `secretPassword`（后续解锁 SK 使用）；
+5. 若为默认密码，强制弹窗修改，并用新密码**本地重加密 SK**（`reEncryptSK`）。
+
+### 7.2 加密上传（`utils/common/index.js` → `encryptFile`）
+1. 生成随机密钥 `secretString`；
+2. `fileEncrypt`：AES-128-CBC 加密文件 → `tempEncrypt.ct`；
+3. `cpabeEncrypt`：用公钥 + 策略树对 `secretString` 做 CP-ABE 加密 → CT；
+4. 加密文件上传到特殊目录（`parentId = -10`），CT 通过 `/cpabe/saveCipher` 上传。
+
+### 7.3 分享（`components/buttons/share-button`）
+1. 构建策略树（可视化 `Dialog.vue` 或文本 → `/strategy2tree`）；
+2. 下载待分享文件到本地 → `encryptFile` 加密 → 上传密文与 CT → `/share` 创建链接；
+3. 完成后清理本地临时文件。
+
+### 7.4 解密（`utils/common/index.js` → `decryptFile`）
+1. 读取本地 `~/.medilink/<username>.sk` 与 `secretPassword`；
+2. `cpabeDecrypt`：CP-ABE 解密 CT 得到 `secretString`（属性需满足策略树）；
+3. `fileDecrypt`：用 `secretString` AES 解密文件。
+
+---
+
+## 8. 常见问题
+
+**Q1：打开 Electron 提示 Java 进程报错？**
+确认已安装 JDK 8+、`java` 在 PATH 中、`electron/res/CPABE.jar` 存在。可用 `java -jar electron/res/CPABE.jar` 手动验证。
+
+**Q2：登录后无法获取文件列表？**
+确认 GP-server 已启动，且 `src/utils/common/index.js` 中 `getUrlPrefix()` 指向正确的服务端地址（默认 `http://127.0.0.1:8082`）。
+
+**Q3：重新构建 CPABE.jar？**
+```bash
+cd CPABE
+mvn clean package
+copy target\CPABE-1.0-SNAPSHOT-jar-with-dependencies.jar GP-client\electron\res\CPABE.jar
+```
+
+**Q4：下载/加密目录如何修改？**
+本地配置 `defaultDownloadPath` 默认取系统下载目录，可在应用内用户信息处选择目录修改。

@@ -1,0 +1,33 @@
+sequenceDiagram
+    actor A as 管理员
+    participant F as 管理前端
+    participant B as 后端
+    participant R as Redis
+    participant D as MySQL
+    actor U as 协作成员
+    F->>B: GET /admin/attribute/list
+    B->>R: 校验登录会话
+    B->>D: 读取属性字典
+    B-->>F: 返回可选值
+    A->>F: 填写账号并选择身份属性
+    F->>B: POST /admin/register<br/>或 /admin/user/edit
+    B->>R: 校验会话及 admin 角色
+    alt 权限或输入不符合要求
+        B-->>F: 错误提示
+    else 允许写入
+        alt 创建成员
+            B->>D: 写入账号、属性关联与根目录
+        else 编辑成员
+            B->>D: 更新账号与属性关联
+        end
+        alt 账号重复或保存失败
+            B-->>F: 返回业务错误
+        else 保存成功
+            B-->>F: 返回成功，刷新列表
+            Note over B,U: 本次保存不更新成员本地 SK
+            U->>B: 使用账号重新登录
+            B->>D: 读取最新属性
+            Note over B: 签发对应 SK<br/>并用密码加密
+            B-->>U: 登录后可下载新 SK
+        end
+    end

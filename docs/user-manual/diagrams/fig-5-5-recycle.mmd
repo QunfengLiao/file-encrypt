@@ -1,0 +1,41 @@
+sequenceDiagram
+    actor U as 所有者
+    participant F as 前端
+    participant B as 后端
+    participant D as MySQL
+    participant Q as RocketMQ
+    participant S as 文件存储
+    U->>F: 选择资料并确认删除
+    F->>B: DELETE /file<br/>fileIds
+    B->>D: 校验归属，标记删除
+    B->>Q: 发布文件删除事件
+    B-->>F: 返回删除成功
+    Note over B,Q: 后台消费事件，更新相关共享状态
+    F->>B: GET /recycles
+    B->>D: 查询本人已删除的目录项
+    B-->>F: 返回回收站列表
+    alt 还原
+        F->>B: PUT /recycle/restore<br/>fileIds
+        B->>D: 校验归属及同目录重名，恢复目录项
+        B->>Q: 发布恢复事件
+        B-->>F: 返回还原结果
+    else 彻底删除或清空
+        U->>F: 确认不可恢复的删除
+        F->>B: DELETE /recycle<br/>fileIds
+        B->>D: 校验归属，递归删除目录项
+        B->>Q: 发布物理清理事件
+        B-->>F: 返回目录项删除完成
+        Q->>B: 异步消费清理事件
+        B->>D: 检查物理文件剩余引用
+        opt 没有剩余引用
+            B->>D: 先删除实体记录
+            alt 实体记录删除失败
+                B->>Q: 发布错误日志，停止清理
+            else 实体记录删除成功
+                B->>S: 删除物理文件
+                opt 磁盘删除失败
+                    B->>Q: 发布错误日志，交由维护处理
+                end
+            end
+        end
+    end

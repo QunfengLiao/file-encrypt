@@ -1,0 +1,31 @@
+flowchart LR
+  subgraph A["平台管理员 / 身份配置"]
+    direction TB
+    A1["维护可选属性字典"]
+    A2["为成员分配身份属性"]
+    A1 ~~~ A2
+  end
+  subgraph B["共享发起者 / 访问要求"]
+    direction TB
+    B1["组合属性条件与期限"]
+    B2["生成共享密文与 CT"]
+    B1 ~~~ B2
+  end
+  subgraph C["共享接收者 / 获得资料"]
+    direction TB
+    C1["接收列表<br/>按当前属性匹配共享"]
+    C2["本地解密<br/>SK 与策略共同决定"]
+    C1 ~~~ C2
+  end
+  A -->|可选字典| B
+  A -->|身份与登录签发的 SK| C
+  B -->|策略与密文| C
+  classDef blue fill:#edf4ff,color:#284e75,stroke:#aec8e5,rx:10,ry:10
+  classDef green fill:#edf8f3,color:#245a46,stroke:#a5cdbb,rx:10,ry:10
+  classDef result fill:#0f766e,color:#fff,stroke:#0f766e,rx:10,ry:10
+  class A1,A2 blue
+  class B1,B2 green
+  class C1,C2 result
+  style A fill:#f8faff,stroke:#dbe5f4,rx:14,ry:14
+  style B fill:#f8fcfa,stroke:#d7e7df,rx:14,ry:14
+  style C fill:#f5faf9,stroke:#cfdfdc,rx:14,ry:14
