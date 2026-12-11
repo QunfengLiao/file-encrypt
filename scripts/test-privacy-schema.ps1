@@ -1,0 +1,116 @@
+param([string]$Mysqld)
+
+$ErrorActionPreference = 'Stop'
+$repo = Split-Path -Parent $PSScriptRoot
+if (!$Mysqld) {
+    $manifest = Join-Path $repo '.local/tools.json'
+    if (Test-Path -LiteralPath $manifest) { $Mysqld = (Get-Content -Raw -LiteralPath $manifest | ConvertFrom-Json).mysqld }
+    else { $Mysqld = (Get-Command mysqld -ErrorAction Stop).Source }
+}
+$bin = Split-Path -Parent $Mysqld
+$mysql = Join-Path $bin 'mysql.exe'
+$admin = Join-Path $bin 'mysqladmin.exe'
+$parent = [IO.Path]::GetFullPath((Join-Path $repo '.local'))
+$work = Join-Path $parent ('privacy-schema-' + [guid]::NewGuid().ToString('N'))
+$null = New-Item -ItemType Directory -Path $work
+$clientConfig = Join-Path $work 'client.ini'
+$config = Join-Path $work 'server.ini'
+$log = Join-Path $work 'mysql.log'
+$portProbe = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback,0)
+$portProbe.Start()
+$port = $portProbe.LocalEndpoint.Port
+$portProbe.Stop()
+$utf8 = [Text.UTF8Encoding]::new($false)
+$OutputEncoding = $utf8
+[IO.File]::WriteAllText($clientConfig,"[client]`nhost=127.0.0.1`nprotocol=tcp`nport=$port`nuser=root`n",$utf8)
+[IO.File]::WriteAllText($config,@"
+[mysqld]
+basedir="$( (Split-Path -Parent $bin).Replace('\','/') )"
+datadir="$($work.Replace('\','/'))/data"
+log-error="$($log.Replace('\','/'))"
+bind-address=127.0.0.1
+port=$port
+mysqlx=0
+skip-log-bin
+innodb-buffer-pool-size=64M
+"@,$utf8)
+
+function Sql([string]$query) {
+    $query | & $mysql "--defaults-extra-file=$clientConfig" --default-character-set=utf8mb4 --batch --skip-column-names
+    if ($LASTEXITCODE -ne 0) { throw 'Test SQL failed.' }
+}
+function Install([string]$db,[string]$cloud,[string]$source) {
+    & (Join-Path $PSScriptRoot 'initialize-local-schema.ps1') -Mysql $mysql -ClientConfig $clientConfig -TargetDatabase $db -CloudDatabase $cloud -PreviousDatabase $source
+}
+function Expect([string]$query,[string]$expected) {
+    $value = Sql $query
+    if ($value -cne $expected) { throw "Expected $expected, received $value." }
+}
+function ExpectRefusal([scriptblock]$action,[string]$message) {
+    try { & $action } catch { if ($_.Exception.Message.Contains($message)) { return }; throw }
+    throw "Expected refusal: $message"
+}
+
+$instance = $null
+$owned = $false
+try {
+    $arg = '--defaults-file="' + $config + '"'
+    $init = Start-Process -FilePath $Mysqld -ArgumentList @($arg,'--initialize-insecure') -Wait -PassThru -WindowStyle Hidden
+    if ($init.ExitCode -ne 0) { throw "MySQL initialization failed. See $log" }
+    $instance = Start-Process -FilePath $Mysqld -ArgumentList $arg -PassThru -WindowStyle Hidden
+    for ($i=0; $i -lt 60; $i++) {
+        if ($instance.HasExited) { throw "MySQL startup failed. See $log" }
+        & $admin "--defaults-extra-file=$clientConfig" --silent ping *> $null
+        if ($LASTEXITCODE -eq 0) { break }
+        Start-Sleep -Milliseconds 500
+    }
+    $dataPath = [IO.Path]::GetFullPath((Sql "SELECT REPLACE(@@datadir,CHAR(92),'/')")).TrimEnd('\','/')
+    if ($dataPath -ne (Join-Path $work 'data')) { throw 'Unexpected MySQL instance.' }
+    $owned = $true
+    Write-Host "MySQL $(Sql 'SELECT VERSION()')"
+    Install 'fresh' 'cloud'
+    Expect "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA='fresh'" 14
+    Expect "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA='cloud'" 2
+    Write-Host 'PASS clean database: 11 legacy, 3 trusted, 2 cloud tables'
+
+    $tables = @(Sql "SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA='fresh' AND TABLE_NAME NOT IN ('ml_key_version','ml_clinical_record','ml_privacy_grant')")
+    Sql 'CREATE DATABASE previous_install; CREATE DATABASE upgraded;'
+    foreach ($name in $tables) {
+        $suffix = $name.Substring(3)
+        Sql "CREATE TABLE previous_install.old_$suffix LIKE fresh.$name; CREATE TABLE upgraded.$name LIKE fresh.$name;"
+    }
+    foreach ($spec in 'upgraded.ml_error_log','previous_install.old_error_log') {
+        Sql "INSERT INTO $spec(id,log_content,create_user,update_user) VALUES (9,'sentinel',123,123); ALTER TABLE $spec AUTO_INCREMENT=93;"
+    }
+    Install 'upgraded' 'cloud'
+    Install 'upgraded' 'cloud'
+    Expect "SELECT log_content FROM upgraded.ml_error_log WHERE id=9" 'sentinel'
+    Expect "SELECT AUTO_INCREMENT FROM information_schema.TABLES WHERE TABLE_SCHEMA='upgraded' AND TABLE_NAME='ml_error_log'" 93
+    Write-Host 'PASS populated legacy schema and repeated execution preserve rows, IDs and sequences'
+
+    Install 'imported' 'cloud' 'previous_install'
+    Install 'imported' 'cloud' 'previous_install'
+    Expect 'SELECT log_content FROM imported.ml_error_log WHERE id=9' 'sentinel'
+    Expect 'SELECT log_content FROM previous_install.old_error_log WHERE id=9' 'sentinel'
+    Expect "SELECT AUTO_INCREMENT FROM information_schema.TABLES WHERE TABLE_SCHEMA='imported' AND TABLE_NAME='ml_error_log'" 93
+    Write-Host 'PASS old names migrate only legacy data'
+
+    Sql 'CREATE TABLE upgraded.extra(id INT);'
+    ExpectRefusal { Install 'upgraded' 'cloud' } 'Unexpected table'
+    Sql 'DROP TABLE upgraded.extra; ALTER TABLE cloud.ml_cloud_package DROP INDEX uk_package_code;'
+    ExpectRefusal { Install 'upgraded' 'cloud' } 'Incompatible table cloud.ml_cloud_package'
+    Expect 'SELECT log_content FROM upgraded.ml_error_log WHERE id=9' 'sentinel'
+    Write-Host 'PASS unexpected table and incompatible unique index preserve existing records'
+} finally {
+    if ($owned) {
+        & $admin "--defaults-extra-file=$clientConfig" shutdown
+        if ($LASTEXITCODE -ne 0) { throw "Cannot shut down the temporary MySQL instance at $work" }
+        $instance.WaitForExit()
+    } elseif ($instance -and !$instance.HasExited) {
+        throw "Check the temporary MySQL startup log at $log"
+    }
+    $resolved = [IO.Path]::GetFullPath($work)
+    if ([IO.Path]::GetDirectoryName($resolved) -eq $parent -and [IO.Path]::GetFileName($resolved) -match '^privacy-schema-[a-f0-9]{32}$') {
+        Remove-Item -LiteralPath $resolved -Recurse -Force
+    }
+}

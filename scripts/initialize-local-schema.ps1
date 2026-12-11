@@ -2,7 +2,8 @@ param(
     [Parameter(Mandatory)][string]$Mysql,
     [Parameter(Mandatory)][string]$ClientConfig,
     [string]$TargetDatabase = 'medilink_local',
-    [string]$PreviousDatabase
+    [string]$PreviousDatabase,
+    [string]$CloudDatabase = 'medilink_cloud'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -17,17 +18,67 @@ function Get-Identifier([string]$Name) {
     return ('{0}{1}{0}' -f [char]96, $Name)
 }
 
+function Get-Definitions([string]$File) {
+    $sql = Get-Content -LiteralPath $File -Raw -Encoding UTF8
+    $map = @{}
+    foreach ($ddl in [regex]::Matches($sql, '(?ms)^CREATE TABLE `(?<table>ml_[a-z_]+)`\s*\(.*?^\)[^\r\n]*;')) {
+        $map.Add($ddl.Groups['table'].Value, $ddl.Value)
+    }
+    return $map
+}
+
+# Compare the constraints and column semantics used by the application. Ignore live
+# AUTO_INCREMENT counters, table comments and extra non-unique performance indexes.
+function Get-TableShapes([string]$Database) {
+    $rows = Invoke-SchemaSql @"
+SELECT TABLE_NAME, CONCAT_WS('|','C',ORDINAL_POSITION,COLUMN_NAME,COLUMN_TYPE,IS_NULLABLE,
+    IFNULL(COLUMN_DEFAULT,'<NULL>'),EXTRA,IFNULL(COLLATION_NAME,'')) AS definition
+FROM information_schema.COLUMNS WHERE TABLE_SCHEMA='$Database'
+UNION ALL
+SELECT TABLE_NAME, CONCAT('K|',IF(INDEX_NAME='PRIMARY','PRIMARY','UNIQUE'),'|',
+    GROUP_CONCAT(CONCAT(COLUMN_NAME,IFNULL(CONCAT('(',SUB_PART,')'),'')) ORDER BY SEQ_IN_INDEX))
+FROM information_schema.STATISTICS WHERE TABLE_SCHEMA='$Database' AND NON_UNIQUE=0 GROUP BY TABLE_NAME,INDEX_NAME
+UNION ALL
+SELECT t.TABLE_NAME,CONCAT('CHECK|',t.ENFORCED,'|',c.CHECK_CLAUSE)
+FROM information_schema.TABLE_CONSTRAINTS t JOIN information_schema.CHECK_CONSTRAINTS c
+  ON c.CONSTRAINT_SCHEMA=t.CONSTRAINT_SCHEMA AND c.CONSTRAINT_NAME=t.CONSTRAINT_NAME
+WHERE t.TABLE_SCHEMA='$Database' AND t.CONSTRAINT_TYPE='CHECK'
+UNION ALL
+SELECT TABLE_NAME,CONCAT('ENGINE|',IFNULL(ENGINE,'VIEW')) FROM information_schema.TABLES WHERE TABLE_SCHEMA='$Database'
+ORDER BY TABLE_NAME,definition;
+"@
+    $result = @{}
+    foreach ($row in $rows) {
+        $name,$spec = $row.Split([char]9,2)
+        $result[$name] += "$spec`n"
+    }
+    return $result
+}
+
 $target = Get-Identifier $TargetDatabase
-$schema = Get-Content -LiteralPath (Join-Path (Split-Path -Parent $PSScriptRoot) 'fileEncryptSystem.sql') -Raw -Encoding UTF8
-$definitions = [regex]::Matches($schema, '(?ms)^CREATE TABLE .ml_(?<suffix>[a-z_]+).\s*\(.*?^\)[^\r\n]*;')
-$suffixes = @($definitions | ForEach-Object { $_.Groups['suffix'].Value })
-if ($suffixes.Count -ne 11) { throw 'Expected eleven table definitions in the distribution schema.' }
-$expected = @($suffixes | ForEach-Object { "ml_$_" })
+$cloud = Get-Identifier $CloudDatabase
+if ($target -eq $cloud) { throw 'Trusted and cloud database names must differ.' }
+$localDdl = Get-Definitions (Join-Path (Split-Path -Parent $PSScriptRoot) 'fileEncryptSystem.sql')
+$cloudDdl = Get-Definitions (Join-Path $PSScriptRoot 'schema/privacy-cloud.sql')
+$suffixes = 'attribute','error_log','file','file_chunk','share','share_file','share_to','user','user_attribute','user_file','user_search_history'
+$baseline = @($suffixes | ForEach-Object { "ml_$_" })
+$expected = $baseline + @('ml_key_version','ml_clinical_record','ml_privacy_grant')
+$cloudExpected = 'ml_cloud_package','ml_cloud_open_history'
+if ((Compare-Object $expected @($localDdl.Keys)) -or (Compare-Object $cloudExpected @($cloudDdl.Keys))) {
+    throw 'The distribution DDL does not match the trusted/cloud table lists.'
+}
 Invoke-SchemaSql "CREATE DATABASE IF NOT EXISTS $target CHARACTER SET utf8mb4 COLLATE utf8mb4_bin;"
 $present = @(Invoke-SchemaSql "SHOW TABLES FROM $target;")
-if ($present.Count) {
-    if (Compare-Object $expected $present) { throw "The target schema $target has unexpected tables. Existing records have been preserved." }
-    return
+foreach ($name in $present) {
+    if ($name -notin $expected -and $name -ne 'ml_privacy_audit_log') { throw "Unexpected table $target.$name" }
+}
+if ($present.Count -and @($baseline | Where-Object { $_ -notin $present }).Count) {
+    throw "The baseline in $target is incomplete. No application tables were changed."
+}
+Invoke-SchemaSql "CREATE DATABASE IF NOT EXISTS $cloud CHARACTER SET utf8mb4 COLLATE utf8mb4_bin;"
+$cloudPresent = @(Invoke-SchemaSql "SHOW TABLES FROM $cloud;")
+foreach ($name in $cloudPresent) {
+    if ($name -notin $cloudExpected) { throw "Unexpected table $cloud.$name" }
 }
 
 # Discover previous installations only on the project instance. An explicit source can disambiguate them.
@@ -37,9 +88,12 @@ if ($PreviousDatabase) {
     $sourceFilter = "TABLE_SCHEMA = '$PreviousDatabase'"
 }
 $anchor = 'user_search_history'
-$sources = @(Invoke-SchemaSql "SELECT TABLE_SCHEMA,TABLE_NAME FROM information_schema.TABLES WHERE $sourceFilter AND RIGHT(TABLE_NAME,$($anchor.Length))='$anchor';")
+$sources = @()
+if (!$present.Count) {
+    $sources = @(Invoke-SchemaSql "SELECT TABLE_SCHEMA,TABLE_NAME FROM information_schema.TABLES WHERE $sourceFilter AND RIGHT(TABLE_NAME,$($anchor.Length))='$anchor';")
+}
 if ($sources.Count -gt 1) { throw 'More than one previous installation was found. Select its database with -PreviousDatabase.' }
-if ($PreviousDatabase -and !$sources.Count) { throw 'The specified database has no matching application tables.' }
+if ($PreviousDatabase -and !$present.Count -and !$sources.Count) { throw 'The specified database has no matching application tables.' }
 if ($sources.Count) {
     $sourceName, $anchorTable = $sources[0].Split([char]9)
     $source = Get-Identifier $sourceName
@@ -54,14 +108,23 @@ $stageName = 'medilink_import_' + [guid]::NewGuid().ToString('N')
 $stage = Get-Identifier $stageName
 Invoke-SchemaSql "CREATE DATABASE $stage CHARACTER SET utf8mb4 COLLATE utf8mb4_bin;"
 try {
-    $ddl = ($definitions | ForEach-Object { $_.Value }) -join [Environment]::NewLine
-    Invoke-SchemaSql "USE $stage; $ddl"
+    $allDdl = (@($localDdl.Values) + @($cloudDdl.Values)) -join [Environment]::NewLine
+    Invoke-SchemaSql "USE $stage; $allDdl"
+    $shapes = Get-TableShapes $stageName
+    foreach ($database in $TargetDatabase,$CloudDatabase) {
+        $existing = Get-TableShapes $database
+        foreach ($name in $existing.Keys) {
+            if ($name -ne 'ml_privacy_audit_log' -and $shapes[$name] -cne $existing[$name]) {
+                throw "Incompatible table $database.$name. Existing data was preserved."
+            }
+        }
+    }
     if ($sources.Count) {
-        $copies = foreach ($definition in $definitions) {
-            $suffix = $definition.Groups['suffix'].Value
+        $copies = foreach ($suffix in $suffixes) {
+            $definition = $localDdl["ml_$suffix"]
             $to = Get-Identifier "ml_$suffix"
             $from = Get-Identifier "$prefix$suffix"
-            $columns = ([regex]::Matches($definition.Value, '(?m)^\s*`[a-zA-Z0-9_]+`') | ForEach-Object { $_.Value.Trim() }) -join ','
+            $columns = ([regex]::Matches($definition, '(?m)^\s*`[a-zA-Z0-9_]+`') | ForEach-Object { $_.Value.Trim() }) -join ','
             if (!$columns) { throw "No columns found in $to." }
             "INSERT INTO $stage.$to ($columns) SELECT $columns FROM $source.$from;"
         }
@@ -74,9 +137,11 @@ try {
             Invoke-SchemaSql "ALTER TABLE $stage.$destName AUTO_INCREMENT=$nextId;"
         }
     }
-    $renames = foreach ($name in $expected) { "$stage.$name TO $target.$name" }
-    Invoke-SchemaSql ('RENAME TABLE ' + ($renames -join ', ') + ';')
-    if ($sources.Count) { Write-Host "Copied all $($expected.Count) application tables to $target. The source schema remains available." }
+    $renames = @(foreach ($name in $expected) { if ($name -notin $present) { "$stage.$name TO $target.$name" } })
+    if ($renames.Count) { Invoke-SchemaSql ('RENAME TABLE ' + ($renames -join ', ') + ';') }
+    $renames = @(foreach ($name in $cloudExpected) { if ($name -notin $cloudPresent) { "$stage.$name TO $cloud.$name" } })
+    if ($renames.Count) { Invoke-SchemaSql ('RENAME TABLE ' + ($renames -join ', ') + ';') }
+    if ($sources.Count) { Write-Host "Copied $($baseline.Count) legacy tables to $target. The source schema remains available." }
 } finally {
     Invoke-SchemaSql "DROP DATABASE $stage;"
 }

@@ -134,3 +134,76 @@ CREATE TABLE `ml_user_search_history` (
   UNIQUE KEY `uk_user_id_search_content_update_time` (`user_id`,`search_content`,`update_time`) USING BTREE COMMENT '用户id、搜索内容和更新时间唯一索引',
   UNIQUE KEY `uk_user_id_search_content` (`user_id`,`search_content`) USING BTREE COMMENT '用户id和搜索内容唯一索引'
 ) ENGINE=InnoDB AUTO_INCREMENT=9 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin ROW_FORMAT=DYNAMIC COMMENT='用户搜索历史表';
+
+-- Scheme one: trusted hospital and TA records.
+
+CREATE TABLE `ml_key_version` (
+  `id` BIGINT NOT NULL AUTO_INCREMENT,
+  `user_id` BIGINT NOT NULL,
+  `subject_ref` VARCHAR(64) NOT NULL,
+  `scheme_type` VARCHAR(16) NOT NULL,
+  `scope_ref` VARCHAR(64) NOT NULL,
+  `key_no` BIGINT NOT NULL,
+  `params_id` VARCHAR(64) NOT NULL,
+  `status` VARCHAR(12) NOT NULL,
+  `live_slot` TINYINT NULL,
+  `key_meta_json` JSON NOT NULL,
+  `issued_at` DATETIME NULL,
+  `expires_at` DATETIME NOT NULL,
+  `revoked_at` DATETIME NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_key_user_no` (`scheme_type`,`user_id`,`key_no`),
+  UNIQUE KEY `uk_key_subject_no` (`scheme_type`,`subject_ref`,`key_no`),
+  UNIQUE KEY `uk_key_live_scope` (`scheme_type`,`user_id`,`scope_ref`,`live_slot`),
+  CHECK ((`status` = 'VALID' AND (`live_slot` <=> 1))
+      OR (`status` IN ('REVOKED','EXPIRED') AND `live_slot` IS NULL))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+CREATE TABLE `ml_clinical_record` (
+  `id` BIGINT NOT NULL AUTO_INCREMENT,
+  `scheme_type` VARCHAR(16) NOT NULL,
+  `patient_no` VARCHAR(64) NOT NULL,
+  `source_org_ref` VARCHAR(64) NOT NULL,
+  `source_record_no` VARCHAR(64) NOT NULL,
+  `version_no` INT UNSIGNED NOT NULL,
+  `content_hash` CHAR(64) NOT NULL,
+  `available` TINYINT NOT NULL DEFAULT 1,
+  `owner_user_id` BIGINT NOT NULL,
+  `source_object_ref` VARCHAR(64) NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_record_version` (`source_org_ref`,`source_record_no`,`version_no`,`scheme_type`),
+  KEY `ix_record_patient` (`patient_no`,`id`),
+  KEY `ix_record_content` (`source_org_ref`,`content_hash`),
+  CHECK (`available` IN (0,1) AND `version_no` > 0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+CREATE TABLE `ml_privacy_grant` (
+  `id` BIGINT NOT NULL AUTO_INCREMENT,
+  `scheme_type` VARCHAR(16) NOT NULL,
+  `record_id` BIGINT NOT NULL,
+  `owner_user_id` BIGINT NOT NULL,
+  `share_code` VARCHAR(64) NOT NULL,
+  `request_ref` VARCHAR(64) NOT NULL,
+  `request_hash` CHAR(64) NOT NULL,
+  `policy_fp` CHAR(64) NOT NULL,
+  `policy_meta_json` JSON NOT NULL,
+  `manifest_hash` CHAR(64) NULL,
+  `status` VARCHAR(12) NOT NULL,
+  `active_slot` TINYINT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `published_at` DATETIME NULL,
+  `expires_at` DATETIME NULL,
+  `revoked_at` DATETIME NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_grant_code` (`share_code`),
+  UNIQUE KEY `uk_grant_request` (`scheme_type`,`owner_user_id`,`request_ref`),
+  UNIQUE KEY `uk_grant_active` (`scheme_type`,`owner_user_id`,`record_id`,`policy_fp`,`active_slot`),
+  KEY `ix_grant_owner` (`owner_user_id`,`scheme_type`,`id`),
+  KEY `ix_grant_record` (`record_id`,`scheme_type`),
+  CHECK ((`status` = 'ACTIVE' AND (`active_slot` <=> 1))
+      OR (`status` IN ('REVOKED','EXPIRED') AND `active_slot` IS NULL)),
+  CHECK ((`manifest_hash` IS NULL AND `published_at` IS NULL)
+      OR (`manifest_hash` IS NOT NULL AND `published_at` IS NOT NULL))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
