@@ -87,19 +87,13 @@ async function removeJobInAdmin(playwright, admin, username) {
         await page.goto('http://localhost:3000/admin/user');
         await page.getByRole('textbox', { name: '搜索协作成员' }).fill(username);
         await page.getByRole('button', { name: '管理成员 ' + username }).click();
-        await page.getByText('管理任职', { exact: true }).click();
-        const row = page.locator('.appointment').filter({ hasText: '精神科' });
-        await row.getByRole('button', { name: '移除' }).click();
-        // 用「添加任职」重新选取保留的岗位，同时走过新增和移除的界面操作。
-        await page.getByRole('button', { name: '添加任职' }).click();
-        const newRow = page.locator('.appointment').last();
-        for (const [label, value] of [['科室', sleep[1]], ['职称', sleep[2]]]) {
-            await newRow.locator('.el-select').filter({ has: page.getByRole('combobox', { name: label }) }).click();
-            await page.getByRole('option', { name: value, exact: true }).click();
-        }
-        await page.locator('.appointment').first().getByRole('button', { name: '移除' }).click();
-        await page.getByRole('button', { name: '保存岗位变更' }).click();
-        await page.getByText('任职已保存，当前私钥 K4', { exact: true }).waitFor();
+        await page.getByText('办理任职', { exact: true }).click();
+        const form = page.getByRole('dialog', { name: '办理任职' });
+        await form.getByText('离岗', { exact: true }).click();
+        await form.locator('.el-select').filter({ has: page.getByRole('combobox', { name: '原任职' }) }).click();
+        await page.getByRole('option', { name: psychiatry.join(' · '), exact: true }).click();
+        await form.getByRole('button', { name: '确认办理' }).click();
+        await form.waitFor({ state: 'hidden' });
     } finally { await browser.close(); }
 }
 
@@ -247,11 +241,56 @@ test('T05 院端按完整任职签发，本人同步，调岗后用新钥调阅'
         assert.equal(remaining.status, 'VALID');
         assert.deepEqual(remaining.appointments, []);
         assert.deepEqual((await sync()).bundle.appointments, [outside]);
+
+        const appointment = (token, body) => api('/privacy/appointment-requests', token, body);
+        const entry = { op: 'PROCESS', kind: 'ENTRY', userId, toJob: sleep,
+            expectedKeyNo: 9, expectedStatus: 'VALID', requestRef: 'entry-' + username };
+        const concurrent = await Promise.all([appointment(admin, entry), appointment(admin, entry)]);
+        assert.equal(ok(concurrent[0]).requestId, ok(concurrent[1]).requestId);
+        assert.equal(ok(concurrent[0]).resultKeyNo, 10);
+        assert.deepEqual((await sync()).bundle.appointments.sort(), [outside, sleep].sort());
+
+        const leave = { op: 'SUBMIT', kind: 'LEAVE', fromJob: sleep, expectedKeyNo: 10,
+            expectedStatus: 'VALID', requestRef: 'leave-' + username };
+        const ownRequest = ok(await appointment(doctor, leave));
+        const outsideRequest = ok(await appointment(doctor, { ...leave, fromJob: outside, requestRef: 'outside-' + username }));
+        assert.notEqual((await appointment(admin, { op: 'APPROVE', requestId: outsideRequest.requestId })).code, 0);
+        assert.notEqual((await appointment(doctor, { op: 'APPROVE', requestId: ownRequest.requestId })).code, 0);
+        assert.ok(!ok(await appointment(admin, { op: 'LIST', pendingOnly: true })).some(r => r.requestId === outsideRequest.requestId));
+
+        const blockedIssue = path.join(authority, 'keys', subject, '11.s1.sk');
+        await mkdir(blockedIssue);
+        try {
+            const accepted = ok(await appointment(admin, { op: 'APPROVE', requestId: ownRequest.requestId }));
+            assert.equal(accepted.issuance, 'WAITING');
+            assert.equal(versionStatus(10), 'REVOKED');
+            if (desktop) {
+                await desktop.page.getByRole('button', { name: '刷新任职记录' }).click();
+                await desktop.page.getByText('已通过 · 待签发', { exact: true }).waitFor();
+            }
+        } finally { await rmdir(blockedIssue); }
+        if (desktop) {
+            await desktop.page.getByRole('button', { name: '同步任职私钥' }).click();
+            await desktop.page.getByText('当前版本 K11 已同步', { exact: true }).waitFor();
+            await desktop.page.getByText('已通过 · 待签发', { exact: true }).waitFor({ state: 'hidden' });
+        }
+        const recovered = await sync();
+        assert.equal(recovered.keyNo, 11);
+        assert.deepEqual(recovered.bundle.appointments, [outside]);
+        const again = ok(await appointment(admin, { op: 'APPROVE', requestId: ownRequest.requestId }));
+        assert.equal(again.issuance, 'ISSUED');
+        assert.equal(again.resultKeyNo, 11);
+        assert.equal(sql('SELECT COUNT(*)' + dbKeys + ' AND key_no=11'), '1');
+        sql('UPDATE ml_key_version SET expires_at=UTC_TIMESTAMP()' + ownKeys + ' AND key_no=11');
+        assert.equal((await sync()).status, 'EXPIRED');
+        assert.notEqual((await change(11, 'EXPIRED', [])).code, 0);
+        assert.equal((await view()).keyNo, 11);
     } finally {
         if (desktop) await desktop.app.close();
         if (userId && /^\d+$/.test(nativeId)) {
             // 测试账号只建有根目录和医院属性，按创建时的账号 ID 一次清理。
-            sql('START TRANSACTION; DELETE' + dbKeys + '; DELETE FROM ml_user_attribute WHERE user_id=' + nativeId
+            sql('START TRANSACTION; DELETE FROM ml_appointment_request WHERE doctor_user_id=' + nativeId +
+                '; DELETE' + dbKeys + '; DELETE FROM ml_user_attribute WHERE user_id=' + nativeId
                 + '; DELETE FROM ml_user_file WHERE user_id=' + nativeId + '; DELETE FROM ml_user WHERE user_id=' + nativeId
                 + " AND username='" + username + "'; COMMIT;");
             await rm(path.join(local, 'crypto', 'SK', nativeId + '.properties'), { force: true });

@@ -120,8 +120,19 @@ async function capture(page, name) {
 async function checkEmpty(page, variant) {
     const empty = page.locator('.friendly-state[data-state="' + variant + '"]');
     await empty.locator('button.friendly-state__art').click();
-    await empty.locator('.friendly-state__whisper.has-greeting').waitFor();
+    await empty.locator('svg.is-greeted').waitFor();
     await capture(page, variant);
+}
+
+async function requestTransfer(page) {
+    await page.getByRole('link', { name: '访问控制', exact: true }).click();
+    await page.getByRole('button', { name: '申请任职变更' }).click();
+    const form = page.getByRole('dialog', { name: '申请任职变更' });
+    await form.locator('.el-select').filter({ has: page.getByRole('combobox', { name: '新科室' }) }).click();
+    await page.getByRole('option', { name: '神经内科', exact: true }).click();
+    await form.getByRole('button', { name: '提交申请' }).click();
+    await form.waitFor({ state: 'hidden' });
+    await page.getByRole('row').filter({ hasText: '待审批' }).filter({ hasText: '神经内科' }).waitFor();
 }
 
 async function publish(page, fixture, { reissue = false, inspectForm = false } = {}) {
@@ -253,7 +264,7 @@ async function accept(doctor, input, fixture, fromHistory = false, retryReceipt 
     return ms;
 }
 
-test('T07–T09 独立医生在桌面凭同码调阅，可信端控制每次交付', async t => {
+test('T07–T10 医生同码调阅，医院审批后按新任职核验每次交付', async t => {
     const tools = JSON.parse(await readFile(path.join(local, 'tools.json')));
     const { demoPassword } = JSON.parse(await readFile(path.join(local, 'local-secrets.json')));
     const mysql = path.join(path.dirname(tools.mysqld), 'mysql.exe');
@@ -273,8 +284,8 @@ test('T07–T09 独立医生在桌面凭同码调阅，可信端控制每次交�
     const observer = await observeCloud(markers), { seen } = observer;
     const apps = [], doctors = [];
     const admin = await api('/user/login', null, { username: 'medadmin', password: demoPassword });
-    const keyChange = (doctor, previous, appointments) => api('/privacy/keys', admin, { op: 'CHANGE',
-        userId: doctor.id, expectedStatus: previous ? 'VALID' : 'NONE', expectedKeyNo: previous, appointments });
+    const appointments = (token, body) => api('/privacy/appointment-requests', token, body);
+    let hospitalBrowser;
     const incoming = page => page.getByRole('link', { name: '接收的共享', exact: true }).click();
     async function launch(actor, link) {
         const live = await desktop(path.join(home, actor.name), observer, actor.name, demoPassword, link);
@@ -299,7 +310,12 @@ test('T07–T09 独立医生在桌面凭同码调阅，可信端控制每次交�
             db("UPDATE ml_user u JOIN ml_user demo ON demo.username='drchen01' SET u.password=demo.password,u.salt=demo.salt WHERE u.username='" + name + "'");
             const members = await api('/admin/user/list?pageSize=1000', admin);
             actor.id = members.find(m => m.username === name).userId;
-            if (title) await keyChange(actor, 0, [[hosp, department, title]]);
+            if (title) {
+                const row = await appointments(admin, { op: 'PROCESS', kind: 'ENTRY', userId: actor.id,
+                    requestRef: 'entry-' + name, expectedStatus: 'NONE', expectedKeyNo: 0, toJob: [hosp, department, title] });
+                assert.equal(row.issuance, 'ISSUED');
+                assert.equal(row.resultKeyNo, 1);
+            }
         }
         for (const [i, file] of fixture.files.entries()) await writeFile(file, fixture.originals[i]);
 
@@ -390,8 +406,33 @@ test('T07–T09 独立医生在桌面凭同码调阅，可信端控制每次交�
         t.diagnostic('两个独立客户端同时发起调阅，均收到正确原文，每人保留一条历史。');
 
         step = '两轮中途调岗、即时换钥';
+        const { chromium } = require(process.env.MEDILINK_PLAYWRIGHT_PATH || 'playwright');
+        hospitalBrowser = await chromium.launch(process.env.MEDILINK_CHROME_PATH
+            ? { executablePath: process.env.MEDILINK_CHROME_PATH } : { channel: 'chrome' });
+        const adminContext = await hospitalBrowser.newContext();
+        await adminContext.addCookies([{ name: 'login_token', value: admin, url: site }]);
+        const review = await adminContext.newPage();
+        await review.goto(site + '/admin/user');
+        await review.getByRole('tab', { name: '任职审批' }).click();
+        const pending = review.getByRole('row').filter({ hasText: doctors[1].name }).filter({ hasText: '待审批' });
+        await requestTransfer(zhao.page);
+        await review.getByRole('button', { name: '刷新任职记录' }).click();
+        await pending.getByRole('button', { name: '驳回' }).click();
+        await review.getByRole('dialog', { name: '驳回任职申请' }).getByRole('textbox').fill('请核实科室');
+        await review.getByRole('button', { name: '确认驳回' }).click();
+        await pending.waitFor({ state: 'hidden' });
+        await zhao.page.getByRole('button', { name: '刷新任职记录' }).click();
+        await zhao.page.getByRole('row').filter({ hasText: '已驳回' }).filter({ hasText: '请核实科室' }).waitFor();
+        await requestTransfer(zhao.page);
+        await review.getByRole('button', { name: '刷新任职记录' }).click();
+        await pending.waitFor();
+        await incoming(zhao.page);
+        await accept(zhao, code, fixture);
         const pre = seen.pre, transforms = seen.transforms;
-        seen.beforeDelivery = async () => { await keyChange(doctors[1], 1, [[hospital, '神经内科', selected[0]]]); };
+        seen.beforeDelivery = async () => {
+            await pending.getByRole('button', { name: '批准' }).click();
+            await pending.waitFor({ state: 'hidden' });
+        };
         await refused(zhao.page, code, /已失效|重新调阅/);
         assert.ok(seen.pre > pre && seen.transforms === transforms + 1 && !seen.beforeDelivery);
         await refused(zhao.page, code, /任职不满足/);
@@ -401,6 +442,29 @@ test('T07–T09 独立医生在桌面凭同码调阅，可信端控制每次交�
         assert.ok((await readFile(path.join(home, doctors[1].name, '.medilink/scheme-one', subject, '2.s1.sk'))).length > 0);
         await accept(liu, code, fixture, true);
         t.diagnostic('同码复核、本人历史、重复回执和历史搜索通过。两轮之间调岗立即阻止旧钥交付，再次调阅同步 K2。');
+
+        step = '最后任职离岗与返岗';
+        const neuro = [hospital, '神经内科', selected[0]];
+        const departure = await appointments(admin, { op: 'PROCESS', kind: 'LEAVE', userId: doctors[1].id,
+            fromJob: neuro, expectedKeyNo: 2, expectedStatus: 'VALID', requestRef: 'leave-' + suffix });
+        assert.equal(departure.issuance, 'DISABLED');
+        const returning = await api('/user/login', null, { username: doctors[1].name, password: demoPassword });
+        assert.equal((await api('/privacy/keys', returning, { op: 'SYNC' })).status, 'REVOKED');
+        await review.getByRole('tab', { name: '协作成员' }).click();
+        await review.getByRole('textbox', { name: '搜索协作成员' }).fill(doctors[1].name);
+        await review.getByRole('button', { name: '管理成员 ' + doctors[1].name }).click();
+        await review.getByText('办理任职', { exact: true }).click();
+        const onboard = review.getByRole('dialog', { name: '办理任职' });
+        for (const [field, value] of [['医院', neuro[0]], ['新科室', neuro[1]], ['新职称', neuro[2]]]) {
+            await onboard.locator('.el-select').filter({ has: review.getByRole('combobox', { name: field, exact: true }) }).click();
+            await review.getByRole('option', { name: value, exact: true }).click();
+        }
+        await onboard.getByRole('button', { name: '确认办理' }).click();
+        await onboard.waitFor({ state: 'hidden' });
+        const restored = await api('/privacy/keys', returning, { op: 'SYNC' });
+        assert.equal(restored.keyNo, 3);
+        assert.equal(restored.bundle.subjectRef, subject);
+        t.diagnostic('T10 医生申请、医院驳回和批准、最后离岗、原账号返岗均通过。');
 
         step = '共享撤销、到期与报告作废';
         const decide = async (code, action) => {
@@ -442,6 +506,7 @@ test('T07–T09 独立医生在桌面凭同码调阅，可信端控制每次交�
     } catch (e) {
         throw new Error(step + '：' + (seen.error?.message || e.message), { cause: e });
     } finally {
+        if (hospitalBrowser) await hospitalBrowser.close();
         for (const app of apps.reverse()) await app.close();
         await observer.close();
         const objects = db('SELECT object_key FROM medilink_cloud.ml_cloud_package WHERE share_code IN ' + codes).split(/\s+/).filter(Boolean);
@@ -456,7 +521,8 @@ test('T07–T09 独立医生在桌面凭同码调阅，可信端控制每次交�
             assert.match(actor.native, /^\d+$/);
             const subject = db('SELECT subject_ref FROM ml_key_version WHERE user_id=' + actor.native + ' LIMIT 1');
             const own = ' WHERE user_id=' + actor.native;
-            db('START TRANSACTION; DELETE FROM ml_key_version' + own + '; DELETE FROM ml_user_attribute' + own +
+            db('START TRANSACTION; DELETE FROM ml_appointment_request WHERE doctor_user_id=' + actor.native +
+                '; DELETE FROM ml_key_version' + own + '; DELETE FROM ml_user_attribute' + own +
                 '; DELETE FROM ml_user_file' + own + '; DELETE FROM ml_user' + own + " AND username='" + actor.name + "'; COMMIT;");
             if (subject) {
                 assert.match(subject, /^[0-9a-f-]{36}$/);
@@ -478,8 +544,27 @@ test('工作台文件共享、资料上传和属性导入沿用原有入口', as
         ? { executablePath: process.env.MEDILINK_CHROME_PATH } : { channel: 'chrome' });
     try {
         const context = await browser.newContext();
+        const loginPage = await context.newPage();
+        for (const width of [1360, 390]) {
+            await loginPage.setViewportSize({ width, height: 850 });
+            await loginPage.goto(site + '/login');
+            await loginPage.getByRole('button', { name: '登录协作空间' }).waitFor();
+            assert.doesNotMatch(await loginPage.locator('body').innerText(), /账号由机构管理员统一分配|支持本地加密与解密|登录你的账号|点击填入账号/);
+            assert.ok(await loginPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+            await capture(loginPage, 'login-' + width);
+        }
+        await loginPage.close();
         await context.addCookies([{ name: 'login_token', value: token, url: site }]);
         const page = await context.newPage();
+        const cleanPages = async routes => {
+            for (const route of routes) {
+                await page.goto(site + route);
+                await page.locator('.workspace-main h1').waitFor();
+                assert.equal(new URL(page.url()).pathname, route);
+                assert.equal(await page.locator('.collection-heading p, .friendly-state__whisper, .access-tree-caption, .panel-footer, .admin-guide').count(), 0, route);
+            }
+        };
+        await cleanPages(['/dashboard', '/files', '/docs', '/imgs', '/videos', '/musics', '/shares', '/sharesToMe', '/recycles', '/security']);
         for (const [label, route] of [['接收的文件共享', '/sharesToMe'], ['发起的文件共享', '/shares']]) {
             await page.goto(site + '/dashboard');
             await page.getByRole('navigation', { name: '我的工作概览' }).getByRole('link', { name: new RegExp(label) }).click();
@@ -499,7 +584,7 @@ test('工作台文件共享、资料上传和属性导入沿用原有入口', as
 
         const admin = await api('/user/login', null, { username: 'medadmin', password: demoPassword });
         await context.addCookies([{ name: 'login_token', value: admin, url: site }]);
-        await page.goto(site + '/admin/attribute');
+        await cleanPages(['/admin/home', '/admin/user', '/admin/attribute']);
         await page.getByRole('button', { name: '批量导入' }).click();
         const dialog = page.getByRole('dialog', { name: '批量导入' });
         const picker = dialog.getByRole('button', { name: /选择属性文件/ });
