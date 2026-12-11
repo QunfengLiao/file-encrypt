@@ -136,8 +136,6 @@ tr:hover .file-actions,tr:focus-within .file-actions { opacity:1 }
 .record-code { display:inline-flex; gap:10px; align-items:center; font-variant-numeric:tabular-nums }
 .status { font-size:12px; color:#47664d; white-space:nowrap }
 .status.off { color:#88664b }
-.panel-footer { display:flex; align-items:center; gap:7px; padding:12px 8px; background:#fafbf8; border-top:1px solid #edf1eb; color:#58665a; font-size:11px }
-.panel-footer .icon { width:13px }
 .empty-cell { padding:34px 12px; text-align:center; color:var(--muted); font-size:13px }
 .no-rows:hover { background:none }
 .pad { padding:20px }
@@ -204,6 +202,9 @@ dialog.wide { width:min(700px,calc(100% - 32px)) }
 .paper p { line-height:1.85; white-space:pre-wrap; overflow-wrap:anywhere }
 .paper img { display:block; max-width:100%; max-height:240px }
 .requirements-list { padding-left:21px; color:#53625a; line-height:1.8; font-size:13px }
+.drawer-block details { padding:7px 0; border-bottom:1px solid var(--line) }
+.drawer-block summary { cursor:pointer; font-size:14px; font-weight:600 }
+.drawer-block details p { margin:6px 0 0 }
 .review-drawer { inset:0 0 0 auto; margin:0; width:min(475px,100%); height:100dvh; max-height:100dvh; border-radius:10px 0 0 10px; border-width:0 0 0 1px; overflow:hidden }
 .review-drawer[open] { display:flex; flex-direction:column }
 .review-drawer .dialog-head { flex:none }
@@ -392,16 +393,16 @@ const groups = [
   ['访问管理',['security','recycle']]
 ];
 const pages = {
-  dashboard:['会诊工作台','Grid','查看个人资料和近期的会诊协作记录。'],
-  library:['会诊资料库','FolderOpened','集中整理会诊资料，为每一次跨机构协作做好准备。'],
-  received:['接收的共享','MessageBox','输入患者出示的病历编号，或粘贴会诊医生发来的调阅链接。'],
-  sent:['发起的共享','Share','查看已发起的共享，管理病历编号和共享状态。'],
-  docs:['病历与报告','Document','统一管理病历文档、检查报告与会诊意见。'],
-  images:['医学图片','Picture','按图片类型归集检查截图与影像附件。'],
-  videos:['会诊视频','VideoCamera','管理视频资料与会诊记录附件。'],
-  audio:['会诊音频','Headset','归集会诊音频与语音记录。'],
-  security:['访问控制','Lock','查看本人用于会诊资料共享与调阅的身份属性。'],
-  recycle:['回收站','Delete','恢复误删的会诊资料。']
+  dashboard:['会诊工作台','Grid'],
+  library:['会诊资料库','FolderOpened'],
+  received:['接收的共享','MessageBox'],
+  sent:['发起的共享','Share'],
+  docs:['病历与报告','Document'],
+  images:['医学图片','Picture'],
+  videos:['会诊视频','VideoCamera'],
+  audio:['会诊音频','Headset'],
+  security:['访问控制','Lock'],
+  recycle:['回收站','Delete']
 };
 const categories = {library:'全部资料',docs:'病历与报告',images:'医学图片',videos:'视频',audio:'音频'};
 const departmentOptions = ['精神科','睡眠医学科','心内科','全科医学科'];
@@ -735,14 +736,14 @@ function renderShell() {
 }
 function render() {
   renderShell();
-  const [title,,description]=pages[ui.page];
+  const [title]=pages[ui.page];
   let content;
   if (Object.hasOwn(categories,ui.page)) content=libraryPanel();
   else if (ui.page==='received'||ui.page==='sent') content=recordsPanel(ui.page==='received');
   else if (ui.page==='security') content=`<section class="panel pad"><h2 class="simple-title">我的身份属性</h2>${profileDetails()}</section>`;
   else if (ui.page==='recycle') content=recyclePanel();
   else content=dashboardPanel();
-  $('main').innerHTML=`<header class="page-heading"><h1 id="title" tabindex="-1">${title}</h1><p>${description}</p></header>${content}`;
+  $('main').innerHTML=`<header class="page-heading"><h1 id="title" tabindex="-1">${title}</h1></header>${content}`;
   syncChecks();
   if ($('review').open) renderDrawer();
 }
@@ -828,7 +829,7 @@ function recordTable(incoming) {
 }
 function recordsPanel(incoming) {
   const lookup=`<form id="lookup-form" class="lookup-form" aria-label="输入病历编号调阅"><input id="code-input" class="field-input" aria-label="病历编号或调阅链接" placeholder="输入病历编号或调阅链接" autocomplete="off" spellcheck="false" value="${html(ui.code)}"><button class="btn primary" type="submit"${ui.busy?' disabled':''}>${ui.busy?'正在调阅…':'调阅病历'}</button></form>`;
-  return `<section class="panel"><div class="toolbar">${incoming?lookup:''}<div class="tools lookup-tools"><small>共 ${recordList(incoming).length} 项${incoming?'调阅':'共享'}</small>${searchBox('record-query',incoming?'搜索调阅记录':'搜索病历编号',ui.filter)}${glyphButton('刷新列表','refresh','','Refresh','btn refresh')}</div></div><div class="table-frame" id="record-table">${recordTable(incoming)}</div><div class="panel-footer">${icon('Lock')}${incoming?'仅显示本人成功打开过的病历。':'患者或会诊医生可凭编号发起调阅。'}</div></section>`;
+  return `<section class="panel"><div class="toolbar">${incoming?lookup:''}<div class="tools lookup-tools"><small>共 ${recordList(incoming).length} 项${incoming?'调阅':'共享'}</small>${searchBox('record-query',incoming?'搜索调阅记录':'搜索病历编号',ui.filter)}${glyphButton('刷新列表','refresh','','Refresh','btn refresh')}</div></div><div class="table-frame" id="record-table">${recordTable(incoming)}</div></section>`;
 }
 function profileDetails() {
   const p=profile();
@@ -1138,7 +1139,7 @@ function drawerSettings() {
     :`<p class="caption">赵医生现任睡眠医学科。TA 已停用 K${zhao.keyNo-1}、签发 K${zhao.keyNo}。下次调阅时自动同步新钥。</p>`;
   const clock=`<p class="caption">当前演示时间 ${dateText(now())}。推进时间可验证限期共享到期后的调阅结果。</p>${btn('推进 7 天','advance-week')}`;
   const storageHint=workspaceStore?'示例病历及账号保存在当前浏览器。编号链接可在此浏览器中打开。':'当前窗口使用临时数据，关闭窗口后本次更改会清空。';
-  return block('模拟账号',accounts)+block('传递病历编号',handover)+block('模拟医院管理员',staffing)+block('演示时间',clock)+block('演示数据',`<p class="caption">${storageHint}</p>${btn('重置演示数据','confirm-reset','','danger')}`);
+  return block('模拟账号',accounts)+block('传递病历编号',handover)+block('模拟医院管理员',`<p class="caption">此处模拟医院结束一项兼任后的换钥结果。医生与医院的操作入口见「需求说明」。</p>${staffing}`)+block('演示时间',clock)+block('演示数据',`<p class="caption">${storageHint}</p>${btn('重置演示数据','confirm-reset','','danger')}`);
 }
 async function confirmTransfer() {
   db=await loadDb();
@@ -1171,10 +1172,14 @@ function drawerCloud() {
   return block('公开信息',`<div class="field"><label for="cloud-code">病历编号</label><select id="cloud-code">${codes.map(k=>option(k,k,code)).join('')}</select></div>${metadata}`);
 }
 function drawerRequirements() {
-  return block('现版差距','<p class="caption">现版桌面端使用 AES 和 FAME 共享文件。服务端保存可读策略，并匹配成员生成受邀列表。方案一按病历编号调阅，可信机构独立签发医生的属性私钥。</p>')+
-    block('页面增量','<ol class="requirements-list"><li>资料库将所选附件登记为一个报告版本。登记患者号、报告号，选择接收条件及共享期限。</li><li>接诊医生按编号调阅或从本人历史再次打开。成功时显示病历和附件，失败时提示原因。</li><li>发起人可用「查看策略」回看该次发布的访问策略树，也可撤销单个编号或作废整版报告。</li></ol>')+
+  return block('现版差距','<p class="caption">桌面端已接通医生申请、医院审批与 TA 自动签发。此原型用模拟账号演示共享、调阅和换钥。</p>')+
+    block('页面增量','<ol class="requirements-list"><li>医生在「访问控制 → 我的任职申请」提交转岗或离岗，查看本人申请和驳回原因。</li><li>医院在「协作成员」办理入岗或主动离岗，在「任职审批」查看本院待办，批准或驳回。</li><li>通过后显示 TA 的处理结果。签发中断显示「已通过 · 待签发」，医生下次可同步同一版本。</li></ol>')+
+    block('任职审批',`
+      <details><summary>入岗与首次签发</summary><p class="caption">医院核实身份，创建或关联成员账号，再确认本院科室和职称。第一次获得调阅资格时，TA 签发 K1。已有账号增加兼任时，TA 按全部有效任职换发新版本。</p></details>
+      <details><summary>转岗申请与医院审批</summary><p class="caption">医生提出变更，待审批或已驳回时仍按原有效任职调阅。批准生效时旧钥立即停用，TA 自动按新任职签发私钥。医生调岗后若已无符合原报告策略的任职，再用原编号调阅会被拒绝，仍符合条件的同事可继续复核。</p></details>
+      <details><summary>离岗与返岗</summary><p class="caption">医生申请离岗由医院审批，医院也可直接办理。本院任职结束后，有其他有效任职的医生按剩余任职换钥。最后一项任职结束时仅撤钥，账号仍可登录。返岗后沿用原账号领取新版本。</p></details>`)+
     block('验收标准','<ol class="requirements-list"><li>有效期内，同一发起人按同条件再次共享同版报告，沿用原随机码及原期限。撤销、到期后确认重发可取得新码。</li><li>为市一院精神科勾选主治医师和主任医师，赵医生、刘主任均可调阅。吴医生为副主任医师，孙医生为住院医师，陈医生任职心内科，三人的调阅均被拒绝。</li><li>附件完整性校验失败时停止打开，只有成功打开才写入个人历史。</li><li>结束赵医生的精神科兼任后，赵医生同步新钥，无法再调阅精神科报告。刘主任仍可打开。</li><li>报告作废后，旧码均无法在线调阅。更正版另发新码。</li><li>云端视图展示编号、报告版本、上传时间、文件大小和公开访问结构。</li></ol>')+
-    block('验证范围','<p class="caption">原型在浏览器内模拟 TA 换钥、CP-ABE 候选匹配、在线放行及外包配对。附件使用 Web Crypto 执行 AES-GCM 加密和认证解密。</p><p><a href="./定向转诊业务流程.md" target="_blank" rel="noopener">业务流程</a> · <a href="./方案一数据库与数据流详细设计.md" target="_blank" rel="noopener">数据库与数据流详细设计</a></p>');
+    block('验证范围','<p class="caption">原型在浏览器内模拟 TA 换钥、CP-ABE 候选匹配、在线放行及外包配对。附件使用 Web Crypto 执行 AES-GCM 加密和认证解密。</p><p><a href="./定向转诊业务流程.md#staffing" target="_blank" rel="noopener">任职业务流程</a> · <a href="./方案一数据库与数据流详细设计.md#appointment-approval" target="_blank" rel="noopener">审批数据流</a> · <a href="./方案一跨院转诊实施计划.md#t10" target="_blank" rel="noopener">T10 验收标准</a></p>');
 }
 function renderDrawer() {
   $('drawer-tabs').innerHTML=Object.entries(reviewPages).map(([id,name])=>`<button type="button" data-action="review-tab" data-value="${id}" aria-pressed="${ui.reviewTab===id}">${name}</button>`).join('');
