@@ -1,6 +1,6 @@
 . "$PSScriptRoot/local-common.ps1"
 $records = @(Get-ManagedProcesses)
-foreach ($name in @('desktop','vite','server','broker','namesrv','redis','mysql')) {
+foreach ($name in @('desktop','vite','server','privacy-cloud','broker','namesrv','redis','mysql')) {
     $record = $records | Where-Object { $_.name -eq $name }
     if (!$record -or !(Test-ManagedProcess $record)) { continue }
     if ($name -eq 'mysql') {

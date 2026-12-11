@@ -15,6 +15,15 @@ if (!(Test-Path -LiteralPath $toolsFile)) {
     Write-Utf8File $toolsFile ($tools | ConvertTo-Json)
 }
 $tools = Get-Content -LiteralPath $toolsFile -Raw | ConvertFrom-Json
+if (!$env:MEDILINK_S1_JAVA_HOME) {
+    $compiler = Get-Command javac -ErrorAction SilentlyContinue
+    if ($compiler) {
+        $compilerHome = Split-Path -Parent (Split-Path -Parent $compiler.Source)
+        $release = Get-Content -LiteralPath (Join-Path $compilerHome 'release') -ErrorAction SilentlyContinue |
+            Select-String '^JAVA_VERSION="(\d+)'
+        if ($release -and [int]$release.Matches[0].Groups[1].Value -ge 11) { $env:MEDILINK_S1_JAVA_HOME = $compilerHome }
+    }
+}
 $env:JAVA_HOME = Split-Path -Parent (Split-Path -Parent $tools.java)
 $env:PATH = "$(Split-Path -Parent $tools.java);$(Split-Path -Parent $tools.node);$env:PATH"
 $env:MEDILINK_LOCAL_DIR = $LocalRoot.Replace('\', '/')
@@ -44,6 +53,12 @@ if (!(Test-Path -LiteralPath $secretFile)) {
     Write-Utf8File $secretFile ($new | ConvertTo-Json)
 }
 $secrets = Get-Content -LiteralPath $secretFile -Raw -Encoding UTF8 | ConvertFrom-Json
+$cloudSecretsFile = Join-Path $LocalRoot 'privacy-cloud-secrets.json'
+if (!(Test-Path -LiteralPath $cloudSecretsFile)) {
+    $newCloud = [ordered]@{ databasePassword = (New-LocalSecret 32); serviceToken = (New-LocalSecret 32) }
+    Write-Utf8File $cloudSecretsFile ($newCloud | ConvertTo-Json)
+}
+$cloudSecrets = Get-Content -LiteralPath $cloudSecretsFile -Raw -Encoding UTF8 | ConvertFrom-Json
 foreach ($setting in @(@('jwtKey','MEDILINK_JWT_KEY'), @('idVector','MEDILINK_ID_VECTOR'))) {
     $value = [Environment]::GetEnvironmentVariable($setting[1])
     if (!$value) { $value = $secrets.($setting[0]) }
@@ -56,6 +71,7 @@ $env:MEDILINK_DEMO_PASSWORD = $secrets.demoPassword
 
 # IDEA reads the same local values without storing passwords in shared run configurations.
 $ideaProperties = [ordered]@{
+    MEDILINK_S1_SERVICE_TOKEN = $cloudSecrets.serviceToken
     MEDILINK_JWT_KEY = $env:MEDILINK_JWT_KEY
     MEDILINK_ID_VECTOR = $env:MEDILINK_ID_VECTOR
     MEDILINK_DB_PASSWORD = $secrets.databasePassword
@@ -116,6 +132,8 @@ if (!(Test-Path -LiteralPath $secured)) {
 CREATE DATABASE IF NOT EXISTS medilink_local CHARACTER SET utf8mb4 COLLATE utf8mb4_bin;
 CREATE USER IF NOT EXISTS 'medilink_local'@'127.0.0.1' IDENTIFIED BY '$($secrets.databasePassword)';
 GRANT ALL PRIVILEGES ON medilink_local.* TO 'medilink_local'@'127.0.0.1';
+CREATE USER IF NOT EXISTS 'medilink_cloud'@'127.0.0.1' IDENTIFIED BY '$($cloudSecrets.databasePassword)';
+GRANT SELECT, INSERT, UPDATE ON medilink_cloud.* TO 'medilink_cloud'@'127.0.0.1';
 "@ | & $mysql "--defaults-extra-file=$mysqlClientConfig"
 if ($LASTEXITCODE -ne 0) { throw 'Local database creation failed.' }
 & "$PSScriptRoot/initialize-local-schema.ps1" -Mysql $mysql -ClientConfig $mysqlClientConfig -PreviousDatabase $PreviousDatabase
@@ -177,12 +195,35 @@ Start-ManagedProcess 'namesrv' $tools.java ($mqArgs + @('org.apache.rocketmq.nam
 Start-ManagedProcess 'broker' $tools.java ($mqArgs + @('org.apache.rocketmq.broker.BrokerStartup','-c',$brokerConfig)) $LocalRoot $brokerPort
 if ($InfrastructureOnly) { return }
 
+$serverJar = Join-Path $RepoRoot 'server/server/target/medilink-server.jar'
+$cloudJar = Join-Path $RepoRoot 'server/privacy-cloud/target/medilink-privacy-cloud.jar'
+$s1Jar = Join-Path $RepoRoot 'crypto-cli/scheme-one/target/medilink-cpabe-s1.jar'
+if ($env:MEDILINK_S1_JAVA_HOME -and ($Build -or !(Test-Path -LiteralPath $s1Jar))) { & "$PSScriptRoot/build-scheme-one.ps1" }
+if ($Build -or !(Test-Path -LiteralPath $cloudJar) -or (!$ForIdea -and !(Test-Path -LiteralPath $serverJar))) { & "$PSScriptRoot/build-local.ps1" }
+$cloudRoot = Join-Path $LocalRoot 'privacy-cloud'
+New-Item -ItemType Directory -Path $cloudRoot -Force | Out-Null
+# 只给云进程其自身的数据库账号和服务凭据。
+$hospitalEnv = @{}
+foreach ($setting in @('MEDILINK_JWT_KEY','MEDILINK_ID_VECTOR','MEDILINK_DEMO_PASSWORD','MEDILINK_DB_PASSWORD','MEDILINK_LOCAL_DIR')) {
+    $hospitalEnv[$setting] = [Environment]::GetEnvironmentVariable($setting)
+    [Environment]::SetEnvironmentVariable($setting,$null,'Process')
+}
+try {
+    $env:MEDILINK_CLOUD_DB_PASSWORD = $cloudSecrets.databasePassword
+    $savedS1Jar = $env:MEDILINK_S1_JAR
+    $env:MEDILINK_S1_JAR = $s1Jar
+    $env:MEDILINK_S1_SERVICE_TOKEN = $cloudSecrets.serviceToken
+    Start-ManagedProcess 'privacy-cloud' $tools.java @('-Xmx256m','-XX:ActiveProcessorCount=2','-Dfile.encoding=UTF-8','-jar',$cloudJar) $cloudRoot 8083
+} finally {
+    foreach ($setting in $hospitalEnv.Keys) { [Environment]::SetEnvironmentVariable($setting,$hospitalEnv[$setting],'Process') }
+    $env:MEDILINK_S1_JAR = $savedS1Jar
+    Remove-Item Env:MEDILINK_CLOUD_DB_PASSWORD, Env:MEDILINK_S1_SERVICE_TOKEN -ErrorAction SilentlyContinue
+}
 if (!$ForIdea) {
-    $serverJar = Join-Path $RepoRoot 'server/server/target/medilink-server.jar'
-    if ($Build -or !(Test-Path -LiteralPath $serverJar)) {
-        & "$PSScriptRoot/build-local.ps1"
-    }
-    Start-ManagedProcess 'server' $tools.java @('-Xmx512m','-XX:ActiveProcessorCount=4','-Dfile.encoding=UTF-8',"-Dmedilink.data-dir=$(Join-Path $LocalRoot 'crypto')",'-jar',$serverJar,'--spring.profiles.active=local') (Join-Path $RepoRoot 'server') 8082
+    try {
+        $env:MEDILINK_S1_SERVICE_TOKEN = $cloudSecrets.serviceToken
+        Start-ManagedProcess 'server' $tools.java @('-Xmx512m','-XX:ActiveProcessorCount=4','-Dfile.encoding=UTF-8',"-Dmedilink.data-dir=$(Join-Path $LocalRoot 'crypto')",'-jar',$serverJar,'--spring.profiles.active=local') (Join-Path $RepoRoot 'server') 8082
+    } finally { Remove-Item Env:MEDILINK_S1_SERVICE_TOKEN -ErrorAction SilentlyContinue }
     $readyDeadline = [DateTime]::UtcNow.AddSeconds(120)
     while (!(Select-String -LiteralPath (Join-Path $LocalRoot 'logs/server.stdout.log') -Pattern 'MediLink server has started successfully!' -Quiet)) {
         $serverRecord = Get-ManagedProcesses | Where-Object { $_.name -eq 'server' }

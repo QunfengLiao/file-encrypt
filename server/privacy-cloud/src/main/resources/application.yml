@@ -1,0 +1,18 @@
+server:
+  address: ${MEDILINK_CLOUD_BIND:127.0.0.1}
+  port: ${MEDILINK_CLOUD_PORT:8083}
+spring:
+  datasource:
+    url: ${MEDILINK_CLOUD_DB_URL:jdbc:mysql://127.0.0.1:13306/medilink_cloud?useUnicode=true&characterEncoding=UTF-8&serverTimezone=UTC&useSSL=false&allowPublicKeyRetrieval=true}
+    username: ${MEDILINK_CLOUD_DB_USER:medilink_cloud}
+    password: ${MEDILINK_CLOUD_DB_PASSWORD}
+  servlet:
+    multipart:
+      max-file-size: 3072MB
+      max-request-size: 3073MB
+medilink:
+  cloud:
+    crypto-jar: ${MEDILINK_S1_JAR:medilink-cpabe-s1.jar}
+    objects: ${MEDILINK_CLOUD_OBJECTS:objects}
+    trust-url: ${MEDILINK_S1_TRUST_URL:http://127.0.0.1:8082}
+    service-token: ${MEDILINK_S1_SERVICE_TOKEN}

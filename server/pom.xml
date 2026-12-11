@@ -6,6 +6,7 @@
     <modules>
         <module>framework</module>
         <module>server</module>
+        <module>privacy-cloud</module>
     </modules>
     <!--继承 Spring-Boot 父项目，继承默认配置，使用父项目依赖版本-->
     <parent>
