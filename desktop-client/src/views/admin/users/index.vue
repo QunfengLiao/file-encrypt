@@ -1,58 +1,65 @@
 <template>
     <div>
-        <div class="share-button-content">
-            <div class="cancel-button-content">
-                <el-button type="primary" size="default" round icon="Plus" @click="addUser">添加成员</el-button>
-                <el-button v-if="multipleSelection.length" type="danger" plain size="default" round icon="Delete"
-                    :disabled="tableLoading" @click="doDeleteUsers(multipleSelection)">
-                    删除所选成员
-                </el-button>
-            </div>
-            <div class="search-content">
-                <el-input v-model="memberSearch" clearable placeholder="搜索姓名、账号、医院或科室…" aria-label="搜索协作成员"><template #prefix><el-icon><SearchIcon /></el-icon></template></el-input>
-            </div>
-        </div>
-        <div class="member-filters"><el-select v-model="hospitalFilter" clearable placeholder="全部医疗机构" aria-label="筛选医疗机构"><el-option v-for="hospital in hospitals" :key="hospital" :label="hospital" :value="hospital"/></el-select><el-select v-model="departmentFilter" clearable placeholder="全部科室" aria-label="筛选科室"><el-option v-for="department in departments" :key="department" :label="department" :value="department"/></el-select><span>{{ filteredMembers.length }} 位成员 / {{ hospitals.length }} 家医疗机构</span></div>
-        <div class="share-list-content">
-            <FriendlyState v-if="!filteredMembers.length || loadError" :variant="tableLoading ? 'loading' : loadError ? 'error' : hasFilters ? 'search' : 'members'" :description="tableLoading ? '' : loadError || (hasFilters ? '没有找到符合条件的成员。试试其他关键词，或清空筛选。' : '')" :action-label="tableLoading ? '' : loadError ? '重新加载' : hasFilters ? '清空筛选' : ''" @action="handleEmptyAction" />
-            <el-table v-else ref="shareTable" v-loading="tableLoading" :data="pagedMembers" row-key="userId" :max-height="560"
-                tooltip-effect="dark" style="width: 100%" @selection-change="handleSelectionChange">
-                <el-table-column type="selection" width="55">
-                </el-table-column>
-                <el-table-column label="成员 / 协作账号" prop="username" sortable show-overflow-tooltip min-width="210">
-                    <template #default="{ row }">
-                        <span class="member-name">{{ identity(row, '姓名') || row.username }}<small>{{ row.username }}</small></span>
-                    </template>
-                </el-table-column>
-                <el-table-column label="所属医院" min-width="185" show-overflow-tooltip><template #default="{ row }">{{ identity(row, '医院') || '平台管理' }}</template></el-table-column>
-                <el-table-column label="科室" min-width="170" show-overflow-tooltip><template #default="{ row }">{{ identity(row, '科室') || '—' }}</template></el-table-column>
-                <el-table-column label="职称" min-width="110"><template #default="{ row }">{{ identity(row, '职称') || '—' }}</template></el-table-column>
-                <el-table-column prop="role" sortable label="协作角色" min-width="120">
-                    <template #default="{ row }">{{ identity(row, '协作角色') || (row.role === 'admin' ? '平台管理员' : '协作成员') }}</template>
-                </el-table-column>
-                <el-table-column label="授权状态" min-width="110"><template #default="{ row }"><el-tag size="small" :type="identity(row, '授权状态') === '待审核' ? 'warning' : 'info'">{{ identity(row, '授权状态') || '平台权限' }}</el-tag></template></el-table-column>
-                <el-table-column label="操作" width="94" align="center">
-                    <template #default="{ row }">
-                        <el-dropdown trigger="click" placement="bottom-end">
-                            <el-button size="small" :aria-label="`管理成员 ${row.username}`">
-                                管理<el-icon class="el-icon--right"><ArrowDown /></el-icon>
-                            </el-button>
-                            <template #dropdown>
-                                <el-dropdown-menu>
-                                    <el-dropdown-item :icon="Edit" @click="editUser(row)">编辑成员</el-dropdown-item>
-                                    <el-dropdown-item v-if="row.role === 'user'" :icon="Key" @click="appointmentMember = row">管理任职</el-dropdown-item>
-                                    <el-dropdown-item :icon="Key" @click="reSetUserPassword(row)">重置密码</el-dropdown-item>
-                                    <el-dropdown-item :icon="Delete" divided class="delete-member" @click="doDeleteUsers([row])">删除成员</el-dropdown-item>
-                                </el-dropdown-menu>
+        <el-tabs v-model="tab">
+            <el-tab-pane label="协作成员" name="members">
+                <div class="share-button-content">
+                    <div class="cancel-button-content">
+                        <el-button type="primary" size="default" round icon="Plus" @click="addUser">添加成员</el-button>
+                        <el-button v-if="multipleSelection.length" type="danger" plain size="default" round icon="Delete"
+                            :disabled="tableLoading" @click="doDeleteUsers(multipleSelection)">
+                            删除所选成员
+                        </el-button>
+                    </div>
+                    <div class="search-content">
+                        <el-input v-model="memberSearch" clearable placeholder="搜索姓名、账号、医院或科室…" aria-label="搜索协作成员"><template #prefix><el-icon><SearchIcon /></el-icon></template></el-input>
+                    </div>
+                </div>
+                <div class="member-filters"><el-select v-model="hospitalFilter" clearable placeholder="全部医疗机构" aria-label="筛选医疗机构"><el-option v-for="hospital in hospitals" :key="hospital" :label="hospital" :value="hospital"/></el-select><el-select v-model="departmentFilter" clearable placeholder="全部科室" aria-label="筛选科室"><el-option v-for="department in departments" :key="department" :label="department" :value="department"/></el-select><span>{{ filteredMembers.length }} 位成员 / {{ hospitals.length }} 家医疗机构</span></div>
+                <div class="share-list-content">
+                    <FriendlyState v-if="!filteredMembers.length || loadError" :variant="tableLoading ? 'loading' : loadError ? 'error' : hasFilters ? 'search' : 'members'" :description="loadError" :action-label="tableLoading ? '' : loadError ? '重新加载' : hasFilters ? '清空筛选' : ''" @action="handleEmptyAction" />
+                    <el-table v-else ref="shareTable" v-loading="tableLoading" :data="pagedMembers" row-key="userId" :max-height="560"
+                        tooltip-effect="dark" style="width: 100%" @selection-change="handleSelectionChange">
+                        <el-table-column type="selection" width="55">
+                        </el-table-column>
+                        <el-table-column label="成员 / 协作账号" prop="username" sortable show-overflow-tooltip min-width="210">
+                            <template #default="{ row }">
+                                <span class="member-name">{{ identity(row, '姓名') || row.username }}<small>{{ row.username }}</small></span>
                             </template>
-                        </el-dropdown>
-                    </template>
-                </el-table-column>
-            </el-table>
-            <el-pagination v-if="filteredMembers.length && !loadError" v-model:current-page="currentPage" :page-size="10" :total="filteredMembers.length" layout="total, prev, pager, next" class="member-pagination"/>
-        </div>
+                        </el-table-column>
+                        <el-table-column label="所属医院" min-width="185" show-overflow-tooltip><template #default="{ row }">{{ identity(row, '医院') || '平台管理' }}</template></el-table-column>
+                        <el-table-column label="科室" min-width="170" show-overflow-tooltip><template #default="{ row }">{{ identity(row, '科室') || '—' }}</template></el-table-column>
+                        <el-table-column label="职称" min-width="110"><template #default="{ row }">{{ identity(row, '职称') || '—' }}</template></el-table-column>
+                        <el-table-column prop="role" sortable label="协作角色" min-width="120">
+                            <template #default="{ row }">{{ identity(row, '协作角色') || (row.role === 'admin' ? '平台管理员' : '协作成员') }}</template>
+                        </el-table-column>
+                        <el-table-column label="授权状态" min-width="110"><template #default="{ row }"><el-tag size="small" :type="identity(row, '授权状态') === '待审核' ? 'warning' : 'info'">{{ identity(row, '授权状态') || '平台权限' }}</el-tag></template></el-table-column>
+                        <el-table-column label="操作" width="94" align="center">
+                            <template #default="{ row }">
+                                <el-dropdown trigger="click" placement="bottom-end">
+                                    <el-button size="small" :aria-label="`管理成员 ${row.username}`">
+                                        管理<el-icon class="el-icon--right"><ArrowDown /></el-icon>
+                                    </el-button>
+                                    <template #dropdown>
+                                        <el-dropdown-menu>
+                                            <el-dropdown-item :icon="Edit" @click="editUser(row)">编辑成员</el-dropdown-item>
+                                            <el-dropdown-item v-if="row.role === 'user'" :icon="Key" @click="appointmentMember = row">办理任职</el-dropdown-item>
+                                            <el-dropdown-item :icon="Key" @click="reSetUserPassword(row)">重置密码</el-dropdown-item>
+                                            <el-dropdown-item :icon="Delete" divided class="delete-member" @click="doDeleteUsers([row])">删除成员</el-dropdown-item>
+                                        </el-dropdown-menu>
+                                    </template>
+                                </el-dropdown>
+                            </template>
+                        </el-table-column>
+                    </el-table>
+                    <el-pagination v-if="filteredMembers.length && !loadError" v-model:current-page="currentPage" :page-size="10" :total="filteredMembers.length" layout="total, prev, pager, next" class="member-pagination"/>
+                </div>
 
-        <AppointmentDialog v-if="appointmentMember" :member="appointmentMember" :attributes="allAttributes" @close="appointmentMember = null" />
+            </el-tab-pane>
+            <el-tab-pane label="任职审批" name="appointments" lazy>
+                <AppointmentHistory v-if="tab === 'appointments'" admin />
+            </el-tab-pane>
+        </el-tabs>
+        <AppointmentDialog v-if="appointmentMember" :member="appointmentMember" @close="appointmentMember = null" />
         <el-dialog v-model="editDialogVisible" :title="title" min-width="30%">
             <el-form ref="formRef" :model="form" label-width="100px" :rules="rules">
                 <el-form-item label="用户名" prop="username">
@@ -89,7 +96,8 @@ import useClipboard from 'vue-clipboard3'
 import { useUserStore } from '@/stores/user'
 import attributeSelect from '@/components/attribute-select/index.vue'
 import FriendlyState from '@/components/friendly-state/index.vue'
-import AppointmentDialog from './AppointmentDialog.vue'
+import AppointmentDialog from '@/components/appointments/AppointmentDialog.vue'
+import AppointmentHistory from '@/components/appointments/AppointmentHistory.vue'
 
 const { toClipboard } = useClipboard()
 
@@ -101,6 +109,7 @@ const title = ref('添加用户')
 const tableData = ref([])
 const allAttributes = ref([])
 const appointmentMember = ref(null)
+const tab = ref('members')
 const memberSearch = ref('')
 const hospitalFilter = ref(''), departmentFilter = ref(''), currentPage = ref(1)
 const identity = (member, name) => member.attributes?.find(item => item.attributeName === name)?.attributeValue || ''
