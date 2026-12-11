@@ -68,22 +68,15 @@
         </el-dialog>
 
         <!-- 批量导入对话框 -->
-        <el-dialog title="批量导入" v-model="attributeAddBatch" width="60%" append-to-body
-            @opened="rebindUploader" center>
+        <el-dialog title="批量导入" v-model="attributeAddBatch" width="min(720px, 94vw)" append-to-body center>
             <div>
-                <div class="upload-content" id="upload-content">
-                    <div v-if="!csvData.length" class="drag-content" id="drop-area">
-                        <div class="drag-icon-content">
-                            <el-icon size="7em" color="#DCDFE6" class="el-icon--upload">
-                                <upload-filled />
-                            </el-icon>
-                        </div>
-                        <div class="drag-text-content">
-                            <el-link :underline="false" type="info">将文件拖到此处,或</el-link>
-                            <el-link :underline="false" type="primary" @click="triggerFileInput">点击上传</el-link>
-                        </div>
-                        <input type="file" ref="fileInput" @change="handleFileChange" style="display:none"
-                            accept=".xlsx,.xls,.csv">
+                <div class="upload-content">
+                    <div v-if="!csvData.length">
+                        <button class="attribute-picker" type="button" @click="fileInput.click()"
+                                @dragover.stop.prevent @drop.stop.prevent="handleFiles($event.dataTransfer.files)">
+                            <FileDropPrompt action="选择属性文件" />
+                        </button>
+                        <input ref="fileInput" type="file" hidden accept=".xlsx,.xls,.csv" @change="handleFileChange">
                     </div>
                     <div class="upload-file-list" v-if="uploadedFiles.length > 0">
                         <div class="upload-file-item" v-for="(file, index) in uploadedFiles" :key="index">
@@ -122,13 +115,14 @@
 
 <script setup>
 import FriendlyState from '@/components/friendly-state/index.vue'
+import FileDropPrompt from '@/components/file-drop-prompt/index.vue'
 import { Search as SearchIcon } from '@element-plus/icons-vue'
 import userService from '@/api/user'
 import { onMounted, ref, reactive, onBeforeUnmount, computed } from 'vue'
 import { useFileStore } from '@/stores/file'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import useClipboard from 'vue-clipboard3'
-import { Edit, Delete, Upload, UploadFilled } from '@element-plus/icons-vue'
+import { Edit, Delete, Upload } from '@element-plus/icons-vue'
 
 const { toClipboard } = useClipboard()
 
@@ -230,23 +224,11 @@ onMounted(() => {
     fileStore.setSearchFlag(false)
     loadTableData()
 
-    // 添加拖拽上传相关事件监听
-    const dropArea = document.getElementById('drop-area')
-    if (dropArea) {
-        dropArea.addEventListener('dragover', handleDragOver)
-        dropArea.addEventListener('drop', handleDrop)
-    }
 
     window.addEventListener('resize', handleResize)
 })
 
 onBeforeUnmount(() => {
-    // 清理事件监听器
-    const dropArea = document.getElementById('drop-area')
-    if (dropArea) {
-        dropArea.removeEventListener('dragover', handleDragOver)
-        dropArea.removeEventListener('drop', handleDrop)
-    }
 
     window.removeEventListener('resize', handleResize)
 })
@@ -375,32 +357,6 @@ const resetForm = () => {
     formRef.value.resetFields();
 };
 
-// 上传相关方法
-const rebindUploader = () => {
-    // 重新绑定上传事件
-    const dropArea = document.getElementById('drop-area')
-    if (dropArea) {
-        dropArea.addEventListener('dragover', handleDragOver)
-        dropArea.addEventListener('drop', handleDrop)
-    }
-}
-
-const handleDragOver = (e) => {
-    e.preventDefault()
-    e.stopPropagation()
-}
-
-const handleDrop = (e) => {
-    e.preventDefault()
-    e.stopPropagation()
-
-    const files = e.dataTransfer.files
-    handleFiles(files)
-}
-
-const triggerFileInput = () => {
-    fileInput.value.click()
-}
 
 const handleFileChange = (e) => {
     const files = e.target.files
@@ -580,29 +536,7 @@ const cancelUpload = () => {
     width: 100%;
 }
 
-.drag-content {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    height: 200px;
-    border: 2px dashed #DCDFE6;
-    border-radius: 6px;
-    cursor: pointer;
-}
-
-.drag-content:hover {
-    border-color: #409EFF;
-}
-
-.drag-icon-content {
-    margin-bottom: 10px;
-}
-
-.drag-text-content {
-    display: flex;
-    gap: 5px;
-}
+.attribute-picker { display: block; width: 100%; padding: 0; border: 0; background: transparent; font: inherit; }
 
 .upload-file-list {
     margin-top: 20px;

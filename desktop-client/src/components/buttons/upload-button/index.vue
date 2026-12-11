@@ -9,20 +9,11 @@
         </el-button>
         <el-button v-if="circleFlag" icon="Upload" size="size" id="uploadButton" circle></el-button>
         <div>
-            <el-dialog title="上传会诊资料" v-model="uploadDialogVisible" width="520px" append-to-body
+            <el-dialog title="上传会诊资料" v-model="uploadDialogVisible" width="min(520px, 94vw)" append-to-body
                 @opened="rebindUploader" center>
-                <div class="upload-content" id="upload-content">
-                    <div class="drag-content">
-                        <div class="drag-icon-content">
-                            <el-icon size="7em" color="#DCDFE6" class="el-icon--upload">
-                                <upload-filled />
-                            </el-icon>
-                        </div>
-                        <div class="drag-text-content">
-                            <el-link :underline="false" type="info">将文件拖到此处,或</el-link>
-                            <el-link :underline="false" type="primary">点击上传</el-link>
-                        </div>
-                    </div>
+                <div id="upload-content" role="button" tabindex="0" aria-label="选择会诊资料"
+                    @keydown.enter.self.prevent="$event.currentTarget.click()" @keydown.space.self.prevent="$event.currentTarget.click()">
+                    <FileDropPrompt action="点击上传"/>
                 </div>
             </el-dialog>
         </div>
@@ -49,6 +40,7 @@ const props = defineProps({
 
 import { onMounted, ref } from 'vue'
 import Uploader from 'simple-uploader.js'
+import FileDropPrompt from '@/components/file-drop-prompt/index.vue'
 import { getToken } from '@/utils/cookie'
 import panUtil from '@/utils/common'
 import { MD5 } from '@/utils/md5'
@@ -339,40 +331,4 @@ onMounted(() => {
     margin-right: 10px;
 }
 
-.upload-content {
-    width: 100%;
-    height: 300px;
-    line-height: 300px;
-    display: flex;
-    justify-content: center;
-}
-
-.upload-content .drag-content {
-    border: 0.2em dashed #DCDFE6;
-    border-radius: 1em;
-    width: 80%;
-    height: 250px;
-    line-height: 250px;
-    display: flex;
-    align-items: center;
-    flex-direction: column;
-}
-
-.upload-content .drag-content:hover {
-    border: 0.2em dashed #409EFF;
-}
-
-.upload-content .drag-content .drag-icon-content {
-    height: 100px;
-    line-height: 100px;
-    width: 100px;
-    margin-top: 25px;
-}
-
-.upload-content .drag-content .drag-text-content {
-    display: block;
-    height: 30px;
-    line-height: 30px;
-    margin-top: 30px;
-}
 </style>

@@ -10,10 +10,9 @@
         </el-button>
         <el-dialog title="安全共享" v-model="shareDialogVisible" @closed="resetForm" width="820px" append-to-body class="policy-share-dialog" :close-on-click-modal="!loading" :close-on-press-escape="!loading" :show-close="!loading">
             <p class="policy-share-file">{{ shareTitle }}</p>
-            <FriendlyState v-if="loading" variant="encrypt" :title="shareStage.title" :description="shareStage.description">
+            <ShareProgress v-if="loading" :phase="sharePhase">
                 <p v-if="shareFileCount" class="share-wait-count">{{ sharePhase === 'create' ? `正在汇总 ${shareFileCount} 份资料` : `正在处理第 ${shareFileIndex + 1} / ${shareFileCount} 份资料` }}</p>
-                <ol class="share-wait-steps" aria-label="共享处理阶段"><li v-for="phase in sharePhases" :key="phase.key" :class="{ current: sharePhase === phase.key }" :aria-current="sharePhase === phase.key ? 'step' : undefined"><i aria-hidden="true"/>{{ phase.label }}</li></ol>
-            </FriendlyState>
+            </ShareProgress>
             <div v-else-if="step === 1" v-loading="attributesLoading" element-loading-text="正在加载属性…">
                 <el-form label-position="top" :rules="shareFileRules" ref="shareFormRef" :model="shareFileForm" @submit.prevent>
                     <div class="policy-input-tabs" aria-label="策略输入方式"><button type="button" :class="{ active: strategyInputType === 'visual' }" @click="strategyInputType = 'visual'">条件构建</button><button type="button" :class="{ active: strategyInputType === 'text' }" @click="strategyInputType = 'text'">高级文本</button></div>
@@ -51,8 +50,7 @@ import { createGroup, policyToDirectory, directoryToStrategy } from '@/utils/cpa
 import { parsePolicyText } from '@/utils/cpabe/text-policy'
 import userService from '../../../api/user'
 import { computed } from 'vue'
-import FriendlyState from '@/components/friendly-state/index.vue'
-import '@/assets/quiet-states.css'
+import ShareProgress from '@/components/share-progress/index.vue'
 import { getToken } from '@/utils/cookie'
 import { initUploader, setUploadCallbacks, addFiles } from "./update"
 import { directoryToCryptoTree, toCryptoTree } from '@/utils/cpabe/tree'
@@ -72,13 +70,6 @@ const attributesLoading = ref(false)
 const viewStrategyLoading = ref(false)
 const loading = ref(false)
 const sharePhase = ref('prepare'), shareFileIndex = ref(0), shareFileCount = ref(0)
-const sharePhases = [{ key: 'prepare', label: '准备' }, { key: 'encrypt', label: '加密' }, { key: 'upload', label: '上传' }, { key: 'create', label: '共享' }]
-const shareStage = computed(() => ({
-    prepare: { title: '正在准备这份协作', description: '读取资料与接收范围，为加密做好准备。请保持窗口开启。' },
-    encrypt: { title: '正在为资料加上保护', description: '正在本地加密这份资料。稍等片刻，请保持窗口开启。' },
-    upload: { title: '加密好的资料，正在出发', description: '正在上传本份资料的密文。完成后会继续创建共享，请保持窗口开启。' },
-    create: { title: '就差最后一份连接', description: '正在提交共享信息，等待服务确认。请保持窗口开启。' },
-}[sharePhase.value]))
 const serializeObject = panUtil.serializeObject
 const strategyInputType = ref('visual') // 默认使用可视化策略
 const strategyText = ref('') // 策略文本输入
