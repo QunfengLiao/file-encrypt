@@ -274,5 +274,3 @@ mvn clean package
 ## 12. License
 
 > 本仓库用于学习与研究目的，使用前请自行确认相关组件的开源许可（JPBC、FAME 等）。
-
-第三方代码的原作者署名与许可见[第三方声明](docs/THIRD-PARTY-NOTICES.md)。
