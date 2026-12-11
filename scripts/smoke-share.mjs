@@ -1,11 +1,10 @@
 // Exercises real HTTP storage/sharing and the desktop Java bridge methods.
 // Demo logins replace the demo accounts' existing sessions. Test files are recycled.
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { createJavaRpc } from '../desktop-client/electron/controller/javaRpc.js';
 import { createHash, randomBytes } from 'node:crypto';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
-import readline from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { directoryToCryptoTree, toCryptoTree } from '../desktop-client/src/utils/cpabe/tree.js';
 
@@ -38,25 +37,14 @@ async function binary(route, token) {
   return Buffer.from(await response.arrayBuffer());
 }
 
-const java = spawn(tools.java, ['-Dfile.encoding=UTF-8', '-jar', path.join(root, 'desktop-client/electron/res/CPABE.jar')], { cwd: work, windowsHide: true });
-let nextId = 0, stderr = '';
-const pending = new Map();
-java.stderr.on('data', chunk => { stderr += chunk; });
-readline.createInterface({ input: java.stdout }).on('line', line => {
-  const response = JSON.parse(line);
-  const callback = pending.get(response.id);
-  if (!callback) return;
-  clearTimeout(callback.timer); pending.delete(response.id);
-  response.status === 'success' ? callback.resolve(response.result) : callback.reject(new Error(response.result));
-});
-const rpc = (method, params) => new Promise((resolve, reject) => {
-  const id = nextId++;
-  const timer = setTimeout(() => { pending.delete(id); reject(new Error(`${method} timed out: ${stderr}`)); }, 30000);
-  pending.set(id, { resolve, reject, timer });
-  java.stdin.write(JSON.stringify({ id, method, params }) + '\n');
-});
+const java = createJavaRpc(tools.java, ['-Dfile.encoding=UTF-8', '-jar', path.join(root, 'desktop-client/electron/res/CPABE.jar')], work);
+async function rpc(method, params) {
+  const timeout = setTimeout(java.close, 30000);
+  try { return await java.call(method, params); }
+  finally { clearTimeout(timeout); }
+}
 
-// Invoke the actual bridge object, injecting only its process transport and paths.
+// 使用桌面端实际桥接和进程传输，文件读写定位到本轮临时目录。
 const bridgeSource = await readFile(path.join(root, 'desktop-client/electron/controller/CPABEController.js'), 'utf8');
 const bridge = new Function('callJavaMethod', 'FileController', 'path', 'resourceDirectory', 'ipcMain',
   bridgeSource.slice(bridgeSource.indexOf('export const CPABEController =')).replace('export const CPABEController =', 'return'))(
@@ -187,8 +175,7 @@ try {
 } finally {
   for (const share of createdShares.reverse()) await api('/share', share.token, { shareIds: share.shareId }, 'DELETE');
   for (const file of createdFiles.reverse()) await api('/file', file.token, { fileIds: file.fileId }, 'DELETE');
-  for (const { timer } of pending.values()) clearTimeout(timer);
-  java.stdin.end(); java.kill();
+  java.close();
   await writeFile(path.join(work, 'report.json'), JSON.stringify({ report, recycledFiles: createdFiles.length, cancelledShares: createdShares.length }, null, 2));
 }
 console.log(`All share checks passed. Report: ${path.join(work, 'report.json')}`);

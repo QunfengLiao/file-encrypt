@@ -1,7 +1,25 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { createJavaRpc } from '../desktop-client/electron/controller/javaRpc.js';
 import { directoryToCryptoTree, toCryptoTree } from '../desktop-client/src/utils/cpabe/tree.js';
+
+test('桌面密码进程按请求号回传并发结果，退出后可重新启动', async () => {
+  const program = `
+    const lines = require('node:readline').createInterface({ input: process.stdin });
+    lines.on('line', line => {
+      const { id, method, params } = JSON.parse(line);
+      if (method === 'exit') return process.exit(1);
+      if (method === 'hold') return;
+      setTimeout(() => console.log(JSON.stringify({ id, status: 'success', result: params[0] })), params[1]);
+    });`;
+  const rpc = createJavaRpc(process.execPath, ['--input-type=commonjs', '-e', program]);
+  try {
+    assert.deepEqual(await Promise.all([rpc.call('echo', ['甲', 15]), rpc.call('echo', ['乙', 0])]), ['甲', '乙']);
+    await Promise.all([assert.rejects(rpc.call('hold', [])), assert.rejects(rpc.call('exit', []))]);
+    assert.equal(await rpc.call('echo', ['重新连接', 0]), '重新连接');
+  } finally { rpc.close(); }
+});
 
 const attributes = ['software+==', 'teacher/=='];
 const directory = [{ attributeId: 'or', children: attributes.map(attributeId => ({ attributeId })) }];

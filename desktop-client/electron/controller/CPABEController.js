@@ -1,78 +1,17 @@
-import { spawn } from 'child_process';
-import readline from "readline";
+import { createJavaRpc } from './javaRpc.js';
 import { app, ipcMain } from 'electron';
 import { FileController } from './fileController.js';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
-let id = 0; // 确保 requestId 递增
 const resourceDirectory = fileURLToPath(new URL('../res/', import.meta.url));
 const javaExecutable = process.env.JAVA_HOME
     ? path.join(process.env.JAVA_HOME, 'bin', process.platform === 'win32' ? 'java.exe' : 'java')
     : 'java';
-const javaProcess = spawn(javaExecutable, ['-Dfile.encoding=UTF-8', '-jar', path.join(resourceDirectory, 'CPABE.jar')]);
-app.on('before-quit', () => javaProcess.kill());
-const callbacks = new Map();
-let buffer = '';
-
-javaProcess.stdout.on('data', (data) => {
-    buffer += data.toString();
-    let lines = buffer.split('\n');
-    buffer = lines.pop(); // 可能是未完整的一行
-    
-    for (const line of lines) {
-        try {
-            const response = JSON.parse(line);
-            const callback = callbacks.get(response.id);
-            if (callback) {
-                if (response.status === 'success') {
-                    callback.resolve(response.result);
-                } else {
-                    callback.reject(new Error(response.result || 'Java 加解密失败'));
-                }
-                callbacks.delete(response.id);
-            }
-        } catch (error) {
-            console.error('解析响应失败:', error);
-        }
-    }
-});
-
-function rejectPending(error) {
-    for (const callback of callbacks.values()) callback.reject(error);
-    callbacks.clear();
-}
-
-javaProcess.on('error', (err) => {
-    rejectPending(err);
-    console.error('Java 进程启动失败:', err);
-});
-javaProcess.stdin.on('error', rejectPending);
-
-javaProcess.on('exit', (code, signal) => {
-    rejectPending(new Error(`Java 加解密进程已退出 (${code ?? signal})`));
-    console.error(`Java 进程退出，code: ${code}, signal: ${signal}`);
-});
-
-javaProcess.stderr.on('data', (data) => {
-    console.error('Java 进程错误输出:', data.toString());
-});
-
-function callJavaMethod(method, params) {
-    return new Promise((resolve, reject) => {
-        const requestId = id++;
-        const request = JSON.stringify({ id: requestId, method, params });
-        callbacks.set(requestId, { resolve, reject });
-        if (javaProcess.exitCode !== null || javaProcess.killed || !javaProcess.stdin.writable) {
-            callbacks.delete(requestId);
-            reject(new Error('Java 加解密进程不可用'));
-            return;
-        }
-        javaProcess.stdin.write(request + '\n', error => {
-            if (error) { callbacks.delete(requestId); reject(error); }
-        });
-    });
-}
+const legacy = createJavaRpc(javaExecutable, ['-Dfile.encoding=UTF-8', '-jar', path.join(resourceDirectory, 'CPABE.jar')]);
+legacy.start();
+app.on('before-quit', legacy.close);
+const callJavaMethod = legacy.call;
 
 export const CPABEController = {
     async getCTFileName (username) {
