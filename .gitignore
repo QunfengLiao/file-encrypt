@@ -1,8 +1,9 @@
 # 本机运行数据与凭据
 /.local/
-/GP-server/data/
-/CPABE/src/main/resources/static/
-/CPABE/src/sk_encrypted.txt
+/data/
+/server/data/
+/crypto-cli/src/main/resources/static/
+/crypto-cli/src/sk_encrypted.txt
 .env
 .env.*
 !.env.example
@@ -11,12 +12,12 @@
 # 构建产物与缓存
 **/target/
 **/node_modules/
-/GP-client/dist/
-/GP-client/dist-electron/
-/CPABE/out/
-/CPABE/dependency-reduced-pom.xml
-/GP-client/auto-imports.d.ts
-/GP-client/components.d.ts
+/desktop-client/dist/
+/desktop-client/dist-electron/
+/crypto-cli/out/
+/crypto-cli/dependency-reduced-pom.xml
+/desktop-client/auto-imports.d.ts
+/desktop-client/components.d.ts
 __pycache__/
 *.pyc
 *.class
@@ -37,7 +38,7 @@ __pycache__/
 Thumbs.db
 
 # 前端未使用的脚手架图标与旧版界面素材
-/GP-client/public/vite.svg
-/GP-client/src/assets/vue.svg
-/GP-client/src/assets/imgs/404.png
-/GP-client/src/assets/imgs/bg.jpg
+/desktop-client/public/vite.svg
+/desktop-client/src/assets/vue.svg
+/desktop-client/src/assets/imgs/404.png
+/desktop-client/src/assets/imgs/bg.jpg

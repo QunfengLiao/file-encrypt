@@ -81,7 +81,7 @@ $env:MEDILINK_REDIS = 'C:\tools\redis\redis-server.exe'
 $env:MEDILINK_NODE = 'C:\tools\nodejs\node.exe'
 ```
 
-已有 `.local/tools.json` 时直接编辑其中的路径。Maven 使用 `scripts/maven-settings.xml`，避免依赖本机已有镜像及编译 profile。构建脚本将仓库 `CPABE/lab` 中的两个 JPBC 2.0.0 JAR 安装到本地 Maven 仓库，然后构建算法并更新 `GP-client/electron/res/CPABE.jar`，再构建后端。修改算法后须重新构建并重启桌面进程。
+已有 `.local/tools.json` 时直接编辑其中的路径。Maven 使用 `scripts/maven-settings.xml`，避免依赖本机已有镜像及编译 profile。构建脚本将仓库 `crypto-cli/lab` 中的两个 JPBC 2.0.0 JAR 安装到本地 Maven 仓库，然后构建算法并更新 `desktop-client/electron/res/CPABE.jar`，再构建后端。修改算法后须重新构建并重启桌面进程。
 
 RocketMQ 4.9.8 从 [Apache 官方下载目录](https://downloads.apache.org/rocketmq/4.9.8/) 获取，并校验 SHA512；解压在 `.local/tools`。
 
@@ -97,7 +97,7 @@ RocketMQ 4.9.8 从 [Apache 官方下载目录](https://downloads.apache.org/rock
 | `logs/` | 构建及各进程日志 |
 | `processes.json` | 本脚本管理的进程 ID 和启动时间 |
 
-后端本地配置位于 `GP-server/server/src/main/resources/application-local.yaml`。独立库使用随机密码，通过启动脚本的环境变量传入；不要直接用默认 profile 连接本地测试库。
+后端本地配置位于 `server/server/src/main/resources/application-local.yaml`。独立库使用随机密码，通过启动脚本的环境变量传入；不要直接用默认 profile 连接本地测试库。
 
 ## 已有安装迁移
 

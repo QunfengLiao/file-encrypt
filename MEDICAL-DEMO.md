@@ -68,7 +68,7 @@
 
 生成阶段需要 Python、ReportLab、Pillow 和 Windows 微软雅黑字体；可传 `-Python C:\path\to\python.exe`，或设置 `MEDILINK_DEMO_PYTHON`。导入阶段需要 Node.js 18+、Java，以及已启动的后端。不会自动安装依赖。`-Regenerate` 仅重新生成本地源文件，服务端同名文件仍保留，不强行覆盖。
 
-账号和属性由 `local` profile 初始化器从 `GP-server/server/src/main/resources/demo/medical-demo.json` 读取。普通生产配置不会自动创建这些账号。文档和共享使用真实 HTTP 接口与客户端 Java 加密引擎导入，非前端写死的统计数字。
+账号和属性由 `local` profile 初始化器从 `server/server/src/main/resources/demo/medical-demo.json` 读取。普通生产配置不会自动创建这些账号。文档和共享使用真实 HTTP 接口与客户端 Java 加密引擎导入，非前端写死的统计数字。
 
 导入脚本按账号、文件夹、文件名复用数据，支持中断续跑，保留已有文件。不要同时运行多个导入进程。导入会登录全部演示账号，替换这些账号现有会话；结束后重新登录客户端。修改过示例文件名或删除示例文件后，重复导入会补建缺失的原始名称。
 

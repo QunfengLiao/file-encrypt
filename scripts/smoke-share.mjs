@@ -7,7 +7,7 @@ import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import readline from 'node:readline';
 import { fileURLToPath } from 'node:url';
-import { directoryToCryptoTree, toCryptoTree } from '../GP-client/src/utils/cpabe/tree.js';
+import { directoryToCryptoTree, toCryptoTree } from '../desktop-client/src/utils/cpabe/tree.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const local = path.join(root, '.local');
@@ -38,7 +38,7 @@ async function binary(route, token) {
   return Buffer.from(await response.arrayBuffer());
 }
 
-const java = spawn(tools.java, ['-Dfile.encoding=UTF-8', '-jar', path.join(root, 'GP-client/electron/res/CPABE.jar')], { cwd: work, windowsHide: true });
+const java = spawn(tools.java, ['-Dfile.encoding=UTF-8', '-jar', path.join(root, 'desktop-client/electron/res/CPABE.jar')], { cwd: work, windowsHide: true });
 let nextId = 0, stderr = '';
 const pending = new Map();
 java.stderr.on('data', chunk => { stderr += chunk; });
@@ -57,10 +57,10 @@ const rpc = (method, params) => new Promise((resolve, reject) => {
 });
 
 // Invoke the actual bridge object, injecting only its process transport and paths.
-const bridgeSource = await readFile(path.join(root, 'GP-client/electron/controller/CPABEController.js'), 'utf8');
+const bridgeSource = await readFile(path.join(root, 'desktop-client/electron/controller/CPABEController.js'), 'utf8');
 const bridge = new Function('callJavaMethod', 'FileController', 'path', 'resourceDirectory', 'ipcMain',
   bridgeSource.slice(bridgeSource.indexOf('export const CPABEController =')).replace('export const CPABEController =', 'return'))(
-  rpc, { getUserHomePath: () => work }, path, path.join(root, 'GP-client/electron/res'), {});
+  rpc, { getUserHomePath: () => work }, path, path.join(root, 'desktop-client/electron/res'), {});
 let activeUser;
 const window = {
   CPABEAPI: {
@@ -71,7 +71,7 @@ const window = {
     cpabeEncrypt: (...args) => bridge.CPABEEncrypt(...args), cpabeDecrypt: (...args) => bridge.CPABEDecrypt(...args),
   }, configAPI: { getConfig: async () => demoPassword },
 };
-const commonSource = (await readFile(path.join(root, 'GP-client/src/utils/common/index.js'), 'utf8'))
+const commonSource = (await readFile(path.join(root, 'desktop-client/src/utils/common/index.js'), 'utf8'))
   .replace(/^import .*\r?\n/gm, '').replace('export default panUtil', 'return panUtil');
 const util = new Function('getToken', 'window', commonSource)(() => activeUser.token, window);
 const encode = encodeURIComponent;

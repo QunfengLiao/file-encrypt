@@ -1,4 +1,4 @@
-# GP-client：MediLink 桌面客户端
+# desktop-client：MediLink 桌面客户端
 
 基于 **Electron + Vue 3 + Vite** 的桌面客户端，是 MediLink 网盘系统的用户入口。所有文件加解密均在客户端本地完成（借助 CPABE.jar），服务端只保存密文，实现"端侧加密、密文上云"的安全模型。
 
@@ -53,7 +53,7 @@
 ## 3. 目录结构
 
 ```
-GP-client/
+desktop-client/
 ├── index.html
 ├── package.json              # 脚本与依赖
 ├── vite.config.js            # Vite 配置（端口 3000、@ 别名、ElementPlus 自动导入）
@@ -83,7 +83,7 @@ GP-client/
 
 - Node.js 16+、npm
 - **JDK 8+**：客户端运行时会 `spawn('java', ['-jar', 'electron/res/CPABE.jar'])`，请确保 `java` 已在 PATH 中，且 `electron/res/` 下有 `CPABE.jar` 与 `pairingParameters.properties`
-- 已启动的 GP-server（默认 `http://127.0.0.1:8082`）
+- 已启动的 server（默认 `http://127.0.0.1:8082`）
 
 ---
 
@@ -190,13 +190,13 @@ npm run dist        # electron-builder，输出 nsis(dmg/AppImage) 安装包
 确认已安装 JDK 8+、`java` 在 PATH 中、`electron/res/CPABE.jar` 存在。可用 `java -jar electron/res/CPABE.jar` 手动验证。
 
 **Q2：登录后无法获取文件列表？**
-确认 GP-server 已启动，且 `src/utils/common/index.js` 中 `getUrlPrefix()` 指向正确的服务端地址（默认 `http://127.0.0.1:8082`）。
+确认 server 已启动，且 `src/utils/common/index.js` 中 `getUrlPrefix()` 指向正确的服务端地址（默认 `http://127.0.0.1:8082`）。
 
 **Q3：重新构建 CPABE.jar？**
 ```bash
-cd CPABE
+cd crypto-cli
 mvn clean package
-copy target\CPABE-1.0-SNAPSHOT-jar-with-dependencies.jar GP-client\electron\res\CPABE.jar
+copy target\CPABE-1.0-SNAPSHOT-jar-with-dependencies.jar desktop-client\electron\res\CPABE.jar
 ```
 
 **Q4：下载/加密目录如何修改？**

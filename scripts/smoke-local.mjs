@@ -76,10 +76,10 @@ const input = path.join(work, 'original.txt');
 const encrypted = path.join(work, 'encrypted.ct');
 const ct = path.join(work, 'key.ct');
 const decrypted = path.join(work, 'decrypted.txt');
-const bp = path.join(root, 'GP-client/electron/res/pairingParameters.properties');
+const bp = path.join(root, 'desktop-client/electron/res/pairingParameters.properties');
 await writeFile(input, content);
 
-const java = spawn(tools.java, ['-Dfile.encoding=UTF-8', '-jar', path.join(root, 'GP-client/electron/res/CPABE.jar')], { cwd: work, windowsHide: true });
+const java = spawn(tools.java, ['-Dfile.encoding=UTF-8', '-jar', path.join(root, 'desktop-client/electron/res/CPABE.jar')], { cwd: work, windowsHide: true });
 let sequence = 0;
 const pending = new Map();
 let stderr = '';

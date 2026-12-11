@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { directoryToCryptoTree, toCryptoTree } from '../GP-client/src/utils/cpabe/tree.js';
+import { directoryToCryptoTree, toCryptoTree } from '../desktop-client/src/utils/cpabe/tree.js';
 
 const attributes = ['software+==', 'teacher/=='];
 const directory = [{ attributeId: 'or', children: attributes.map(attributeId => ({ attributeId })) }];
@@ -22,7 +22,7 @@ test('invalid indices, cycles and empty attributes fail before invoking Java', (
   assert.throws(() => directoryToCryptoTree([{ attributeId: '' }]));
 });
 
-const commonSource = readFileSync(new URL('../GP-client/src/utils/common/index.js', import.meta.url), 'utf8')
+const commonSource = readFileSync(new URL('../desktop-client/src/utils/common/index.js', import.meta.url), 'utf8')
   .replace(/^import .*\r?\n/gm, '').replace('export default panUtil', 'return panUtil');
 
 test('list actions have their own scrollable column and are available without hovering a name', () => {
@@ -34,7 +34,7 @@ test('list actions have their own scrollable column and are available without ho
     ['views/admin/users', ['editUser', 'reSetUserPassword']],
   ];
   for (const [path, actions] of tables) {
-    const source = readFileSync(new URL('../GP-client/src/' + path + '/index.vue', import.meta.url), 'utf8');
+    const source = readFileSync(new URL('../desktop-client/src/' + path + '/index.vue', import.meta.url), 'utf8');
     const column = source.match(/<el-table-column\b[^>]*label="操作"[^>]*>[\s\S]*?<\/el-table-column>/)?.[0];
     assert.ok(column, path);
     assert.doesNotMatch(column, /\bfixed\s*=/, path);
@@ -63,7 +63,7 @@ test('CP-ABE errors propagate and prevent the AES step', async () => {
   await assert.rejects(util.encryptFile('/file', 'user', {}), /加密失败/);
 });
 
-const component = readFileSync(new URL('../GP-client/src/components/buttons/download-share-button/index.vue', import.meta.url), 'utf8');
+const component = readFileSync(new URL('../desktop-client/src/components/buttons/download-share-button/index.vue', import.meta.url), 'utf8');
 const handlers = component.slice(component.indexOf('const doDownload ='), component.indexOf('</script>'));
 
 test('download click handler shows failure, never success, and resets loading', async () => {
@@ -93,7 +93,7 @@ test('download click handler shows failure, never success, and resets loading', 
   }
 });
 
-const shareComponent = readFileSync(new URL('../GP-client/src/components/buttons/share-button/index.vue', import.meta.url), 'utf8');
+const shareComponent = readFileSync(new URL('../desktop-client/src/components/buttons/share-button/index.vue', import.meta.url), 'utf8');
 test('CT business errors reject the upload stage and ciphertext is marked encrypted', async () => {
   const code = shareComponent.slice(shareComponent.indexOf('const uploadEncryptedFiles ='), shareComponent.indexOf('const deleteExtraFiles ='));
   let encryptedFlag;

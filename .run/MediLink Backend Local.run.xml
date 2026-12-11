@@ -4,7 +4,7 @@
     <module name="medilink-server" />
     <option name="PROGRAM_PARAMETERS" value="--spring.profiles.active=local --spring.config.additional-location=file:$PROJECT_DIR$/.local/idea-local.properties" />
     <option name="VM_PARAMETERS" value="-Xmx512m -XX:ActiveProcessorCount=4 -Dfile.encoding=UTF-8 -Dmedilink.secrets-file=$PROJECT_DIR$/.local/idea-local.properties -Dmedilink.data-dir=$PROJECT_DIR$/.local/crypto" />
-    <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$/GP-server" />
+    <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$/server" />
     <shortenClasspath name="MANIFEST" />
     <method v="2">
       <option name="Make" enabled="true" />

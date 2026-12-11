@@ -7,13 +7,13 @@ import { readFile, writeFile, mkdir, access } from 'node:fs/promises';
 import path from 'node:path';
 import readline from 'node:readline';
 import { fileURLToPath } from 'node:url';
-import { toCryptoTree } from '../../GP-client/src/utils/cpabe/tree.js';
+import { toCryptoTree } from '../../desktop-client/src/utils/cpabe/tree.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const local = path.join(root, '.local');
 const work = path.join(local, 'medical-demo');
 const readJson = async file => JSON.parse(await readFile(file, 'utf8'));
-const catalog = await readJson(path.join(root, 'GP-server/server/src/main/resources/demo/medical-demo.json'));
+const catalog = await readJson(path.join(root, 'server/server/src/main/resources/demo/medical-demo.json'));
 const assets = await readJson(path.join(work, 'assets.json'));
 const tools = await readJson(path.join(local, 'tools.json'));
 const { demoPassword } = await readJson(path.join(local, 'local-secrets.json'));
@@ -74,7 +74,7 @@ async function upload(user, filename, content, parentId, encrypted = false) {
   return result;
 }
 
-const java = spawn(tools.java, ['-Dfile.encoding=UTF-8', '-jar', path.join(root, 'GP-client/electron/res/CPABE.jar')], { cwd: work, windowsHide: true });
+const java = spawn(tools.java, ['-Dfile.encoding=UTF-8', '-jar', path.join(root, 'desktop-client/electron/res/CPABE.jar')], { cwd: work, windowsHide: true });
 let sequence = 0;
 const pending = new Map();
 java.stderr.on('data', () => {});
@@ -94,7 +94,7 @@ function rpc(method, params) {
     java.stdin.write(JSON.stringify({ id, method, params }) + '\n');
   });
 }
-const bp = path.join(root, 'GP-client/electron/res/pairingParameters.properties');
+const bp = path.join(root, 'desktop-client/electron/res/pairingParameters.properties');
 const pkPath = path.join(work, 'crypto/pk.properties');
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 

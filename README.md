@@ -1,6 +1,6 @@
 # 面向跨机构远程会诊的访问策略隐藏文件共享系统设计与实现
 
-前端品牌为 **医联 MediLink**，围绕跨机构远程会诊重新组织为会诊工作台、会诊资料库、接收与发起的共享、访问控制和机构管理空间。界面参考 Linear 的导航层级与工作台布局，采用医疗青绿色、浅色背景和统一表格样式。设计与运行说明见 [前端设计说明](GP-client/DESIGN.md)。
+前端品牌为 **医联 MediLink**，围绕跨机构远程会诊重新组织为会诊工作台、会诊资料库、接收与发起的共享、访问控制和机构管理空间。界面参考 Linear 的导航层级与工作台布局，采用医疗青绿色、浅色背景和统一表格样式。设计与运行说明见 [前端设计说明](desktop-client/DESIGN.md)。
 
 系统沿用原有的 CP-ABE 文件共享模块，前端提供跨机构会诊工作流。**完整的密码学访问策略隐藏尚未实现**：接收界面不展示策略，但后端仍保存明文策略。下文介绍现有底层实现，不代表新的策略隐藏机制已经完成。
 
@@ -18,9 +18,9 @@ MediLink 是一个以 **CP-ABE（基于属性的加密）** 为核心的私有�
 
 | 模块 | 目录 | 说明 |
 | --- | --- | --- |
-| **CPABE** | `CPABE/` | FAME 算法的 Java 实现（基于 JPBC），以"命令行 JSON-RPC"形式打包成 `CPABE.jar`，供客户端调用（加解密、文件 AES 加解密） |
-| **客户端** | `GP-client/` | Electron + Vue 3 + Vite 桌面端（也支持浏览器模式）。负责本地密钥管理、文件 AES 加密、CP-ABE 加解密、策略树可视化构建、上传下载与网盘管理 |
-| **服务端** | `GP-server/` | Spring Boot 2.2.5 后端（medilink）。负责用户/属性管理、文件存储、分片上传、分享链接、回收站、消息流与缓存等，同时承担系统初始化（生成主私钥/公钥）与用户密钥签发 |
+| **CPABE** | `crypto-cli/` | FAME 算法的 Java 实现（基于 JPBC），以"命令行 JSON-RPC"形式打包成 `CPABE.jar`，供客户端调用（加解密、文件 AES 加解密） |
+| **客户端** | `desktop-client/` | Electron + Vue 3 + Vite 桌面端（也支持浏览器模式）。负责本地密钥管理、文件 AES 加密、CP-ABE 加解密、策略树可视化构建、上传下载与网盘管理 |
+| **服务端** | `server/` | Spring Boot 2.2.5 后端（medilink）。负责用户/属性管理、文件存储、分片上传、分享链接、回收站、消息流与缓存等，同时承担系统初始化（生成主私钥/公钥）与用户密钥签发 |
 
 此外，仓库根目录还包含数据库初始化脚本 `fileEncryptSystem.sql`（MySQL 8，库名 `medilink`）。
 
@@ -30,7 +30,7 @@ MediLink 是一个以 **CP-ABE（基于属性的加密）** 为核心的私有�
 
 ```
 ┌────────────────────────────────────────────────────────────┐
-│                         GP-client                          │
+│                         desktop-client                          │
 │   Electron 主进程 (main.js)                                  │
 │   ├── CPABEController ──spawn──> CPABE.jar (FAME 算法)       │
 │   │       ├── 文件 AES-128 加解密（随机密钥）                    │
@@ -40,7 +40,7 @@ MediLink 是一个以 **CP-ABE（基于属性的加密）** 为核心的私有�
 └───────────────┬────────────────────────────────────────────┘
                 │ HTTP / JWT (Authorization 头)
 ┌───────────────▼────────────────────────────────────────────┐
-│                         GP-server                          │
+│                         server                          │
 │   Spring Boot 2.2.5  (端口 8082, 文档 /doc.html)            │
 │   ├── modules/user    用户/管理员、属性管理                   │
 │   ├── modules/file    文件列表/上传(分片+秒传)/下载/预览/转移   │
@@ -134,15 +134,15 @@ MediLink 是一个以 **CP-ABE（基于属性的加密）** 为核心的私有�
 file-encrypt/
 ├── README.md                 # 本文件
 ├── fileEncryptSystem.sql     # MySQL 初始化脚本（库 medilink）
-├── CPABE/                    # FAME CP-ABE 算法实现（Java）
+├── crypto-cli/                    # FAME CP-ABE 算法实现（Java）
 │   ├── pom.xml
 │   └── src/main/java/com/example/
 │       ├── Main.java         # JSON-RPC 入口 + encrypt/decrypt/encryptFile/decryptFile
 │       ├── Util.java         # 树→LSSS 转换、AES 工具、哈希映射
 │       ├── Tree.java / Node.java / LSSS.java
 │       └── Main_BSW.java     # BSW 方案参考实现（备份）
-├── GP-client/                # Electron + Vue3 客户端（见其 README）
-└── GP-server/                # Spring Boot 服务端（见其 README）
+├── desktop-client/                # Electron + Vue3 客户端（见其 README）
+└── server/                # Spring Boot 服务端（见其 README）
 ```
 
 ---
@@ -171,7 +171,7 @@ mysql -uroot -p < fileEncryptSystem.sql
 ### 7.3 启动服务端
 
 ```bash
-cd GP-server
+cd server
 mvn clean package -DskipTests          # 聚合构建 framework + server
 java -jar server/target/medilink-server.jar
 ```
@@ -187,7 +187,7 @@ java -jar server/target/medilink-server.jar
 浏览器模式（需要先启动服务端）：
 
 ```bash
-cd GP-client
+cd desktop-client
 npm install
 npm run dev        # Vite 开发服务器，端口 3000
 ```
@@ -217,7 +217,7 @@ npm start
 | `com.medilink.bloom.filter.local` | — | 分享简单详情布隆过滤器参数 |
 | `swagger2.show` | `true` | 是否开放接口文档 |
 
-客户端访问地址硬编码于 `GP-client/src/utils/common/index.js` 的 `getUrlPrefix()`（默认 `http://127.0.0.1:8082`），如服务端不在本机请同步修改。
+客户端访问地址硬编码于 `desktop-client/src/utils/common/index.js` 的 `getUrlPrefix()`（默认 `http://127.0.0.1:8082`），如服务端不在本机请同步修改。
 
 ---
 
@@ -253,21 +253,21 @@ npm start
 请先执行 `fileEncryptSystem.sql`，并确认 `application.yaml` 中 MySQL 账号密码正确。
 
 **Q2：客户端登录后无法加解密（提示 Java 进程错误）？**
-客户端依赖 `java` 命令运行 `GP-client/electron/res/CPABE.jar`，请确认本机已安装 JDK 8+ 且 `java` 在 PATH 中，`electron/res/` 下存在 `CPABE.jar` 与 `pairingParameters.properties`。
+客户端依赖 `java` 命令运行 `desktop-client/electron/res/CPABE.jar`，请确认本机已安装 JDK 8+ 且 `java` 在 PATH 中，`electron/res/` 下存在 `CPABE.jar` 与 `pairingParameters.properties`。
 
 **Q3：CPABE.jar 如何重新构建？**
 ```bash
-cd CPABE
+cd crypto-cli
 mvn clean package
 # 产物：target/CPABE-1.0-SNAPSHOT-jar-with-dependencies.jar
-# 复制到 GP-client/electron/res/CPABE.jar
+# 复制到 desktop-client/electron/res/CPABE.jar
 ```
 
 **Q4：加密文件列表在哪里？**
 加密上传的文件统一存放在用户根目录下名为 `全部文件` 之下的特殊目录（数据库 `parent_id = -10`），客户端"分享"流程即基于该目录的密文。
 
 **Q5：更换服务端地址后客户端如何生效？**
-修改 `GP-client/src/utils/common/index.js` 中 `getUrlPrefix()` 的返回值。
+修改 `desktop-client/src/utils/common/index.js` 中 `getUrlPrefix()` 的返回值。
 
 ---
 

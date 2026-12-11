@@ -5,10 +5,10 @@ import { spawn } from 'node:child_process';
 import readline from 'node:readline';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { toCryptoTree } from '../GP-client/src/utils/cpabe/tree.js';
-import { parsePolicyText } from '../GP-client/src/utils/cpabe/text-policy.js';
-import { directoryToStrategy } from '../GP-client/src/utils/cpabe/policy.js';
-import { directoryToCryptoTree } from '../GP-client/src/utils/cpabe/tree.js';
+import { toCryptoTree } from '../desktop-client/src/utils/cpabe/tree.js';
+import { parsePolicyText } from '../desktop-client/src/utils/cpabe/text-policy.js';
+import { directoryToStrategy } from '../desktop-client/src/utils/cpabe/policy.js';
+import { directoryToCryptoTree } from '../desktop-client/src/utils/cpabe/tree.js';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const local = path.join(root, '.local');
 const { demoPassword } = JSON.parse(await readFile(path.join(local, 'local-secrets.json'), 'utf8'));
@@ -40,7 +40,7 @@ async function downloadFile(url, filename) {
   await writeFile(dest, Buffer.from(await response.arrayBuffer())); return dest;
 }
 const sk = await downloadFile(base + '/cpabe/getSK', 'recipient.sk');
-const java = spawn(tools.java, ['-Dfile.encoding=UTF-8', '-jar', path.join(root, 'GP-client/electron/res/CPABE.jar')], { cwd: work, windowsHide: true });
+const java = spawn(tools.java, ['-Dfile.encoding=UTF-8', '-jar', path.join(root, 'desktop-client/electron/res/CPABE.jar')], { cwd: work, windowsHide: true });
 let sequence = 0;
 const pending = new Map();
 readline.createInterface({ input: java.stdout }).on('line', line => {
@@ -57,13 +57,13 @@ const rpc = (method, params) => new Promise((resolve, reject) => {
 const enc = encodeURIComponent;
 const window = { configAPI: { getConfig: async () => demoPassword }, fileAPI: { downloadFile, getDownloadPath: async filename => path.join(work, filename) }, CPABEAPI: {
   getCTFileName: async () => path.join(work, 'recipient.ct'), getSKFileName: async () => sk,
-  getBPFileName: async () => path.join(root, 'GP-client/electron/res/pairingParameters.properties'),
+  getBPFileName: async () => path.join(root, 'desktop-client/electron/res/pairingParameters.properties'),
   cpabeDecrypt: (bp, tree, ct, key, attrs, password) => rpc('decrypt', [enc(bp), tree, enc(ct), enc(key), attrs, enc(password)]),
   fileDecrypt: (input, output, key) => rpc('decryptFile', [enc(input), enc(output), enc(key)]),
 } };
-const source = (await readFile(path.join(root, 'GP-client/src/utils/common/index.js'), 'utf8')).replace(/^import .*\r?\n/gm, '').replace('export default panUtil', 'return panUtil');
+const source = (await readFile(path.join(root, 'desktop-client/src/utils/common/index.js'), 'utf8')).replace(/^import .*\r?\n/gm, '').replace('export default panUtil', 'return panUtil');
 const util = new Function('getToken', 'window', source)(() => token, window);
-const component = await readFile(path.join(root, 'GP-client/src/components/buttons/download-share-button/index.vue'), 'utf8');
+const component = await readFile(path.join(root, 'desktop-client/src/components/buttons/download-share-button/index.vue'), 'utf8');
 const handlers = component.slice(component.indexOf('const doDownload ='), component.indexOf('</script>'));
 const notifications = [];
 const download = new Function('props', 'multipleSelection', 'loading', 'panUtil', 'getToken', 'getStrategy', 'userStore', 'window', 'toCryptoTree', 'ElMessage', `${handlers}; return doDownload;`)(

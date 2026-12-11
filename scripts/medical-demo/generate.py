@@ -13,7 +13,7 @@ from reportlab.lib.colors import HexColor
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / '.local' / 'medical-demo'
 OUT.mkdir(parents=True, exist_ok=True)
-catalog = json.loads((ROOT / 'GP-server/server/src/main/resources/demo/medical-demo.json').read_text('utf-8'))
+catalog = json.loads((ROOT / 'server/server/src/main/resources/demo/medical-demo.json').read_text('utf-8'))
 users = {u['username']: u for u in catalog['users']}
 font = Path('C:/Windows/Fonts/msyh.ttc')
 pdfmetrics.registerFont(TTFont('Chinese', str(font), subfontIndex=0))

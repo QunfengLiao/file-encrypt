@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createGroup, createCondition, policyToDirectory, directoryToStrategy, graphToAccessTree, attributesToAccessTree } from '../GP-client/src/utils/cpabe/policy.js';
-import { directoryToCryptoTree, toCryptoTree } from '../GP-client/src/utils/cpabe/tree.js';
+import { createGroup, createCondition, policyToDirectory, directoryToStrategy, graphToAccessTree, attributesToAccessTree } from '../desktop-client/src/utils/cpabe/policy.js';
+import { directoryToCryptoTree, toCryptoTree } from '../desktop-client/src/utils/cpabe/tree.js';
 const attributes = [
   { attributeName:'医院', attributeValue:'甲院', attributeId:'a+/=' },
   { attributeName:'医院', attributeValue:'乙院', attributeId:'b+/=' },

@@ -1,4 +1,4 @@
-# GP-server：MediLink 服务端
+# server：MediLink 服务端
 
 基于 **Spring Boot 2.2.5** 的网盘服务端（工程名 `medilink`）。负责用户/属性管理、文件存储与分片上传、分享链接与访问策略、回收站、异步事件流，以及 CP-ABE 的系统初始化和用户密钥签发。服务端只存储与分发密文，**不解密任何用户文件**。
 
@@ -25,10 +25,10 @@
 
 ## 2. 工程结构
 
-`GP-server` 是一个 Maven 多模块工程：
+`server` 是一个 Maven 多模块工程：
 
 ```
-GP-server/
+server/
 ├── pom.xml                    # 父 POM（聚合 framework + server）
 ├── framework/                 # 自研框架层（medilink-framework）
 │   ├── core/                  # 常量、统一响应 R、ID 加解密、工具类
@@ -101,7 +101,7 @@ GP-server/
 | 依赖 | 说明 |
 | --- | --- |
 | JDK 8 / Maven 3.x | 构建运行 |
-| MySQL 8 | 库 `medilink`（执行 `GP-server/fileEncryptSystem.sql` 或根目录同名脚本初始化） |
+| MySQL 8 | 库 `medilink`（执行 `server/fileEncryptSystem.sql` 或根目录同名脚本初始化） |
 | Redis | 默认 `127.0.0.1:6379`，database 1 |
 | RocketMQ | 默认 Namesrv `127.0.0.1:9876`（Spring Cloud Stream binder） |
 
@@ -120,7 +120,7 @@ mysql -uroot -p < fileEncryptSystem.sql
 ### 5.2 构建
 
 ```bash
-cd GP-server
+cd server
 mvn clean package -DskipTests
 ```
 

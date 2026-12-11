@@ -27,12 +27,12 @@
 
 ## 运行与验证
 
-在仓库根目录按 `LOCAL-RUN.md` 启动现有本地环境，前端地址为 `http://localhost:3000`。单独开发前端时在 `GP-client` 执行 `npm run dev`；仍需要后端提供真实登录和数据接口。
+在仓库根目录按 `LOCAL-RUN.md` 启动现有本地环境，前端地址为 `http://localhost:3000`。单独开发前端时在 `desktop-client` 执行 `npm run dev`；仍需要后端提供真实登录和数据接口。
 
 浏览器支持登录、资料整理、列表搜索和管理界面；加密共享与解密下载依赖 Electron 本地密钥接口，浏览器会提示使用桌面端。原有桌面加解密调用保持兼容。账号与初始密码沿用本地运行说明。
 
 ```powershell
-# 在 GP-client 目录构建前端
+# 在 desktop-client 目录构建前端
 npm run build
 
 # 在仓库根目录运行现有共享逻辑回归
@@ -97,7 +97,7 @@ node --test scripts/test-share-client.mjs
 
 桌面端通过独立 IPC 调用 Electron 33 的 safeStorage，用系统保护密钥加密后写入 remembered-login.json；浏览器通过 Web Crypto 的 AES-GCM 加密记录，并将不可导出 CryptoKey 与密文存入本来源 IndexedDB。浏览器方案不承诺抵御同来源 XSS 或浏览器配置文件被完整控制。无密码保护能力时不降级到明文存储，记忆失败也不阻断已成功的登录。桌面端需重启以加载新增 preload 桥接。
 
-验证：node --test GP-client/tests/remembered-login.test.mjs；node GP-client/node_modules/electron/cli.js GP-client/tests/remembered-login.electron.mjs。后者使用虚构测试记录和独立测试配置目录，不创建窗口。
+验证：node --test desktop-client/tests/remembered-login.test.mjs；node desktop-client/node_modules/electron/cli.js desktop-client/tests/remembered-login.electron.mjs。后者使用虚构测试记录和独立测试配置目录，不创建窗口。
 
 ## 2026-11-17 空白与等待状态
 
@@ -109,7 +109,7 @@ node --test scripts/test-share-client.mjs
 
 动画直接嵌入资料初次加载、共享加密等待、解密下载、密文读取与正在上传的传输面板，不设独立展示路由。共享的各个处理阶段保留同一段游戏；解密下载等待窗可收起，原下载继续。页面不可见、插画离开可视区时停止游戏帧循环；组件卸载时清理帧循环、观察器与监听器。遵循 `prefers-reduced-motion`，减少动态效果时改为静态问候。等待超过 12 秒时增加仍在处理的说明。
 
-验证：`npm run build` 通过；`node --test GP-client/tests/waiting-companion.test.mjs scripts/test-share-client.mjs scripts/test-policy-builder.mjs scripts/test-policy-text-and-cipher.mjs` 的 21 项检查通过。隔离浏览器以模拟接口和桌面桥接完成 9 项流程内动画检查及 5 项共享阶段检查，覆盖起跳、碰撞重开、不拦截输入框空格、触屏操作、减少动态效果、请求完成立即退出、上传面板暂停后收起、收起等待窗仍完成解密，以及共享成功和失败；未发起真实文件共享。桌面和移动端的回归截图保存在本机的 `docs/ui-preview/` 目录。
+验证：`npm run build` 通过；`node --test desktop-client/tests/waiting-companion.test.mjs scripts/test-share-client.mjs scripts/test-policy-builder.mjs scripts/test-policy-text-and-cipher.mjs` 的 21 项检查通过。隔离浏览器以模拟接口和桌面桥接完成 9 项流程内动画检查及 5 项共享阶段检查，覆盖起跳、碰撞重开、不拦截输入框空格、触屏操作、减少动态效果、请求完成立即退出、上传面板暂停后收起、收起等待窗仍完成解密，以及共享成功和失败；未发起真实文件共享。桌面和移动端的回归截图保存在本机的 `docs/ui-preview/` 目录。
 
 ## 2026-11-18 分类空状态动画
 

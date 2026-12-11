@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parsePolicyText } from '../GP-client/src/utils/cpabe/text-policy.js';
-import { directoryToStrategy } from '../GP-client/src/utils/cpabe/policy.js';
-import { readCipherPrefix, formatHex } from '../GP-client/src/utils/cpabe/cipher-preview.js';
+import { parsePolicyText } from '../desktop-client/src/utils/cpabe/text-policy.js';
+import { directoryToStrategy } from '../desktop-client/src/utils/cpabe/policy.js';
+import { readCipherPrefix, formatHex } from '../desktop-client/src/utils/cpabe/cipher-preview.js';
 const attributes = [
   { attributeName: '科室', attributeValue: '心血管内科', attributeId: 'dept' },
   { attributeName: '医院', attributeValue: '青岚区人民医院', attributeId: 'hospital' },

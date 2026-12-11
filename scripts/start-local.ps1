@@ -178,11 +178,11 @@ Start-ManagedProcess 'broker' $tools.java ($mqArgs + @('org.apache.rocketmq.brok
 if ($InfrastructureOnly) { return }
 
 if (!$ForIdea) {
-    $serverJar = Join-Path $RepoRoot 'GP-server/server/target/medilink-server.jar'
+    $serverJar = Join-Path $RepoRoot 'server/server/target/medilink-server.jar'
     if ($Build -or !(Test-Path -LiteralPath $serverJar)) {
         & "$PSScriptRoot/build-local.ps1"
     }
-    Start-ManagedProcess 'server' $tools.java @('-Xmx512m','-XX:ActiveProcessorCount=4','-Dfile.encoding=UTF-8',"-Dmedilink.data-dir=$(Join-Path $LocalRoot 'crypto')",'-jar',$serverJar,'--spring.profiles.active=local') (Join-Path $RepoRoot 'GP-server') 8082
+    Start-ManagedProcess 'server' $tools.java @('-Xmx512m','-XX:ActiveProcessorCount=4','-Dfile.encoding=UTF-8',"-Dmedilink.data-dir=$(Join-Path $LocalRoot 'crypto')",'-jar',$serverJar,'--spring.profiles.active=local') (Join-Path $RepoRoot 'server') 8082
     $readyDeadline = [DateTime]::UtcNow.AddSeconds(120)
     while (!(Select-String -LiteralPath (Join-Path $LocalRoot 'logs/server.stdout.log') -Pattern 'MediLink server has started successfully!' -Quiet)) {
         $serverRecord = Get-ManagedProcesses | Where-Object { $_.name -eq 'server' }
@@ -193,7 +193,7 @@ if (!$ForIdea) {
     }
 }
 
-$clientDir = Join-Path $RepoRoot 'GP-client'
+$clientDir = Join-Path $RepoRoot 'desktop-client'
 if (!(Test-Path -LiteralPath (Join-Path $clientDir 'node_modules/electron/dist/electron.exe'))) {
     Push-Location $clientDir
     try {
