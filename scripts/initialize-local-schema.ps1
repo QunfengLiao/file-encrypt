@@ -62,7 +62,7 @@ $localDdl = Get-Definitions (Join-Path (Split-Path -Parent $PSScriptRoot) 'fileE
 $cloudDdl = Get-Definitions (Join-Path $PSScriptRoot 'schema/privacy-cloud.sql')
 $suffixes = 'attribute','error_log','file','file_chunk','share','share_file','share_to','user','user_attribute','user_file','user_search_history'
 $baseline = @($suffixes | ForEach-Object { "ml_$_" })
-$expected = $baseline + @('ml_key_version','ml_clinical_record','ml_privacy_grant')
+$expected = $baseline + @('ml_key_version','ml_clinical_record','ml_privacy_grant','ml_appointment_request')
 $cloudExpected = 'ml_cloud_package','ml_cloud_open_history'
 if ((Compare-Object $expected @($localDdl.Keys)) -or (Compare-Object $cloudExpected @($cloudDdl.Keys))) {
     throw 'The distribution DDL does not match the trusted/cloud table lists.'

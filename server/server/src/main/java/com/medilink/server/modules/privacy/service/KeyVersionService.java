@@ -5,6 +5,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.medilink.core.exception.MediLinkBusinessException;
 import com.medilink.core.utils.IdUtil;
+import com.medilink.server.modules.privacy.entity.MlAppointmentRequest;
+import com.medilink.server.modules.privacy.mapper.MlAppointmentRequestMapper;
 import com.medilink.server.modules.privacy.entity.MlKeyVersion;
 import com.medilink.server.modules.privacy.mapper.MlKeyVersionMapper;
 import com.medilink.server.modules.privacy.po.KeyVersionPO;
@@ -27,6 +29,7 @@ public class KeyVersionService {
             .thenComparing(j -> j.get(1)).thenComparing(j -> j.get(2));
     private static final TypeReference<List<List<String>>> JOBS = new TypeReference<List<List<String>>>() {};
     private final MlKeyVersionMapper keys;
+    private final MlAppointmentRequestMapper requests;
     private final IUserAttributeService memberships;
     private final IAttributeService dictionary;
     private final SchemeOneConfig config;
@@ -35,8 +38,10 @@ public class KeyVersionService {
     private final TransactionTemplate tx;
 
     public KeyVersionService(MlKeyVersionMapper keys, IUserAttributeService memberships, IAttributeService dictionary,
-                             SchemeOneConfig config, SchemeOneIssuer issuer, ObjectMapper json, PlatformTransactionManager manager) {
+                             SchemeOneConfig config, SchemeOneIssuer issuer, ObjectMapper json, PlatformTransactionManager manager,
+                             MlAppointmentRequestMapper requests) {
         this.keys = keys; this.memberships = memberships; this.dictionary = dictionary;
+        this.requests = requests;
         this.config = config; this.issuer = issuer; this.json = json;
         tx = new TransactionTemplate(manager);
         tx.setIsolationLevel(TransactionDefinition.ISOLATION_READ_COMMITTED);
@@ -55,23 +60,15 @@ public class KeyVersionService {
         KeyVersionVO saved = tx.execute(s -> manage(input, actor, target));
         if (input.getOp() == KeyVersionPO.Operation.CHANGE && "VALID".equals(saved.getStatus()) && !saved.isReady()) {
             // 岗位变更先提交。即使签发程序失败，旧钥也已停用，原请求或本人同步可补签同一版本。
-            tx.execute(s -> {
-                if (!"user".equals(keys.lockUser(target))) throw new MediLinkBusinessException("该医生账号已变更");
-                MlKeyVersion latest = current(target);
-                if (latest == null || latest.getKeyNo() != saved.getKeyNo()) throw refresh();
-                KeyVersionVO issued = deliver(latest, false);
-                saved.setStatus(issued.getStatus());
-                saved.setReady(issued.isReady());
-                return null;
-            });
+            KeyVersionVO issued = issueReserved(target, saved.getKeyNo());
+            saved.setStatus(issued.getStatus());
+            saved.setReady(issued.isReady());
         }
         return saved;
     }
 
     private KeyVersionVO manage(KeyVersionPO input, long actor, long target) {
-        List<String> scope = config.getAdminHospitals().get(actor);
-        if (scope == null || scope.isEmpty() || !"admin".equals(keys.lockUser(actor)))
-            throw new MediLinkBusinessException("需要本院 TA 管理员权限");
+        List<String> scope = adminHospitals(actor);
         if (!"user".equals(keys.lockUser(target))) throw new MediLinkBusinessException("请选择有效医生账号");
         MlKeyVersion latest = current(target);
         List<List<String>> before = appointments(latest);
@@ -98,8 +95,26 @@ public class KeyVersionService {
                 }
                 merged.add(job);
             }
-            replace(input, target, latest, before, new ArrayList<>(merged));
-            latest = current(target);
+            List<List<String>> after = new ArrayList<>(merged);
+            if (latest != null && "EXPIRED".equals(latest.getStatus()) && requested.isEmpty()
+                    && !after.isEmpty() && before.equals(after))
+                throw new MediLinkBusinessException("请选择本院需要续签的任职");
+            replace(input, target, latest, before, after);
+            MlKeyVersion updated = current(target);
+            // 兼容旧管理员客户端。直接办理的任职与医院决定在同一事务内留档。
+            KeyVersionVO old = summary(latest), result = summary(updated);
+            if (old.getKeyNo() != result.getKeyNo() || !old.getStatus().equals(result.getStatus())) {
+                boolean renewal = before.equals(after);
+                for (List<String> job : before) {
+                    if (!merged.contains(job)) recordDirect(target, actor, "LEAVE", job, null, old, result);
+                }
+                for (List<String> job : merged) {
+                    if (!before.contains(job)) recordDirect(target, actor, "ENTRY", null, job, old, result);
+                    else if (renewal && hospitals.contains(job.get(0)))
+                        recordDirect(target, actor, "RENEW", job, job, old, result);
+                }
+            }
+            latest = updated;
         }
         KeyVersionVO view = summary(latest);
         view.setHospitals(new ArrayList<>(hospitals));
@@ -115,25 +130,54 @@ public class KeyVersionService {
             if (matches || expected == number - 1 || (expected == number && "REVOKED".equals(old.getStatus()))) return;
         }
         if (!matches) throw refresh();
-        if ("VALID".equals(old.getStatus()) || ("EXPIRED".equals(old.getStatus()) && after.isEmpty()))
+        reserve(target, latest, after);
+    }
+
+    private void recordDirect(long doctor, long actor, String kind, List<String> from, List<String> to,
+                              KeyVersionVO before, KeyVersionVO result) {
+        MlAppointmentRequest row = MlAppointmentRequest.create(doctor, actor, UUID.randomUUID().toString(), kind, from, to, before);
+        requests.insert(row);
+        requests.decide(row.getId(), actor, "APPROVED", null, result.getKeyNo(), "REVOKED".equals(result.getStatus()));
+    }
+
+    List<String> adminHospitals(long actor) {
+        List<String> scope = config.getAdminHospitals().get(actor);
+        if (scope == null || scope.isEmpty() || !"admin".equals(keys.lockUser(actor)))
+            throw new MediLinkBusinessException("需要本院 TA 管理员权限");
+        return scope;
+    }
+
+    KeyVersionVO issueReserved(long doctor, long keyNo) {
+        return tx.execute(s -> {
+            if (!"user".equals(keys.lockUser(doctor))) throw new MediLinkBusinessException("该医生账号已变更");
+            MlKeyVersion latest = current(doctor);
+            if (latest == null || latest.getKeyNo() != keyNo) throw refresh();
+            return deliver(latest, false);
+        });
+    }
+
+    void reserve(long target, MlKeyVersion latest, List<List<String>> after) {
+        String status = summary(latest).getStatus();
+        if ("VALID".equals(status) || ("EXPIRED".equals(status) && after.isEmpty()))
             keys.revoke(latest.getId());
         if (after.isEmpty()) return;
         MlKeyVersion next = new MlKeyVersion();
         next.setUserId(target);
-        next.setKeyNo(number + 1);
+        next.setKeyNo(latest == null ? 1 : latest.getKeyNo() + 1);
         next.setSubjectRef(latest == null ? UUID.randomUUID().toString() : latest.getSubjectRef());
         String params = latest == null ? keys.paramsId() : latest.getParamsId();
         next.setParamsId(params == null ? issuer.initialize() : params);
+        after.sort(JOB_ORDER);
         next.setKeyMetaJson(json.valueToTree(after).toString());
         keys.reserve(next, config.getValidityDays());
     }
 
-    private MlKeyVersion current(long user) {
+    MlKeyVersion current(long user) {
         keys.expire(user);
         return keys.latest(user);
     }
 
-    private List<List<String>> appointments(MlKeyVersion version) {
+    List<List<String>> appointments(MlKeyVersion version) {
         if (version == null || "REVOKED".equals(version.getStatus())) return Collections.emptyList();
         try { return json.readValue(version.getKeyMetaJson(), JOBS); }
         catch (IOException e) { throw new MediLinkBusinessException("无法读取已登记的任职"); }
@@ -149,7 +193,7 @@ public class KeyVersionService {
         return result;
     }
 
-    private KeyVersionVO summary(MlKeyVersion v) {
+    KeyVersionVO summary(MlKeyVersion v) {
         KeyVersionVO result = new KeyVersionVO();
         if (v != null) {
             result.setKeyNo(v.getKeyNo()); result.setStatus(v.getStatus());

@@ -137,6 +137,32 @@ CREATE TABLE `ml_user_search_history` (
 
 -- Scheme one: trusted hospital and TA records.
 
+CREATE TABLE `ml_appointment_request` (
+  `id` BIGINT NOT NULL AUTO_INCREMENT,
+  `doctor_user_id` BIGINT NOT NULL,
+  `hospital` VARCHAR(255) NOT NULL,
+  `kind` VARCHAR(16) NOT NULL,
+  `from_department` VARCHAR(255) NULL,
+  `from_title` VARCHAR(255) NULL,
+  `to_department` VARCHAR(255) NULL,
+  `to_title` VARCHAR(255) NULL,
+  `initiator_user_id` BIGINT NOT NULL,
+  `request_ref` VARCHAR(64) NOT NULL,
+  `expected_key_no` BIGINT NOT NULL,
+  `expected_status` VARCHAR(12) NOT NULL,
+  `status` VARCHAR(12) NOT NULL,
+  `reviewer_user_id` BIGINT NULL,
+  `reason` VARCHAR(255) NULL,
+  `result_key_no` BIGINT NULL,
+  `key_disabled` TINYINT NOT NULL DEFAULT 0,
+  `created_at` DATETIME NOT NULL,
+  `decided_at` DATETIME NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_appointment_request` (`initiator_user_id`,`request_ref`),
+  KEY `ix_appointment_doctor` (`doctor_user_id`,`id`),
+  KEY `ix_appointment_hospital` (`hospital`,`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
 CREATE TABLE `ml_key_version` (
   `id` BIGINT NOT NULL AUTO_INCREMENT,
   `user_id` BIGINT NOT NULL,
