@@ -4,11 +4,11 @@
     <el-button type="primary" :loading="opening" @click="open(input)">调阅病历</el-button>
     <template #tools><el-input v-model.trim="query" placeholder="搜索调阅记录" :prefix-icon="Search" clearable @keyup.enter="load(false)" @clear="load(false)"/><el-button :icon="Refresh" circle aria-label="刷新历史" :loading="loading" @click="load(false)"/></template>
   </CollectionToolbar>
-  <FriendlyState v-if="opening && !visible" variant="loading" title="正在调阅病历" description="正在核对调阅条件，通过后将在本机打开附件。"/>
+  <FriendlyState v-if="opening && !visible" variant="loading" title="正在调阅病历"/>
   <FriendlyState v-else-if="historyError" variant="error" :description="historyError" action-label="重新加载" @action="load(false)"/>
   <FriendlyState v-else-if="!rows.length && loading" variant="loading"/>
   <FriendlyState v-else-if="!rows.length && lastQuery" variant="search" title="没有找到调阅记录" action-label="清空搜索" @action="query=''; load(false)"/>
-  <FriendlyState v-else-if="!rows.length" variant="incoming" title="还没有成功调阅的病历" description="输入患者出示的编号或调阅链接，成功打开的病历会显示在这里。"/>
+  <FriendlyState v-else-if="!rows.length" variant="incoming" title="还没有成功调阅的病历"/>
   <el-table v-else :data="rows" v-loading="loading">
     <el-table-column prop="shareCode" label="病历编号" min-width="230"/>
     <el-table-column label="版本" width="75"><template #default="{row}">v{{ row.versionNo }}</template></el-table-column>
@@ -24,7 +24,7 @@
       <pre v-if="textContent !== null" class="text-preview">{{ textContent }}</pre>
       <img v-else-if="previewType==='image'" :src="url" class="image-preview" alt="病历附件">
       <iframe v-else-if="previewType==='pdf'" :src="url" title="报告 PDF" class="pdf-preview"/>
-      <p v-else>可下载此附件，在本机查看原件。</p>
+      <p v-else>此格式暂不支持预览</p>
     </template>
     <template #footer><el-button @click="save" :disabled="!report">下载附件</el-button><el-button type="primary" @click="visible=false">完成</el-button></template>
   </el-dialog>

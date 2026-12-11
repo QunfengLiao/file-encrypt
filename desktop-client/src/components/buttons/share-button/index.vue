@@ -18,12 +18,12 @@
                     <div class="policy-input-tabs" aria-label="策略输入方式"><button type="button" :class="{ active: strategyInputType === 'visual' }" @click="strategyInputType = 'visual'">条件构建</button><button type="button" :class="{ active: strategyInputType === 'text' }" @click="strategyInputType = 'text'">高级文本</button></div>
                     <el-form-item label="设置接收范围" prop="shareStrategy" :error="strategyError">
                         <policy-builder v-if="strategyInputType === 'visual'" v-model="policyModel" :attributes="allAttributes"/>
-                        <div v-else class="policy-text-input"><el-input v-model="strategyText" :validate-event="false" @input="strategyError = ''" type="textarea" :rows="4" placeholder="例如：( 科室:心血管内科 and 职称:主任医师 )" aria-label="文本访问策略"/><p>支持中英文冒号、空格和括号，AND 优先于 OR；无需外层括号。属性名称和值须与字典一致。</p></div>
+                        <div v-else class="policy-text-input"><el-input v-model="strategyText" :validate-event="false" @input="strategyError = ''" type="textarea" :rows="4" placeholder="例如：( 科室:心血管内科 and 职称:主任医师 )" aria-label="文本访问策略"/></div>
                     </el-form-item>
                     <div class="policy-form-bottom"><el-form-item label="共享有效期"><el-select v-model="shareFileForm.shareDayType" aria-label="共享有效期"><el-option label="永久有效" value="0"/><el-option label="7 天有效" value="1"/><el-option label="30 天有效" value="2"/></el-select></el-form-item><el-button @click="previewStrategy" :loading="viewStrategyLoading" :disabled="attributesLoading"><el-icon><Connection /></el-icon>预览访问树</el-button></div>
                 </el-form>
             </div>
-            <div v-else-if="step === 2" class="policy-preview"><p>请核对接收范围，再返回编辑或创建共享。</p><AccessPolicyPreview :nodes="nodes" :links="links" :visible="step === 2"/></div>
+            <div v-else-if="step === 2" class="policy-preview"><AccessPolicyPreview :nodes="nodes" :links="links" :visible="step === 2"/></div>
             <template #footer><span v-if="step === 1" class="dialog-footer"><el-button :disabled="loading" @click="shareDialogVisible = false">取消</el-button><el-button type="primary" @click="doShareFile" :loading="loading" :disabled="attributesLoading">加密并共享</el-button></span><el-button v-else-if="step === 2" type="primary" @click="returnShareFileForm">返回编辑</el-button></template>
         </el-dialog>
     </div>

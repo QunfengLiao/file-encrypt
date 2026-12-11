@@ -11,7 +11,7 @@
           <button type="button" class="policy-remove" :aria-label="`删除${child.dimension}条件`" @click="remove(index)"><el-icon><Close /></el-icon></button>
         </div>
       </template>
-      <p v-if="!modelValue.children.length" class="policy-empty">这个分组还没有条件，请添加一个条件。</p>
+      <p v-if="!modelValue.children.length" class="policy-empty">暂无条件</p>
     </div>
     <footer class="policy-group-actions"><button type="button" @click="addCondition"><el-icon><Plus /></el-icon>添加条件</button><button v-if="depth < 3" type="button" @click="addGroup"><el-icon><FolderAdd /></el-icon>添加分组</button></footer>
   </section>

@@ -6,10 +6,10 @@
       <img class="workspace-brand__seal" src="/pkuhsc-seal.svg" width="40" height="40" alt="北京大学医学部徽标" />
       <span class="workspace-brand__type">
         <span class="workspace-brand__wordmark" lang="en">MediLink</span>
-        <span class="workspace-brand__caption">医联<span aria-hidden="true">·</span>远程会诊</span>
+        <span class="workspace-brand__caption">医联</span>
       </span>
     </router-link>
-    <div class="workspace-switch"><span class="workspace-avatar"><el-icon><OfficeBuilding /></el-icon></span><div class="workspace-identity"><strong :title="userStore.hospital">{{ userStore.hospital || (isAdmin ? '机构管理空间' : '医疗协作空间') }}</strong><small>{{ userStore.department || (isAdmin ? 'ADMIN WORKSPACE' : 'CLINICAL WORKSPACE') }}</small></div><el-icon class="workspace-lock"><Lock /></el-icon></div>
+    <div class="workspace-switch"><span class="workspace-avatar"><el-icon><OfficeBuilding /></el-icon></span><div class="workspace-identity"><strong :title="userStore.hospital">{{ userStore.hospital || (isAdmin ? '机构管理空间' : '医疗协作空间') }}</strong><small v-if="userStore.department">{{ userStore.department }}</small></div><el-icon class="workspace-lock"><Lock /></el-icon></div>
     <nav aria-label="主导航">
       <template v-for="group in groups" :key="group.label">
         <p class="nav-label">{{ group.label }}</p>
@@ -18,9 +18,6 @@
         </router-link>
       </template>
     </nav>
-    <div class="sidebar-bottom">
-      <span class="sidebar-version">MEDILINK <span>V1.0</span></span>
-    </div>
   </aside>
 </template>
 <script setup>

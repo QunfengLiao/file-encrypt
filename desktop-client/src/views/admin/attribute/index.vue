@@ -14,7 +14,7 @@
             </div>
         </div>
         <div class="share-list-content">
-            <FriendlyState v-if="!filteredGroups.length || loadError" :variant="tableLoading ? 'loading' : loadError ? 'error' : attributeSearch.trim() ? 'search' : 'attributes'" :description="tableLoading ? '' : loadError || (attributeSearch.trim() ? '没有找到匹配的身份属性。试试更短的关键词，或清空搜索。' : '')" :action-label="tableLoading ? '' : loadError ? '重新加载' : attributeSearch.trim() ? '清空搜索' : ''" @action="handleEmptyAction" />
+            <FriendlyState v-if="!filteredGroups.length || loadError" :variant="tableLoading ? 'loading' : loadError ? 'error' : attributeSearch.trim() ? 'search' : 'attributes'" :description="loadError" :action-label="tableLoading ? '' : loadError ? '重新加载' : attributeSearch.trim() ? '清空搜索' : ''" @action="handleEmptyAction" />
             <el-table v-else ref="shareTable" v-loading="tableLoading" :data="filteredGroups" :max-height="560"
                 tooltip-effect="dark" style="width: 100%" row-key="attributeName" @selection-change="handleSelectionChange">
                 <el-table-column type="selection" width="55">

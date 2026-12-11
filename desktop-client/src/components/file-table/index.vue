@@ -1,6 +1,6 @@
 <template>
     <div class="pan-main-file-list-content">
-        <FriendlyState v-if="!fileList.length || loadError" :variant="emptyVariant" :description="emptyDescription"
+        <FriendlyState v-if="!fileList.length || loadError" :variant="emptyVariant" :description="loadError"
             :class="{ 'library-empty': !tableLoading && !loadError && !searchFlag }"
             :action-label="tableLoading ? '' : loadError ? '重新加载' : searchFlag ? '清空搜索' : ''" @action="handleEmptyAction" />
         <el-table v-else v-loading="tableLoading" ref="fileTableRef" :data="fileList" row-key="fileId" :max-height="560"
@@ -78,12 +78,6 @@ const { fileList, tableLoading, searchFlag, loadError } = storeToRefs(fileStore)
 const inFolder = computed(() => fileStore.parentId !== '-1' && fileStore.parentId !== fileStore.defaultParentId)
 const categoryScenes = { Docs: 'documents', Imgs: 'images', Videos: 'video', Musics: 'audio' }
 const emptyVariant = computed(() => tableLoading.value ? 'loading' : loadError.value ? 'error' : searchFlag.value ? 'search' : inFolder.value ? 'folder' : categoryScenes[route.name] || 'files')
-const emptyDescription = computed(() => {
-    if (tableLoading.value) return ''
-    if (loadError.value) return loadError.value
-    if (searchFlag.value) return `没有找到与「${fileStore.searchKey}」匹配的资料。试试更短的关键词，或清空搜索看看。`
-    return ''
-})
 const handleEmptyAction = () => {
     if (loadError.value) return fileStore.loadFileList()
     if (searchFlag.value) {
@@ -232,15 +226,14 @@ onMounted(() => {
     .pan-main-file-list-content .library-empty {
         display: grid;
         grid-template-columns: minmax(180px, 245px) minmax(0, 295px);
-        grid-template-areas: "art copy" "art hint";
+        grid-template-areas: "art copy";
         align-content: center;
         justify-content: center;
         column-gap: clamp(14px, 4cqw, 52px);
         text-align: left;
     }
     .library-empty .friendly-state__art { grid-area: art; width: 100%; margin: 0; }
-    .library-empty .friendly-state__copy { grid-area: copy; align-self: end; }
-    .library-empty .friendly-state__whisper { grid-area: hint; align-self: start; margin-top: 12px; }
+    .library-empty .friendly-state__copy { grid-area: copy; align-self: center; }
 }
 
 .file-row-actions {

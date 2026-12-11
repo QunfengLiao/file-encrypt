@@ -2,17 +2,15 @@
   <el-button link type="primary" @click="open">查看密文</el-button>
   <el-dialog v-model="visible" title="共享文件 · 原始字节" width="820px" append-to-body class="cipher-dialog" @closed="cancelRead">
     <p class="cipher-filename">{{ item.fileName }}</p>
-    <el-alert title="这里直接读取服务器文件，没有进行解密，也不是模拟数据。" type="info" :closable="false" show-icon/>
     <div class="cipher-content">
-      <FriendlyState v-if="loading" variant="loading" title="正在读取文件内容" description="正在获取文件的原始字节，请稍等片刻。" compact />
+      <FriendlyState v-if="loading" variant="loading" title="正在读取文件内容" compact />
       <el-alert v-else-if="error" :title="error" type="error" :closable="false"/>
       <template v-else-if="bytes.length">
         <div class="cipher-summary"><span>显示前 {{ bytes.length }} 字节<span v-if="total"> / 共 {{ total.toLocaleString() }} 字节</span></span><el-radio-group v-model="format" size="small" aria-label="密文显示格式"><el-radio-button value="hex">十六进制</el-radio-button><el-radio-button value="base64">Base64</el-radio-button></el-radio-group></div>
         <pre class="cipher-bytes" tabindex="0" :aria-label="format === 'hex' ? '文件十六进制内容' : '文件 Base64 内容'">{{ formatted }}</pre>
-        <p class="cipher-help">加密共享的文件由 16 字节随机 IV 和 AES 密文组成；CP-ABE 密文另行封装文件密钥。历史上直接共享的未加密文件不适用这一格式。这里不显示个人私钥。</p>
       </template>
     </div>
-    <template #footer><span class="cipher-download-hint">完整密文可在桌面端保存为 .encrypted 文件</span><el-button @click="visible = false">关闭</el-button><el-button type="primary" :loading="saving" :disabled="loading || !!error || !desktop" @click="saveCipher">保存密文</el-button></template>
+    <template #footer><el-button @click="visible = false">关闭</el-button><el-button type="primary" :loading="saving" :disabled="loading || !!error || !desktop" @click="saveCipher">保存密文</el-button></template>
   </el-dialog>
 </template>
 <script setup>
@@ -52,5 +50,5 @@ async function saveCipher() {
 onBeforeUnmount(cancelRead)
 </script>
 <style>
-.cipher-dialog{margin-top:5vh;max-height:90vh;display:flex;flex-direction:column}.cipher-dialog .el-dialog__body{min-height:0;overflow:auto}.cipher-dialog .el-dialog__header,.cipher-dialog .el-dialog__footer{flex-shrink:0}.cipher-filename{overflow-wrap:anywhere;color:#34493f;font-size:14px;margin-bottom:16px}.cipher-content{min-height:180px}.cipher-summary{display:flex;justify-content:space-between;gap:12px;align-items:center;margin:18px 0 12px;color:#465a50;font-size:13px}.cipher-bytes{background:#f5f7f8;border:1px solid #d8e0dc;color:#23382d;border-radius:7px;padding:16px;max-height:min(350px,36vh);overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.9 Consolas,monospace}.cipher-help{font-size:12px;color:#52645a;line-height:1.8;margin-top:12px}.cipher-download-hint{font-size:12px;color:#52645a;margin-right:16px}@media(max-width:680px){.cipher-dialog{margin-top:20px}.cipher-summary{align-items:flex-start;flex-direction:column}.cipher-download-hint{display:block;margin:0 0 12px}}
+.cipher-dialog{margin-top:5vh;max-height:90vh;display:flex;flex-direction:column}.cipher-dialog .el-dialog__body{min-height:0;overflow:auto}.cipher-dialog .el-dialog__header,.cipher-dialog .el-dialog__footer{flex-shrink:0}.cipher-filename{overflow-wrap:anywhere;color:#34493f;font-size:14px;margin-bottom:16px}.cipher-content{min-height:180px}.cipher-summary{display:flex;justify-content:space-between;gap:12px;align-items:center;margin:18px 0 12px;color:#465a50;font-size:13px}.cipher-bytes{background:#f5f7f8;border:1px solid #d8e0dc;color:#23382d;border-radius:7px;padding:16px;max-height:min(350px,36vh);overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.9 Consolas,monospace}@media(max-width:680px){.cipher-dialog{margin-top:20px}.cipher-summary{align-items:flex-start;flex-direction:column}}
 </style>

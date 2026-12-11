@@ -2,7 +2,6 @@
   <div class="access-tree">
     <div class="access-tree-tools"><span>{{ identity ? '身份属性树' : '访问策略树' }}</span><button type="button" @click="draw">重置视图</button></div>
     <div class="access-tree-scroll"><div ref="container" class="access-tree-stage" role="img" :aria-label="description" :style="{ minWidth: `${minimumWidth}px` }"/></div>
-    <p class="access-tree-caption">{{ identity ? '此图展示已分配的身份属性，不是某份资料的授权策略。' : '圆形节点与箭头表示访问树。可拖动、滚轮缩放，悬停查看完整属性。' }}</p>
   </div>
 </template>
 <script setup>
@@ -69,5 +68,5 @@ onMounted(() => { draw(); observer = new ResizeObserver(resize); observer.observ
 onBeforeUnmount(() => { observer?.disconnect(); chart?.dispose(); chart = null })
 </script>
 <style scoped>
-.access-tree{width:100%;min-width:0}.access-tree-tools{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;color:#344b40;font-size:13px}.access-tree-tools button{font-size:13px;background:none;border:0;color:#176b4f;padding:5px 0}.access-tree-scroll{overflow-x:auto;overflow-y:hidden;background:#fff;border:1px solid #e1e7e3;border-radius:8px}.access-tree-stage{width:100%;height:clamp(260px,48vh,480px)}.access-tree-caption{font-size:12px;line-height:1.8;color:#52645a;margin:12px 0 0}@media(max-width:680px){.access-tree-stage{height:340px}}
+.access-tree{width:100%;min-width:0}.access-tree-tools{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;color:#344b40;font-size:13px}.access-tree-tools button{font-size:13px;background:none;border:0;color:#176b4f;padding:5px 0}.access-tree-scroll{overflow-x:auto;overflow-y:hidden;background:#fff;border:1px solid #e1e7e3;border-radius:8px}.access-tree-stage{width:100%;height:clamp(260px,48vh,480px)}@media(max-width:680px){.access-tree-stage{height:340px}}
 </style>

@@ -1,6 +1,6 @@
 <template>
   <div class="waiting-companion" :class="{ 'is-still': reducedMotion || !inView || hidden, 'has-stumbled': run.stumbled }">
-    <button ref="playground" type="button" class="waiting-companion__playground" :aria-label="controlLabel" :aria-describedby="hintId" @click="hop" @keydown="handleKey">
+    <button ref="playground" type="button" class="waiting-companion__playground" :aria-label="controlLabel" @click="hop" @keydown="handleKey">
       <svg viewBox="0 0 440 152" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
         <path d="M15 126h410" stroke="#D5E1D5" stroke-width="1.5" />
         <circle cx="359" cy="41" r="15" fill="#F5E7BB" />
@@ -25,27 +25,20 @@
         <text v-if="started && !reducedMotion" x="417" y="24" text-anchor="end" fill="#748369" font-size="10" font-family="inherit">跃过 {{ run.cleared }} · 最好 {{ best }}</text>
       </svg>
     </button>
-    <div class="waiting-companion__caption"><p :id="hintId">{{ hint }}</p><button v-if="started && !reducedMotion" type="button" class="waiting-companion__reset" @click="rest">歇一会儿</button></div>
+    <div v-if="started && !reducedMotion" class="waiting-companion__caption"><button type="button" class="waiting-companion__reset" @click="rest">暂停</button></div>
     <span class="waiting-companion__sr" role="status" aria-live="polite">{{ announcement }}</span>
   </div>
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useId } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 import { advance, createRun, jump, PLAYER_X } from './runner'
 
 const playground = ref(null), run = shallowRef(createRun())
 const started = ref(false), best = ref(0), reducedMotion = ref(false), hidden = ref(false), inView = ref(true)
 const hello = ref(false), announcement = ref('')
-const hintId = `waiting-play-${useId()}`
 let frame = 0, lastFrame = null, media, observer, helloTimer
 const controlLabel = computed(() => reducedMotion.value ? '和等待中的小纸页打个招呼' : run.value.stumbled ? '重新开始小跳跃' : '等待彩蛋：点击或按空格，让小纸页跳过石头')
-const hint = computed(() => reducedMotion.value
-  ? hello.value ? '收到啦，一起等它准备好。' : '小纸页陪你等一会儿 · 点一下打个招呼'
-  : run.value.stumbled ? '绊了一小下，点一下再出发。'
-    : started.value ? '点击 / 空格跳过石头 · 事情办好就出发'
-      : '等候的小空隙，点一下 / 空格，跳一跳')
-
 function stopFrame() { cancelAnimationFrame(frame); frame = 0; lastFrame = null }
 function animate(now) {
   frame = 0

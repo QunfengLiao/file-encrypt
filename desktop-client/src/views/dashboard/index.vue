@@ -63,7 +63,7 @@
         </article>
 
         <article class="intelligence-panel department-panel">
-          <header><h3>科室资料分布</h3><span class="panel-note">按资料数排序</span></header>
+          <header><h3>科室资料分布</h3></header>
           <MetricRanking :rows="departmentRows" metric="files" unit="份" label="各科室资料数量" />
         </article>
 
@@ -88,13 +88,13 @@
       </div>
       <FriendlyState v-else :variant="loading ? 'loading' : network ? 'incoming' : 'error'"
         :title="loading ? '正在汇总协作数据' : network ? '当前环境未提供协作统计' : '协作统计暂时未能加载'"
-        :description="loading ? '正在读取医院、科室、资料与共享记录。' : network ? '可在上方查看个人资料与共享。' : '请检查网络，再使用页面顶部的刷新按钮。'" compact />
+         compact />
     </section>
 
     <article class="intelligence-panel console-recent">
       <header><h2>最近更新的资料</h2></header>
       <FriendlyState v-if="!recentFiles.length" :variant="loading ? 'loading' : loaded.files ? 'files' : 'error'"
-        :description="loaded.files || loading ? '' : '请检查网络，再使用页面顶部的刷新按钮。'" compact />
+         compact />
       <ul v-else>
         <li v-for="file in recentFiles" :key="file.fileId">
           <span class="recent-file-icon"><el-icon><Document /></el-icon></span>

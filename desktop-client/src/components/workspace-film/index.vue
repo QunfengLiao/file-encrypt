@@ -5,7 +5,6 @@
       <div class="film-mobile-caption" aria-hidden="true">
         <i>MediLink</i>
         <h2>{{ scene.title.join('') }}</h2>
-        <p>{{ scene.caption }}</p>
       </div>
       <p class="film-transcript"><span v-for="chapter in chapters" :key="chapter.start">{{ chapter.title.join('') }}{{ chapter.caption }}</span></p>
     </div>

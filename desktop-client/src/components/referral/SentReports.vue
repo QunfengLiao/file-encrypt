@@ -6,7 +6,7 @@
   <FriendlyState v-if="error" variant="error" :description="error" action-label="重新加载" @action="load(false)"/>
   <FriendlyState v-else-if="!rows.length && loading" variant="loading"/>
   <FriendlyState v-else-if="!rows.length && lastQuery" variant="search" title="没有找到匹配的病历编号" action-label="清空搜索" @action="query=''; load(false)"/>
-  <FriendlyState v-else-if="!rows.length" variant="outgoing" description="还没有发起转诊共享。在会诊资料库选择病历附件后，就可以设置调阅条件。" action-label="去选择资料" @action="$router.push({name:'Files'})"/>
+  <FriendlyState v-else-if="!rows.length" variant="outgoing" action-label="去选择资料" @action="$router.push({name:'Files'})"/>
   <el-table v-else :data="rows" v-loading="loading">
     <el-table-column label="病历编号" prop="shareCode" min-width="240"/>
     <el-table-column label="版本" width="70"><template #default="{row}">v{{ row.versionNo }}</template></el-table-column>

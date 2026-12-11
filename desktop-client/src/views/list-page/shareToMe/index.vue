@@ -10,7 +10,6 @@
       <el-table-column label="有效期限" min-width="160"><template #default="{ row }"><span class="share-status" :class="{ expired: row.shareStatus === 1 }">{{ formatStatus(row) }}</span></template></el-table-column>
       <el-table-column label="操作" width="100"><template #default="{ row }"><download-share-button size="small" circle-flag :item="row" /></template></el-table-column>
     </el-table>
-    <div class="panel-footer"><el-icon><Lock /></el-icon>接收列表不展示访问策略；请在桌面端使用个人属性密钥解密下载。</div>
   </div>
 </template>
 <script setup>

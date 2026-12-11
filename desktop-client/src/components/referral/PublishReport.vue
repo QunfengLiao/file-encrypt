@@ -6,7 +6,6 @@
     <div v-if="published" class="published" role="status">
       <el-icon aria-hidden="true"><CircleCheckFilled /></el-icon>
       <h3>{{ published.outcome === 'REUSED' ? '已按相同条件共享过' : '病历已共享' }}</h3>
-      <p>{{ published.outcome === 'REUSED' ? '沿用原编号和有效期。' : '可将病历编号或调阅链接交给患者或会诊医生。' }}</p>
       <p class="share-code">{{ published.shareCode }}</p>
       <p>有效期　{{ dateText(published.expiresAt) }}</p>
     </div>

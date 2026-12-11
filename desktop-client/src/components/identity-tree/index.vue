@@ -1,4 +1,4 @@
-<template><access-tree v-if="attributes.length" :tree-data="tree" :visible="visible" identity/><div v-else class="identity-empty">暂未分配身份属性，请联系管理员。</div></template>
+<template><access-tree v-if="attributes.length" :tree-data="tree" :visible="visible" identity/><div v-else class="identity-empty">暂无身份属性</div></template>
 <script setup>
 import { computed } from 'vue'
 import AccessTree from '@/components/access-tree/index.vue'

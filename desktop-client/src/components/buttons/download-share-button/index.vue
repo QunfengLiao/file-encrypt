@@ -9,7 +9,7 @@
         <el-button v-if="circleFlag" :aria-label="item?.fileName ? `解密下载 ${item.fileName}` : '解密下载'" title="解密下载" icon="Download" type="info" :size="size" circle @click="downloadFile"
             :loading="loading"></el-button>
         <el-dialog v-model="waitVisible" title="解密下载" width="520px" append-to-body :close-on-click-modal="false">
-            <FriendlyState v-if="waitVisible && loading" variant="loading" title="正在下载并解密资料" description="下载完成后会在本地解密，完成时会提示保存位置。你也可以收起窗口，稍后查看结果。" compact />
+            <FriendlyState v-if="waitVisible && loading" variant="loading" title="正在下载并解密资料" compact />
         </el-dialog>
     </div>
 </template>

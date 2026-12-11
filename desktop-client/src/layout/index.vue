@@ -5,7 +5,6 @@
     <div class="workspace-body">
       <pan-header @toggle-nav="navOpen = !navOpen" />
       <pan-app-main />
-      <footer class="workspace-footer"><span>医联 MediLink · 跨机构远程会诊文件共享</span><span>V1.0</span></footer>
     </div>
   </div>
 </template>
