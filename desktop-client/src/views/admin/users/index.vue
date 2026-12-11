@@ -40,6 +40,7 @@
                             <template #dropdown>
                                 <el-dropdown-menu>
                                     <el-dropdown-item :icon="Edit" @click="editUser(row)">编辑成员</el-dropdown-item>
+                                    <el-dropdown-item v-if="row.role === 'user'" :icon="Key" @click="appointmentMember = row">管理任职</el-dropdown-item>
                                     <el-dropdown-item :icon="Key" @click="reSetUserPassword(row)">重置密码</el-dropdown-item>
                                     <el-dropdown-item :icon="Delete" divided class="delete-member" @click="doDeleteUsers([row])">删除成员</el-dropdown-item>
                                 </el-dropdown-menu>
@@ -51,6 +52,7 @@
             <el-pagination v-if="filteredMembers.length && !loadError" v-model:current-page="currentPage" :page-size="10" :total="filteredMembers.length" layout="total, prev, pager, next" class="member-pagination"/>
         </div>
 
+        <AppointmentDialog v-if="appointmentMember" :member="appointmentMember" :attributes="allAttributes" @close="appointmentMember = null" />
         <el-dialog v-model="editDialogVisible" :title="title" min-width="30%">
             <el-form ref="formRef" :model="form" label-width="100px" :rules="rules">
                 <el-form-item label="用户名" prop="username">
@@ -87,6 +89,7 @@ import useClipboard from 'vue-clipboard3'
 import { useUserStore } from '@/stores/user'
 import attributeSelect from '@/components/attribute-select/index.vue'
 import FriendlyState from '@/components/friendly-state/index.vue'
+import AppointmentDialog from './AppointmentDialog.vue'
 
 const { toClipboard } = useClipboard()
 
@@ -97,6 +100,7 @@ const title = ref('添加用户')
 
 const tableData = ref([])
 const allAttributes = ref([])
+const appointmentMember = ref(null)
 const memberSearch = ref('')
 const hospitalFilter = ref(''), departmentFilter = ref(''), currentPage = ref(1)
 const identity = (member, name) => member.attributes?.find(item => item.attributeName === name)?.attributeValue || ''
@@ -127,23 +131,24 @@ const form = reactive({
     selectedAttributeIds: [],
 });
 
+async function loadPages(request, errorMessage) {
+    const rows = []
+    for (let pageNum = 1; ; pageNum++) {
+        const res = await new Promise((resolve, reject) => request({ pageNum, pageSize: 100 }, resolve, reject))
+        if (!Array.isArray(res?.data)) throw new Error(errorMessage)
+        rows.push(...res.data)
+        if (res.data.length < 100) return rows
+    }
+}
+
 const loadTableData = async () => {
     tableLoading.value = true
     loadError.value = ''
     multipleSelection.value = []
     try {
-        const rows = []
-        for (let pageNum = 1; ; pageNum++) {
-            const res = await new Promise((resolve, reject) => userService.userList({ pageNum, pageSize: 100 }, resolve, reject))
-            if (!Array.isArray(res?.data)) throw new Error('成员信息暂时未能加载，请检查网络后重试。')
-            rows.push(...res.data)
-            if (res.data.length < 100) break
-        }
-        tableData.value = rows
+        tableData.value = await loadPages(userService.userList, '成员信息暂时未能加载，请检查网络后重试。')
         currentPage.value = Math.min(currentPage.value, Math.max(1, Math.ceil(filteredMembers.value.length / 10)))
-        const res = await new Promise((resolve, reject) => userService.attributeList({}, resolve, reject))
-        if (!Array.isArray(res?.data)) throw new Error('身份属性暂时未能加载，请检查网络后重试。')
-        allAttributes.value = res.data
+        allAttributes.value = await loadPages(userService.attributeList, '身份属性暂时未能加载，请检查网络后重试。')
     } catch (error) {
         loadError.value = error?.message || '成员信息暂时未能加载，请检查网络后重试。'
     } finally {

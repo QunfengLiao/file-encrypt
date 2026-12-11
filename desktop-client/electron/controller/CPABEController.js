@@ -1,5 +1,8 @@
 import { createJavaRpc } from './javaRpc.js';
-import { app, ipcMain } from 'electron';
+import { app, ipcMain, safeStorage } from 'electron';
+import { promises as fs } from 'fs';
+import { randomUUID } from 'crypto';
+import { isTrustedLoginSender } from './rememberedLoginVault.js';
 import { FileController } from './fileController.js';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -133,6 +136,22 @@ export const CPABEController = {
     },
 
     registerIpcHandlers() {
+        ipcMain.handle('store-scheme-one-key', async (event, bundle) => {
+            if (!isTrustedLoginSender(event)) throw new Error('请通过医联桌面客户端同步私钥');
+            if (bundle?.schemeType !== 'CPABE_S1' || !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(bundle.subjectRef)
+                || !Number.isSafeInteger(bundle.keyNo) || bundle.keyNo < 1) throw new Error('方案一私钥版本无效');
+            if (!safeStorage.isEncryptionAvailable() || (process.platform === 'linux' && safeStorage.getSelectedStorageBackend() === 'basic_text'))
+                throw new Error('本机私钥存储暂不可用');
+            const folder = path.join(FileController.getUserHomePath(), '.medilink', 'scheme-one', bundle.subjectRef);
+            await fs.mkdir(folder, { recursive: true, mode: 0o700 });
+            const target = path.join(folder, bundle.keyNo + '.s1.sk');
+            const temp = path.join(folder, randomUUID() + '.tmp');
+            try {
+                await fs.writeFile(temp, safeStorage.encryptString(JSON.stringify(bundle)), { flag: 'wx', mode: 0o600 });
+                await fs.rename(temp, target);
+            } finally { await fs.rm(temp, { force: true }); }
+            return target;
+        });
         ipcMain.handle('get-ct-file-name', async (_, username) => {
             return await CPABEController.getCTFileName(username);
         });

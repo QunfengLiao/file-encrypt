@@ -21,6 +21,7 @@
     "electron-store": "^10.0.1",
     "electron-win-state": "^1.1.22",
     "element-plus": "^2.9.1",
+    "extract-zip": "2.0.1",
     "font-awesome": "^4.7.0",
     "mcl-wasm": "^1.8.0",
     "nprogress": "^0.2.0",
@@ -43,6 +44,12 @@
     "vite": "^6.1.1"
   },
   "build": {
+    "extraResources": [
+      {
+        "from": "../crypto-cli/scheme-one/target/medilink-cpabe-s1.jar",
+        "to": "medilink-cpabe-s1.jar"
+      }
+    ],
     "appId": "com.medilink.desktop",
     "productName": "MediLink",
     "win": {

@@ -28,7 +28,7 @@
                 <el-table-column prop="shareStatus" sortable label="有效期限" min-width="175" align="center"
                     :formatter="formatShareStatus">
                 </el-table-column>
-                <el-table-column label="操作" width="220"><template #default="{ row }"><el-button link type="primary" @click="ToViewStrategy(row.shareId)">查看策略</el-button><CipherPreview :item="row"/><el-button link type="danger" @click="cancelShare(row)">撤销</el-button></template></el-table-column>
+                <el-table-column label="操作" width="160"><template #default="{ row }"><el-button link type="primary" @click="ToViewStrategy(row.shareId)">查看策略</el-button><el-button link type="danger" @click="cancelShare(row)">撤销</el-button></template></el-table-column>
             </el-table>
         </div>
 
@@ -39,7 +39,6 @@
 </template>
 
 <script setup>
-import CipherPreview from '@/components/cipher-preview/index.vue'
 import FriendlyState from '@/components/friendly-state/index.vue'
 import CollectionToolbar from '@/components/collection-toolbar/index.vue'
 

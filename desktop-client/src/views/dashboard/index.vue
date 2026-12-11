@@ -13,7 +13,7 @@
     <p v-if="errors.length" class="console-alert" role="alert"><el-icon><Warning /></el-icon>{{ errors.join('、') }}，请刷新重试。</p>
 
     <nav class="personal-stats" aria-label="我的工作概览">
-      <router-link v-for="stat in stats" :key="stat.route" :to="{ name: stat.route }" class="personal-stat">
+      <router-link v-for="stat in stats" :key="stat.route" :to="{ name: stat.route, query: stat.query }" class="personal-stat">
         <el-icon class="stat-icon"><component :is="stat.icon" /></el-icon>
         <span class="stat-text"><span>{{ stat.label }}</span><strong>{{ stat.value }}<small>{{ stat.unit }}</small></strong></span>
       </router-link>
@@ -130,8 +130,8 @@ const greeting = hour >= 6 && hour < 12 ? '上午好' : hour >= 12 && hour < 18 
 const originalFiles = computed(() => files.value.filter(file => !Number(file.folderFlag) && !file.encrypted))
 const stats = computed(() => [
   { label: '我的会诊资料', unit: '份', value: loaded.value.files ? originalFiles.value.length : '—', route: 'Files', icon: FolderOpened },
-  { label: '接收的共享', unit: '项', value: loaded.value.incoming ? incoming.value.length : '—', route: 'SharesToMe', icon: MessageBox },
-  { label: '发起的共享', unit: '项', value: loaded.value.outgoing ? outgoing.value.length : '—', route: 'Shares', icon: Share },
+  { label: '接收的文件共享', unit: '项', value: loaded.value.incoming ? incoming.value.length : '—', route: 'SharesToMe', query: { tab: 'file' }, icon: MessageBox },
+  { label: '发起的文件共享', unit: '项', value: loaded.value.outgoing ? outgoing.value.length : '—', route: 'Shares', query: { tab: 'file' }, icon: Share },
   { label: '我的身份属性', unit: '项', value: user.attributes?.length || 0, route: 'Security', icon: Key },
 ])
 const networkTotals = computed(() => [

@@ -1,4 +1,4 @@
-const { contextBridge, ipcRenderer } = require('electron');
+const { contextBridge, ipcRenderer, webUtils } = require('electron');
 contextBridge.exposeInMainWorld('rememberedLoginAPI', {
     load: () => ipcRenderer.invoke('remembered-login-load'),
     save: (credentials) => ipcRenderer.invoke('remembered-login-save', credentials),
@@ -24,10 +24,22 @@ contextBridge.exposeInMainWorld('fileAPI', {
 });
 
 contextBridge.exposeInMainWorld('CPABEAPI', {
+    reportFilePath: file => webUtils.getPathForFile(file),
+    openSchemeOneReport: (permit, code) => ipcRenderer.invoke('s1-open-report', permit, code),
+    acknowledgeSchemeOneReport: id => ipcRenderer.invoke('s1-ack-open', id),
+    schemeOneHistory: (permit, cursor) => ipcRenderer.invoke('s1-open-history', permit, cursor),
+    previewSchemeOneAttachment: (id, index) => ipcRenderer.invoke('s1-preview-attachment', id, index),
+    saveSchemeOneAttachment: (id, index) => ipcRenderer.invoke('s1-save-attachment', id, index),
+    closeSchemeOneReport: id => ipcRenderer.invoke('s1-close-report', id),
+    schemeOneReportHash: paths => ipcRenderer.invoke('s1-report-hash', paths),
+    sealSchemeOneReport: (ref, prepared, paths) => ipcRenderer.invoke('s1-seal-report', ref, prepared, paths),
+    uploadSchemeOneReport: (ref, signed) => ipcRenderer.invoke('s1-upload-report', ref, signed),
+    discardSchemeOneReport: (ref, code) => ipcRenderer.invoke('s1-discard-report', ref, code),
     getPKFileName: () => ipcRenderer.invoke('get-pk-file-name'),
     getBPFileName: () => ipcRenderer.invoke('get-pairing-parameters-name'),
     getTemporaryEncryptFileName: () => ipcRenderer.invoke('get-temporary-encrypt-file-name'),
     getSKFileName: (username) => ipcRenderer.invoke('get-sk-file-name', username),
+    storeSchemeOneKey: (bundle) => ipcRenderer.invoke('store-scheme-one-key', bundle),
     getCTFileName: (username) => ipcRenderer.invoke('get-ct-file-name', username),
     cpabeEncrypt: (pairingParametersFileName, messageString, tree, pkFileName, ctFileName) => ipcRenderer.invoke('cpabe-encrypt', { pairingParametersFileName, messageString, tree, pkFileName, ctFileName }),
     cpabeDecrypt: (pairingParametersFileName, tree, ctFileName, skFileName, attributes, secretString) => ipcRenderer.invoke('cpabe-decrypt', { pairingParametersFileName, tree, ctFileName, skFileName, attributes, secretString }),

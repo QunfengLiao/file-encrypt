@@ -1,6 +1,6 @@
 <template>
     <div>
-        <collection-toolbar><file-button-group :button-array="buttonArray"/><template #tools><search/></template></collection-toolbar>
+        <collection-toolbar><PublishReport/><file-button-group :button-array="buttonArray"/><template #tools><search/></template></collection-toolbar>
         <file-categories/>
 
         <bread-crumb/>
@@ -10,6 +10,7 @@
 
 <script setup>
 import CollectionToolbar from '@/components/collection-toolbar/index.vue'
+import PublishReport from '@/components/referral/PublishReport.vue'
 import FileCategories from '@/components/file-categories/index.vue'
 
 import FileButtonGroup from '@/components/file-button-group/index.vue'

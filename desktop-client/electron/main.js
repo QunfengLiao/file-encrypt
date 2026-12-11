@@ -6,6 +6,8 @@ import { fileURLToPath } from 'url';
 import { ConfigController} from './controller/configController.js';
 import { FileController } from './controller/fileController.js';
 import { CPABEController } from './controller/CPABEController.js';
+import { registerPrivacyPublish } from './controller/PrivacyPublishController.js';
+import { registerPrivacyRead } from './controller/PrivacyReadController.js';
 import { RememberedLoginController } from './controller/rememberedLoginController.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -54,6 +56,8 @@ app.whenReady().then(() => {
     ConfigController.registerIpcHandlers();
     FileController.registerIpcHandlers();
     CPABEController.registerIpcHandlers();
+    registerPrivacyPublish();
+    registerPrivacyRead();
     RememberedLoginController.registerIpcHandlers();
     createWindow();
 });

@@ -8,13 +8,12 @@
       <el-table-column label="共享发起人" prop="createUser" min-width="130" />
       <el-table-column label="共享时间" prop="createTime" min-width="170" sortable />
       <el-table-column label="有效期限" min-width="160"><template #default="{ row }"><span class="share-status" :class="{ expired: row.shareStatus === 1 }">{{ formatStatus(row) }}</span></template></el-table-column>
-      <el-table-column label="操作" width="160"><template #default="{ row }"><download-share-button size="small" circle-flag :item="row" /><CipherPreview :item="row"/></template></el-table-column>
+      <el-table-column label="操作" width="100"><template #default="{ row }"><download-share-button size="small" circle-flag :item="row" /></template></el-table-column>
     </el-table>
     <div class="panel-footer"><el-icon><Lock /></el-icon>接收列表不展示访问策略；请在桌面端使用个人属性密钥解密下载。</div>
   </div>
 </template>
 <script setup>
-import CipherPreview from '@/components/cipher-preview/index.vue'
 import FriendlyState from '@/components/friendly-state/index.vue'
 import CollectionToolbar from '@/components/collection-toolbar/index.vue'
 import { Search as SearchIcon } from '@element-plus/icons-vue'

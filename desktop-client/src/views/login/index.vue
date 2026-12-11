@@ -48,6 +48,7 @@ import panUtil from '@/utils/common'
 import { ElMessage, ElMessageBox, ElNotification } from 'element-plus'
 import userService from '@/api/user'
 import cpabeService from '@/api/cpabe'
+import { syncSchemeOneKey } from '@/api/privacy/keys'
 import FilmPicture from '@/components/workspace-film/FilmPicture.vue'
 import { rememberedLoginFor } from '@/utils/auth/remembered-login'
 import { setToken, clearToken } from '@/utils/cookie'
@@ -157,6 +158,18 @@ onMounted(async () => {
     }
 })
 
+function enterWorkspace() {
+    if (userStore.userRole === 'admin') return router.push({ name: 'Admin' })
+    const target = router.currentRoute.value.query.redirect
+    if (typeof target === 'string' && target.startsWith('/sharesToMe?')) {
+        const { name, query } = router.resolve(target)
+        if (name === 'SharesToMe' && typeof query.code === 'string') {
+            return router.push({ name, query: { code: query.code } })
+        }
+    }
+    return router.push({ name: 'Index' })
+}
+
 const doLogin = () => {
     if (loading.value || restoringLogin.value || rememberBusy.value) return
     if (checkLoginForm()) {
@@ -182,6 +195,10 @@ const doLogin = () => {
                     return
                 }
 
+                if (isDesktop && userStore.userRole === 'user') {
+                    try { await syncSchemeOneKey() }
+                    catch { ElMessage.warning('方案一任职私钥同步失败，可在「访问控制」重试。') }
+                }
                 // 登录成功后检查默认密码
                 userService.checkDefaultPassword({
                     "username": res.data.username
@@ -193,11 +210,7 @@ const doLogin = () => {
                     } else {
                         await persistRememberedLogin(attempt.password)
                         loading.value = false
-                        if (userStore.userRole === 'admin') {
-                            router.push({ name: 'Admin' })
-                        } else {
-                            router.push({ name: 'Index' })
-                        }
+                        enterWorkspace()
                     }
                 }, res => {
                     loading.value = false
@@ -238,11 +251,7 @@ const doChangePassword = async () => {
                 }
 
                 await persistRememberedLogin(changePasswordForm.newPassword)
-                if (userStore.userRole === 'admin') {
-                    router.push({ name: 'Admin' })
-                } else {
-                    router.push({ name: 'Index' })
-                }
+                enterWorkspace()
             }, res => {
                 ElMessage.error(res.message)
                 changePasswordLoading.value = false
