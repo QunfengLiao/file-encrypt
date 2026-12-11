@@ -142,6 +142,12 @@ try {
     $renames = @(foreach ($name in $cloudExpected) { if ($name -notin $cloudPresent) { "$stage.$name TO $cloud.$name" } })
     if ($renames.Count) { Invoke-SchemaSql ('RENAME TABLE ' + ($renames -join ', ') + ';') }
     if ($sources.Count) { Write-Host "Copied $($baseline.Count) legacy tables to $target. The source schema remains available." }
+    $historyIndexColumns = Invoke-SchemaSql "SELECT GROUP_CONCAT(COLUMN_NAME ORDER BY SEQ_IN_INDEX) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA='$CloudDatabase' AND TABLE_NAME='ml_cloud_open_history' AND INDEX_NAME='ix_open_code_scheme' GROUP BY INDEX_NAME;"
+    if (!$historyIndexColumns) {
+        Invoke-SchemaSql "ALTER TABLE $cloud.ml_cloud_open_history ADD INDEX ix_open_code_scheme (share_code,scheme_type), ALGORITHM=INPLACE, LOCK=NONE;"
+    } elseif ($historyIndexColumns -ne 'share_code,scheme_type') {
+        throw "Incompatible index $CloudDatabase.ml_cloud_open_history.ix_open_code_scheme"
+    }
 } finally {
     Invoke-SchemaSql "DROP DATABASE $stage;"
 }

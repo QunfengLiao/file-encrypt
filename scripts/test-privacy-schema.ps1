@@ -72,6 +72,12 @@ try {
     Expect "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA='fresh'" 14
     Expect "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA='cloud'" 2
     Write-Host 'PASS clean database: 11 legacy, 3 trusted, 2 cloud tables'
+    Sql "ALTER TABLE cloud.ml_cloud_open_history DROP INDEX ix_open_code_scheme; INSERT INTO cloud.ml_cloud_open_history (scheme_type,subject_ref,share_code,version_no,first_opened_at,last_opened_at) VALUES ('CPABE_S1','fixture','test-code',1,NOW(),NOW());"
+    Install 'fresh' 'cloud'
+    Install 'fresh' 'cloud'
+    Expect "SELECT COUNT(*) FROM cloud.ml_cloud_open_history WHERE share_code='test-code'" 1
+    Expect "SELECT GROUP_CONCAT(column_name ORDER BY seq_in_index) FROM information_schema.statistics WHERE table_schema='cloud' AND table_name='ml_cloud_open_history' AND index_name='ix_open_code_scheme'" 'share_code,scheme_type'
+    Write-Host 'PASS existing cloud history gains the lookup index and retains its receipt'
 
     $tables = @(Sql "SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA='fresh' AND TABLE_NAME NOT IN ('ml_key_version','ml_clinical_record','ml_privacy_grant')")
     Sql 'CREATE DATABASE previous_install; CREATE DATABASE upgraded;'

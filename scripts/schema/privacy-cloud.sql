@@ -31,5 +31,6 @@ CREATE TABLE `ml_cloud_open_history` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_open_subject_code_version` (`subject_ref`,`share_code`,`version_no`),
   KEY `ix_open_recent` (`subject_ref`,`scheme_type`,`last_opened_at`,`id`),
+  KEY `ix_open_code_scheme` (`share_code`,`scheme_type`),
   CHECK (`last_opened_at` >= `first_opened_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
