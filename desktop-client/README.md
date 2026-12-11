@@ -1,6 +1,6 @@
 # desktop-client：MediLink 桌面客户端
 
-基于 **Electron + Vue 3 + Vite** 的桌面客户端，是 MediLink 网盘系统的用户入口。所有文件加解密均在客户端本地完成（借助 CPABE.jar），服务端只保存密文，实现"端侧加密、密文上云"的安全模型。
+客户端使用 Electron、Vue 3 和 Vite。「文件共享」经 `CPABE.jar` 处理旧 FAME 文件。「转诊病历」在本机加密原件、使用个人任职私钥核验云端外包结果并打开附件。[转诊业务和验收入口](../docs/方案一跨院转诊实施计划.md#tasks)
 
 > 也支持纯浏览器模式（`npm run dev` 后直接访问 `http://localhost:3000`），但加解密相关功能依赖 Electron 主进程提供的 IPC 桥。
 
@@ -193,10 +193,11 @@ npm run dist        # electron-builder，输出 nsis(dmg/AppImage) 安装包
 确认 server 已启动，且 `src/utils/common/index.js` 中 `getUrlPrefix()` 指向正确的服务端地址（默认 `http://127.0.0.1:8082`）。
 
 **Q3：重新构建 CPABE.jar？**
-```bash
-cd crypto-cli
-mvn clean package
-copy target\CPABE-1.0-SNAPSHOT-jar-with-dependencies.jar desktop-client\electron\res\CPABE.jar
+从仓库根目录执行。
+
+```powershell
+mvn -f .\crypto-cli\pom.xml clean package
+Copy-Item .\crypto-cli\target\CPABE-1.0-SNAPSHOT-jar-with-dependencies.jar .\desktop-client\electron\res\CPABE.jar
 ```
 
 **Q4：下载/加密目录如何修改？**

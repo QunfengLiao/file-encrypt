@@ -2,6 +2,17 @@
 
 项目背景：**面向跨机构远程会诊的访问策略隐藏文件共享系统设计与实现**。
 
+## 转诊与原有页面共用的组件
+
+| 入口 | 共用组件与交互 |
+| --- | --- |
+| 发起的共享、接收的共享 | 两个页签共用 `CollectionToolbar` 和 `FriendlyState`。发起列表为空时显示可互动的纸飞机，接收列表为空时显示信封。搜索无结果可清空，连接失败可重试，实际调阅等待使用原有等待动画。[列表组件](./src/components/referral) · [空状态](./src/components/friendly-state/index.vue) |
+| 共享转诊病历、上传会诊资料、批量导入属性 | 共用选文件和拖放区域。病历弹窗按报告信息与调阅条件分组，支持多附件、键盘移除和窄屏单列。原资料库继续使用分片上传，属性文件在管理员端预览，转诊附件经 Electron 在本机加密后上传。[文件选择提示](./src/components/file-drop-prompt/index.vue) · [病历表单](./src/components/referral/PublishReport.vue) |
+| 安全共享文件、共享转诊病历 | 共用等待动画与准备、加密、上传、确认四个阶段。两个发布流程分别在真实操作开始时推进显示状态。[共享进度](./src/components/share-progress/index.vue) |
+| 查看策略 | 转诊和文件共享共用 `AccessTree`。转诊发起人可回看发布时保存的医院、科室和勾选职称。编辑时使用方案一允许的精确任职条件。旧文件共享支持自定义策略表达式。[策略树](./src/components/access-tree/index.vue) |
+
+资料库普通「上传资料」的旧处理器在选文件后还有 10 秒固定等待，原有“是／否”按钮均只关闭提示。转诊发布走「共享转诊病历」，其等待由实际加密与上传驱动。[普通资料库处理器](./src/components/buttons/upload-button/index.vue)
+
 ## 设计参考
 
 参考 [Linear 的界面设计原则](https://linear.app/now/behind-the-latest-design-refresh)：稳定的侧栏导航、克制的颜色、清晰的信息层级与一致的操作位置。保留自有品牌、图标组合和医疗场景文案，不复制其商标和业务内容。

@@ -2,13 +2,13 @@
 
 前端品牌为 **医联 MediLink**，围绕跨机构远程会诊重新组织为会诊工作台、会诊资料库、接收与发起的共享、访问控制和机构管理空间。界面参考 Linear 的导航层级与工作台布局，采用医疗青绿色、浅色背景和统一表格样式。设计与运行说明见 [前端设计说明](desktop-client/DESIGN.md)。
 
-系统沿用原有的 CP-ABE 文件共享模块，前端提供跨机构会诊工作流。**完整的密码学访问策略隐藏尚未实现**：接收界面不展示策略，但后端仍保存明文策略。下文介绍现有底层实现，不代表新的策略隐藏机制已经完成。
+医联提供两种医生共享入口。「文件共享」使用原有 FAME 模块，服务端保存该模块的明文策略。「转诊病历」使用方案一的部分策略隐藏 CP-ABE，接诊医生凭码调阅，云端只处理公开策略结构、密文和盲化令牌。下文的网盘架构及 FAME 算法章节描述「文件共享」链路。[转诊流程与验收](docs/方案一跨院转诊实施计划.md#tasks)
 
 > Windows 本地启动、测试账号和旧数据迁移步骤见 [LOCAL-RUN.md](LOCAL-RUN.md)。
 
 MediLink 是一个以 **CP-ABE（基于属性的加密）** 为核心的私有网盘系统。文件在客户端本地完成加密后上传到服务器，服务器只负责密文的存储与分享分发。文件的访问权限由一条 **属性访问策略（Access Policy）** 决定——只有属性满足该策略的用户才能解密，**服务器自身也无法解密任何文件内容**，从而实现"数据防泄露、权限细粒度、存储侧不可信"的安全模型。
 
-本系统基于 **FAME (Fast Attribute-based Message Encryption)** 算法实现，采用"**对称加密 + 属性加密**"的混合加密方案，兼顾了大型文件的加密效率与细粒度的访问控制。
+网盘文件共享基于 **FAME (Fast Attribute-based Message Encryption)** 算法实现，采用"**对称加密 + 属性加密**"的混合加密方案，兼顾了大型文件的加密效率与细粒度的访问控制。
 
 ---
 
@@ -18,7 +18,7 @@ MediLink 是一个以 **CP-ABE（基于属性的加密）** 为核心的私有�
 
 | 模块 | 目录 | 说明 |
 | --- | --- | --- |
-| **CPABE** | `crypto-cli/` | FAME 算法的 Java 实现（基于 JPBC），以"命令行 JSON-RPC"形式打包成 `CPABE.jar`，供客户端调用（加解密、文件 AES 加解密） |
+| **加密命令行工具** | `crypto-cli/` | FAME 算法的 Java 实现（基于 JPBC），以"命令行 JSON-RPC"形式打包成 `CPABE.jar`，供客户端调用（加解密、文件 AES 加解密） |
 | **客户端** | `desktop-client/` | Electron + Vue 3 + Vite 桌面端（也支持浏览器模式）。负责本地密钥管理、文件 AES 加密、CP-ABE 加解密、策略树可视化构建、上传下载与网盘管理 |
 | **服务端** | `server/` | Spring Boot 2.2.5 后端（medilink）。负责用户/属性管理、文件存储、分片上传、分享链接、回收站、消息流与缓存等，同时承担系统初始化（生成主私钥/公钥）与用户密钥签发 |
 
@@ -30,7 +30,7 @@ MediLink 是一个以 **CP-ABE（基于属性的加密）** 为核心的私有�
 
 ```
 ┌────────────────────────────────────────────────────────────┐
-│                         desktop-client                          │
+│                       desktop-client                       │
 │   Electron 主进程 (main.js)                                  │
 │   ├── CPABEController ──spawn──> CPABE.jar (FAME 算法)       │
 │   │       ├── 文件 AES-128 加解密（随机密钥）                    │
@@ -40,7 +40,7 @@ MediLink 是一个以 **CP-ABE（基于属性的加密）** 为核心的私有�
 └───────────────┬────────────────────────────────────────────┘
                 │ HTTP / JWT (Authorization 头)
 ┌───────────────▼────────────────────────────────────────────┐
-│                         server                          │
+│                           server                           │
 │   Spring Boot 2.2.5  (端口 8082, 文档 /doc.html)            │
 │   ├── modules/user    用户/管理员、属性管理                   │
 │   ├── modules/file    文件列表/上传(分片+秒传)/下载/预览/转移   │
@@ -121,7 +121,7 @@ MediLink 是一个以 **CP-ABE（基于属性的加密）** 为核心的私有�
 
 | 端 | 技术 |
 | --- | --- |
-| **CPABE** | Java 8、JPBC 2.0.0（Type A 配对）、Gson、Maven Assembly 打包 |
+| **加密命令行工具** | Java 8、JPBC 2.0.0（Type A 配对）、Gson、Maven Assembly 打包 |
 | **客户端** | Electron 33、Vue 3、Vite 6、Element Plus、Pinia、Vue Router、Axios、simple-uploader.js（分片上传）、spark-md5 / MD5（秒传）、ECharts（策略树可视化） |
 | **服务端** | Spring Boot 2.2.5、Spring Cloud Stream + RocketMQ、MyBatis-Plus 3.3.2、MySQL 8、Redis、Swagger2、MapStruct、Lombok、自研框架组件（core/web/orm/cache/schedule/storage-engine/bloom-filter/lock/stream） |
 | **安全** | FAME（CP-ABE）、AES-128-CBC/PKCS5Padding、SHA-256、JWT（jjwt）、ID 加密传输（IdUtil） |
@@ -134,15 +134,15 @@ MediLink 是一个以 **CP-ABE（基于属性的加密）** 为核心的私有�
 file-encrypt/
 ├── README.md                 # 本文件
 ├── fileEncryptSystem.sql     # MySQL 初始化脚本（库 medilink）
-├── crypto-cli/                    # FAME CP-ABE 算法实现（Java）
+├── crypto-cli/               # FAME CP-ABE 算法实现（Java）
 │   ├── pom.xml
 │   └── src/main/java/com/example/
 │       ├── Main.java         # JSON-RPC 入口 + encrypt/decrypt/encryptFile/decryptFile
 │       ├── Util.java         # 树→LSSS 转换、AES 工具、哈希映射
 │       ├── Tree.java / Node.java / LSSS.java
 │       └── Main_BSW.java     # BSW 方案参考实现（备份）
-├── desktop-client/                # Electron + Vue3 客户端（见其 README）
-└── server/                # Spring Boot 服务端（见其 README）
+├── desktop-client/           # Electron + Vue3 客户端（见其 README）
+└── server/                   # Spring Boot 服务端（见其 README）
 ```
 
 ---
@@ -260,7 +260,7 @@ npm start
 cd crypto-cli
 mvn clean package
 # 产物：target/CPABE-1.0-SNAPSHOT-jar-with-dependencies.jar
-# 复制到 desktop-client/electron/res/CPABE.jar
+# 从当前目录复制到 ../desktop-client/electron/res/CPABE.jar
 ```
 
 **Q4：加密文件列表在哪里？**

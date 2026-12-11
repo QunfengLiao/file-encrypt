@@ -7,14 +7,15 @@ cd D:\04_code\file-encrypt
 .\scripts\start-local.ps1
 ```
 
-脚本依次启动独立 MySQL、Redis、RocketMQ NameServer/Broker、Spring Boot、Vite 和 Electron。后端冷启动约需 1–2 分钟。重复执行会复用本脚本已启动的进程；端口被其他进程占用时会停止并报告错误。
+脚本依次启动独立 MySQL、Redis、RocketMQ、云端密文服务、院端 Spring Boot、Vite 和 Electron。后端冷启动约需 1–2 分钟。重复执行会复用本脚本已启动的进程，端口冲突时会报告错误。
 
 | 入口 | 地址 |
 | --- | --- |
 | 桌面客户端 | 脚本自动打开的 MediLink 窗口 |
 | 前端开发页面 | http://localhost:3000 |
 | 后端接口文档 | http://127.0.0.1:8082/doc.html |
-| 独立 MySQL | 127.0.0.1:13306，数据库 `medilink_local` |
+| 方案一云端服务 | http://127.0.0.1:8083，负责密文托管、外包预检、部分解密和个人成功调阅历史 |
+| 独立 MySQL | 127.0.0.1:13306，院端库 `medilink_local`，云端库 `medilink_cloud` |
 | 独立 Redis | 127.0.0.1:16379，DB 1 |
 | RocketMQ NameServer / Broker | 19876 / 11911（原端口被 Windows 占用时选 21911） |
 
@@ -32,7 +33,13 @@ cd D:\04_code\file-encrypt
 | `drli01` | 李远，副主任医师 | 青岚区人民医院 · 神经内科，用于跨科室拒绝验证 |
 | `drdu01` | 杜晓，住院医师 | 滨江市妇幼保健院 · 呼吸与危重症医学科，授权待审核 |
 
-账号密码使用项目的盐值和哈希算法生成。私钥使用同一密码加密，并在登录时按当前属性重新签发。初始化器只在 `local` profile 下运行。旧演示账号 `testuser / testuser1` 分别迁移为 `drchen01 / drwang01`，保留原 ID、密码、文件和共享；已迁移账号不因重启重置。旧教育属性迁移为科室及职称，新建姓名、医院、协作角色及授权状态等属性。
+账号密码使用项目的盐值和哈希算法生成。FAME 私钥使用同一密码加密，并在登录时按当前属性重新签发。初始化器只在 `local` profile 下运行。旧演示账号 `testuser / testuser1` 分别迁移为 `drchen01 / drwang01`，保留原 ID、密码、文件和共享；已迁移账号不因重启重置。旧教育属性迁移为科室及职称，新建姓名、医院、协作角色及授权状态等属性。
+
+方案一使用独立的 JDK 11 或更高版本运行签发程序。启动脚本从当前 `javac` 查找 JDK，也可以在运行 `start-local.ps1 -Build` 前设置 `MEDILINK_S1_JAVA_HOME`。本地演示中，`medadmin` 在「协作成员 → 管理任职」维护云州市中心医院医生的完整任职。医生在 Electron 登录时领取方案一私钥，也可以在「访问控制」点击「同步任职私钥」。其他部署通过 `medilink.s1.admin-hospitals` 把管理员的数值账号 ID 映射到医院列表，通过 `medilink.s1.jar` 指定签发程序。受信目录 `.local/crypto/scheme-one/` 保存本地 TA 参数和已签发版本，随现有密钥资料备份。
+
+方案一发布由本机 Electron 加密，院端签名，再把密文传给云端。演示的两个服务各用自己的 JVM 和数据库账号。云端账号的查询、插入和更新权限限于 `medilink_cloud`。院端按来源医院保存签名凭据，备份时同时保留 `.local/crypto/scheme-one/`、两库和云端密文目录。
+
+在 Electron 的「会诊资料库 → 共享转诊病历」选本机附件，填写患者号和来源报告号，再选择接诊医院、科室及允许调阅的具体职称。发布后可从「发起的共享」复制编号或查看策略树。接诊医生进入「接收的共享」，粘贴编号或调阅链接打开原件，也可从本人的成功历史重新打开。桌面的「文件共享」标签用于旧 FAME 分享。[任务清单](docs/方案一跨院转诊实施计划.md#tasks)
 
 全部机构、医生、患者与文档为虚构数据。完整清单与验证流程见 [MEDICAL-DEMO.md](MEDICAL-DEMO.md)。首次填充案例资料执行：
 
@@ -63,6 +70,13 @@ node .\scripts\smoke-local.mjs
 # 策略树、前端错误提示与完整跨用户分享回归
 node --test .\scripts\test-share-client.mjs
 node .\scripts\smoke-share.mjs
+
+# 方案一发布、按条件复用、撤销及重新发布
+node --test .\scripts\test-privacy-publish.mjs
+
+# 三个真实医生页面与交付前状态核验，使用项目已有的桌面测试环境
+$env:MEDILINK_PLAYWRIGHT_PATH = (Resolve-Path '.local/ui-check/node_modules/playwright').Path
+node --test .\scripts\test-privacy-referral.mjs
 ```
 
 自检使用三个测试账号，会使这些账号原有登录会话失效；完成后可重新登录桌面端。测试上传文件会移入回收站。自检验证匹配属性的用户可恢复文件，属性不匹配的用户无法恢复加密密钥。
@@ -90,6 +104,8 @@ RocketMQ 4.9.8 从 [Apache 官方下载目录](https://downloads.apache.org/rock
 | 路径 | 内容 |
 | --- | --- |
 | `local-secrets.json` | 本机数据库密码、测试账号密码、JWT 签名和 ID 编码配置 |
+| `privacy-cloud-secrets.json` | 启动时生成的云库密码和院端／云端服务间凭据 |
+| `privacy-cloud/objects/` | 云端验证后落盘的密文，对象名由共享码和密文摘要计算 |
 | `mysql/`、`redis/`、`rocketmq/` | 基础服务数据 |
 | `crypto/` | 本地环境公钥、主密钥、用户私钥和 CP-ABE 密文 |
 | `files/`、`chunks/` | 上传文件及分片 |
