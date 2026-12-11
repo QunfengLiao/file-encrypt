@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.medilink.server.modules.privacy.mapper.MlKeyVersionMapper">
+    <select id="lockUser" resultType="string">
+        SELECT role FROM `ml_user` WHERE user_id = #{userId} FOR UPDATE
+    </select>
+    <sql id="doctor">scheme_type = 'CPABE_S1' AND scope_ref = 'DOCTOR'</sql>
+    <select id="latest" resultType="com.medilink.server.modules.privacy.entity.MlKeyVersion">
+        SELECT id, user_id, subject_ref, key_no, params_id, status, key_meta_json, issued_at
+        FROM `ml_key_version` WHERE user_id = #{userId} AND <include refid="doctor"/> ORDER BY key_no DESC LIMIT 1
+    </select>
+    <select id="paramsId" resultType="string">
+        SELECT params_id FROM `ml_key_version` WHERE <include refid="doctor"/> LIMIT 1
+    </select>
+    <insert id="reserve">
+        INSERT INTO `ml_key_version` (user_id, subject_ref, scheme_type, scope_ref, key_no, params_id,
+            status, live_slot, key_meta_json, expires_at)
+        VALUES (#{v.userId}, #{v.subjectRef}, 'CPABE_S1', 'DOCTOR', #{v.keyNo}, #{v.paramsId},
+            'VALID', 1, #{v.keyMetaJson}, DATE_ADD(UTC_TIMESTAMP(), INTERVAL #{days} DAY))
+    </insert>
+    <update id="expire">
+        UPDATE `ml_key_version` SET status = 'EXPIRED', live_slot = NULL
+        WHERE user_id = #{userId} AND <include refid="doctor"/> AND live_slot = 1 AND expires_at &lt;= UTC_TIMESTAMP()
+    </update>
+    <update id="revoke">
+        UPDATE `ml_key_version` SET status = 'REVOKED', live_slot = NULL, revoked_at = UTC_TIMESTAMP() WHERE id = #{id}
+    </update>
+    <update id="issued">
+        UPDATE `ml_key_version` SET issued_at = UTC_TIMESTAMP() WHERE id = #{id} AND issued_at IS NULL AND status = 'VALID'
+    </update>
+</mapper>

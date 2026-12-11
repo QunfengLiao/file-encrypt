@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.medilink.server.modules.privacy.mapper.MlPrivacyGrantMapper">
+    <sql id="joined">
+        SELECT g.*, r.version_no, r.available, r.source_org_ref, r.content_hash FROM `ml_privacy_grant` g
+        JOIN `ml_clinical_record` r ON r.id=g.record_id AND r.scheme_type=g.scheme_type WHERE g.scheme_type='CPABE_S1'
+    </sql>
+    <select id="lockRecord" resultType="com.medilink.server.modules.privacy.entity.MlClinicalRecord">
+        SELECT * FROM `ml_clinical_record` WHERE id=#{id} AND scheme_type='CPABE_S1' FOR UPDATE
+    </select>
+    <select id="byCode" resultType="com.medilink.server.modules.privacy.entity.MlPrivacyGrant">
+        <include refid="joined"/> AND g.share_code=#{code}
+    </select>
+    <select id="readable" resultType="com.medilink.server.modules.privacy.entity.MlPrivacyGrant">
+        <include refid="joined"/> AND g.share_code=#{code} AND g.status='ACTIVE' AND g.published_at IS NOT NULL
+        AND (g.expires_at IS NULL OR g.expires_at &gt; UTC_TIMESTAMP()) AND r.available=1
+        AND EXISTS (SELECT 1 FROM `ml_key_version` k WHERE k.user_id=#{user} AND k.scope_ref='DOCTOR'
+          AND k.scheme_type=g.scheme_type AND k.key_no=#{keyNo} AND k.params_id=#{params}
+          AND k.status='VALID' AND k.issued_at IS NOT NULL AND k.expires_at &gt; UTC_TIMESTAMP())
+    </select>
+    <select id="anyPublished" resultType="boolean">
+        SELECT EXISTS(SELECT 1 FROM `ml_privacy_grant` WHERE scheme_type='CPABE_S1' AND published_at IS NOT NULL)
+    </select>
+    <select id="byRequest" resultType="com.medilink.server.modules.privacy.entity.MlPrivacyGrant">
+        <include refid="joined"/> AND g.owner_user_id=#{owner} AND g.request_ref=#{request}
+    </select>
+    <select id="latest" resultType="com.medilink.server.modules.privacy.entity.MlPrivacyGrant">
+        <include refid="joined"/> AND g.owner_user_id=#{owner} AND g.record_id=#{record} AND g.policy_fp=#{fp}
+        ORDER BY g.id DESC LIMIT 1
+    </select>
+    <select id="mine" resultType="com.medilink.server.modules.privacy.entity.MlPrivacyGrant">
+        <include refid="joined"/> AND g.owner_user_id=#{owner}
+        <if test="query != null and query != ''">AND LOCATE(UPPER(#{query}),g.share_code)&gt;0</if>
+        <if test="before != null">AND g.id &lt; #{before}</if> ORDER BY g.id DESC LIMIT #{limit}
+    </select>
+    <select id="publishedInOrg" resultType="boolean">
+        SELECT EXISTS(SELECT 1 FROM `ml_privacy_grant` g JOIN `ml_clinical_record` r ON r.id=g.record_id
+            WHERE g.scheme_type='CPABE_S1' AND r.source_org_ref=#{org} AND g.published_at IS NOT NULL)
+    </select>
+    <insert id="reserve">
+        INSERT INTO `ml_privacy_grant` (scheme_type,record_id,owner_user_id,share_code,request_ref,request_hash,
+              policy_fp,policy_meta_json,status,active_slot,created_at,expires_at)
+        VALUES ('CPABE_S1',#{recordId},#{ownerUserId},#{shareCode},#{requestRef},#{requestHash},#{policyFp},
+              #{policyMetaJson},'ACTIVE',1,UTC_TIMESTAMP(),#{expiresAt})
+    </insert>
+    <update id="publish">
+        UPDATE `ml_privacy_grant` SET manifest_hash=#{hash},published_at=UTC_TIMESTAMP()
+        WHERE id=#{id} AND status='ACTIVE' AND published_at IS NULL
+    </update>
+    <update id="finish">
+        UPDATE `ml_privacy_grant` SET status=#{state},active_slot=NULL,
+              revoked_at=IF(#{state}='REVOKED',UTC_TIMESTAMP(),revoked_at) WHERE id=#{id} AND status='ACTIVE'
+    </update>
+</mapper>

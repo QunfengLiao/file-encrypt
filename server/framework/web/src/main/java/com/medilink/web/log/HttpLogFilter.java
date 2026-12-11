@@ -26,6 +26,12 @@ import java.io.IOException;
 public class HttpLogFilter extends OncePerRequestFilter {
 
     @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+        // 可信端的任职及私钥响应不得进入通用 HTTP 正文日志。
+        return request.getRequestURI().startsWith(request.getContextPath() + "/privacy/");
+    }
+
+    @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
         // HttpServletRequest 和 HttpServletResponse 的输入流和输出流在读取一次后会被消费，无法再次读取。
         // 这意味着如果在日志记录时读取了内容，应用程序后续的处理将无法再读取这些内容。
