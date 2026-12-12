@@ -21,8 +21,6 @@ if (process.env.MEDILINK_CLIENT_DATA) {
 
 app.commandLine.appendSwitch('lang', 'zh-CN');
 app.commandLine.appendSwitch('disable-renderer-backgrounding');
-process.env.LANG = 'zh_CN.UTF-8';
-process.env.LC_ALL = 'zh_CN.UTF-8';
 
 // 安装版从包内提供页面，保留登录 Cookie、前端路由刷新和预览窗口的同源行为。
 function serveRenderer(request) {

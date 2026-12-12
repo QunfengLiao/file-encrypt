@@ -20,7 +20,10 @@ export function createJavaRpc(java, args, cwd) {
 
     function start() {
         if (active) return active
-        const child = spawn(java, args, { cwd, windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'] })
+        // Linux 未安装中文语言包时，zh_CN 会让 JVM 用 ASCII 解析文件路径。
+        const locale = process.platform === 'linux' ? 'C.UTF-8' : 'zh_CN.UTF-8'
+        const env = { ...process.env, LANG: locale, LC_ALL: locale }
+        const child = spawn(java, args, { cwd, env, windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'] })
         const worker = { child, requests: new Map() }
         active = worker
         const lines = createInterface({ input: child.stdout, crlfDelay: Infinity })
