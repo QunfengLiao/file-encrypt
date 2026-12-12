@@ -41,7 +41,7 @@ jobs:
       - name: 准备构建依赖
         run: |
           git config --global url."https://github.com/".insteadOf "ssh://git@github.com/"
-          npm ci --replace-registry-host=always --registry=https://registry.npmjs.org --no-audit --no-fund
+          npm ci --replace-registry-host=registry.npmmirror.com --registry=https://registry.npmjs.org --no-audit --no-fund
           npm install --prefix "$RUNNER_TEMP/driver" --no-audit --no-fund --ignore-scripts playwright-core@1.62.1
           mvn -B -q -f ../crypto-cli/scheme-one/pom.xml package
           node --test tests/remembered-login.test.mjs tests/waiting-companion.test.mjs
