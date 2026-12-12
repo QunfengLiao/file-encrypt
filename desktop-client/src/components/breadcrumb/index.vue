@@ -6,7 +6,7 @@
             </el-breadcrumb-item>
         </el-breadcrumb>
         <el-divider direction="vertical" style="vertical-align: top !important;"/>
-        <el-breadcrumb separator-icon="ArrowRight" style="display: inline-block;">
+        <el-breadcrumb :separator-icon="ArrowRight" style="display: inline-block;">
             <el-breadcrumb-item v-for="(item, index) in breadCrumbs" :key="index">
                 <a class="breadcrumb-item-a" @click.prevent="goToThis(item.id)" href="#">{{ index === 0 ? '会诊资料库' : item.name }}</a>
             </el-breadcrumb-item>
@@ -15,6 +15,7 @@
 </template>
 
 <script setup>
+import { ChevronRight as ArrowRight } from '@lucide/vue'
 import {useBreadcrumbStore} from '@/stores/breadcrumb'
 import {useFileStore} from '@/stores/file'
 import {storeToRefs} from 'pinia'
@@ -60,6 +61,6 @@ const goToThis = (id) => {
 
 .breadcrumb-item-a {
     cursor: pointer !important;
-    color: #409EFF !important;
+    color: var(--green) !important;
 }
 </style>

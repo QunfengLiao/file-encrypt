@@ -6,7 +6,7 @@
                 <Download />
             </el-icon>
         </el-button>
-        <el-button v-if="circleFlag" :aria-label="item?.fileName ? `解密下载 ${item.fileName}` : '解密下载'" title="解密下载" icon="Download" type="info" :size="size" circle @click="downloadFile"
+        <el-button v-if="circleFlag" :aria-label="item?.fileName ? `解密下载 ${item.fileName}` : '解密下载'" title="解密下载" :icon="Download" type="info" :size="size" circle @click="downloadFile"
             :loading="loading"></el-button>
         <el-dialog v-model="waitVisible" title="解密下载" width="520px" append-to-body :close-on-click-modal="false">
             <FriendlyState v-if="waitVisible && loading" variant="loading" title="正在下载并解密资料" compact />
@@ -15,6 +15,7 @@
 </template>
 
 <script setup>
+import { Download } from '@lucide/vue'
 const props = defineProps({
     roundFlag: Boolean,
     circleFlag: Boolean,

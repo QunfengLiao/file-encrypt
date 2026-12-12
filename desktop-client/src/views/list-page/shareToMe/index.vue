@@ -1,23 +1,30 @@
 <template>
   <div>
-    <collection-toolbar :class="{ 'incoming-unselected': !fileStore.multipleSelection.length }"><download-share-button size="default" round-flag/><template #tools><el-input v-model="filter" clearable placeholder="搜索收到的资料…" aria-label="搜索收到的资料" style="width:220px"><template #prefix><el-icon><SearchIcon/></el-icon></template></el-input><el-button v-if="!loadError" @click="loadTableData" :loading="tableLoading" icon="Refresh" aria-label="刷新接收共享" circle/></template></collection-toolbar>
+    <collection-toolbar>
+      <template #tools>
+        <el-input v-model="filter" clearable placeholder="搜索收到的资料…" aria-label="搜索收到的资料" :prefix-icon="SearchIcon" />
+        <el-button v-if="!loadError" @click="loadTableData" :loading="tableLoading" :icon="Refresh" aria-label="刷新接收共享" circle />
+      </template>
+    </collection-toolbar>
     <FriendlyState v-if="!filteredData.length || loadError" :variant="tableLoading ? 'loading' : loadError ? 'error' : filter.trim() ? 'search' : 'incoming'" :description="!tableLoading && loadError ? loadError : ''" :action-label="tableLoading ? '' : loadError ? '重新加载' : filter.trim() ? '清空搜索' : ''" @action="loadError ? loadTableData() : filter = ''" />
     <CollectionTable v-else :loading="tableLoading" :data="filteredData" :filter-key="filter" label="接收的文件共享分页" @selection-change="handleSelectionChange">
+      <template #selection><download-share-button size="default" round-flag /></template>
       <el-table-column type="selection" width="45" />
-      <el-table-column label="会诊资料" prop="fileName" min-width="240" show-overflow-tooltip><template #default="{ row }"><span class="incoming-file"><el-icon><Document /></el-icon>{{ row.fileName }}</span></template></el-table-column>
+      <el-table-column label="会诊资料" prop="fileName" min-width="240" show-overflow-tooltip><template #default="{ row }"><span class="share-name-content"><el-icon><Document /></el-icon>{{ row.fileName }}</span></template></el-table-column>
       <el-table-column label="共享发起人" prop="createUser" min-width="130" />
       <el-table-column label="共享时间" prop="createTime" :formatter="formatTimeColumn" min-width="170" sortable="custom" />
-      <el-table-column label="有效期限" min-width="160"><template #default="{ row }"><span class="share-status" :class="{ expired: row.shareStatus === 1 }">{{ shareValidity(row) }}</span></template></el-table-column>
-      <el-table-column label="操作" width="100"><template #default="{ row }"><download-share-button size="small" circle-flag :item="row" /></template></el-table-column>
+      <el-table-column label="有效期限" min-width="160"><template #default="{ row }"><StatusBadge v-if="row.shareStatus === 1" type="warning">{{ shareValidity(row) }}</StatusBadge><span v-else>{{ shareValidity(row) }}</span></template></el-table-column>
+      <el-table-column label="操作" width="100"><template #default="{ row }"><download-share-button size="default" circle-flag :item="row" /></template></el-table-column>
     </CollectionTable>
   </div>
 </template>
 <script setup>
+import { Search as SearchIcon, RefreshCw as Refresh, FileText as Document } from '@lucide/vue'
+import StatusBadge from '@/components/status-badge/index.vue'
 import CollectionTable from '@/components/collection-table/index.vue'
 import { formatTimeColumn, shareValidity } from '@/utils/workspace'
 import FriendlyState from '@/components/friendly-state/index.vue'
 import CollectionToolbar from '@/components/collection-toolbar/index.vue'
-import { Search as SearchIcon } from '@element-plus/icons-vue'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useFileStore } from '@/stores/file'
 import shareService from '@/api/share'
@@ -42,7 +49,3 @@ const handleSelectionChange = rows => fileStore.setMultipleSelection(rows)
 onMounted(() => { fileStore.setSearchFlag(false); loadTableData() })
 onUnmounted(() => fileStore.setMultipleSelection([]))
 </script>
-<style scoped>
-.incoming-unselected :deep(.collection-actions) { display: none; }
-.incoming-toolbar { display:flex; align-items:center; flex-wrap:wrap; gap:12px; padding:17px 0; }.incoming-toolbar .el-input { width:220px; margin-left:auto; font-size:11px; }.incoming-count { color:#636b60; font-size:10px; }.incoming-file { display:flex; align-items:center; gap:12px; }.incoming-file>.el-icon { font-size:20px; color:#587160; }.share-status { font-size:10px; color:#5b6d54; }.share-status.expired { color:#85654a; }@media(max-width:680px){.incoming-toolbar .el-input{width:100%;order:3}}
-</style>

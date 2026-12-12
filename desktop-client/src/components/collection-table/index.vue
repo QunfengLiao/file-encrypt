@@ -3,10 +3,16 @@
         <FriendlyState v-if="!visibleRows.length" :variant="loading ? 'loading' : emptyVariant" :compact="compact" />
         <FriendlyState v-else-if="columnError" variant="error" title="列表显示失败" :compact="compact"
             action-label="重试" @action="columnError = false" />
-        <el-table v-else ref="table" :key="tableKey" v-bind="$attrs" v-loading="loading" :data="visibleRows" :max-height="maxHeight" scrollbar-always-on
+        <el-table v-else ref="table" :key="tableKey" v-bind="$attrs" v-loading="loading" :data="visibleRows"
+            :max-height="selected && $slots.selection ? maxHeight - rowHeight : maxHeight" scrollbar-always-on @keydown.tab="focusSelection"
             :default-sort="sort" @sort-change="sortRows" @selection-change="selectionChanged">
             <slot />
         </el-table>
+        <div v-if="$slots.selection" ref="actions" class="selection-anchor" :class="{ active: selected }">
+            <SelectionBar :count="selected" @clear="clearSelection">
+                <slot name="selection" />
+            </SelectionBar>
+        </div>
         <footer v-if="visibleRows.length && !columnError" ref="footer" class="collection-footer">
             <span class="collection-count" aria-live="polite">{{ totalRows == null ? '本页 ' + data.length : '共 ' + totalRows }} 条</span>
             <el-select v-if="!remote && !compact" v-model="size" aria-label="每页条数" :disabled="loading" size="small">
@@ -25,6 +31,7 @@
 
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import SelectionBar from './SelectionBar.vue'
 import FriendlyState from '@/components/friendly-state/index.vue'
 
 defineOptions({ inheritAttrs: false })
@@ -79,9 +86,19 @@ function sortRows({ column, prop, order }) {
     sort.value = { prop, order, compare: column?.sortMethod }
     localPage.value = 1
 }
-let selected = false
+const selected = ref(0), actions = ref()
+function focusSelection(event) {
+    if (!actions.value || !event.target.checked || event.shiftKey) return
+    event.preventDefault()
+    actions.value.querySelector('button:enabled')?.focus()
+}
+function clearSelection() {
+    const checkbox = table.value.$el.querySelector('tbody .el-checkbox.is-checked input')
+    table.value.clearSelection()
+    checkbox?.focus()
+}
 function selectionChanged(rows) {
-    selected = rows.length > 0
+    selected.value = rows.length
     emit('selection-change', rows)
 }
 // Element Plus 挂载后才收集列。若列丢失，保留页码和排序重建一次，仍失败则允许手动重试。
@@ -117,7 +134,7 @@ function measure() {
     const capacity = Math.max(3, Math.floor(available / minRowHeight))
     rowHeight.value = Math.max(minRowHeight, Math.floor(available / capacity))
     maxHeight.value = header + capacity * rowHeight.value
-    if (!remote.value && !selected && fitSize.value !== capacity) {
+    if (!remote.value && !selected.value && fitSize.value !== capacity) {
         // 窗口缩放后仍能看到原页面的首条记录。
         if (!size.value) localPage.value = Math.floor((localPage.value - 1) * fitSize.value / capacity) + 1
         fitSize.value = capacity
@@ -134,23 +151,25 @@ onMounted(() => {
 onBeforeUnmount(() => {
     observer?.disconnect()
     window.removeEventListener('resize', measure)
-    if (selected) emit('selection-change', [])
+    if (selected.value) emit('selection-change', [])
 })
 </script>
 
 <style scoped>
 .collection-table { min-width: 0; container-type: inline-size; }
+.selection-anchor { position: relative; z-index: 3; }
+.selection-anchor.active { height: var(--collection-row-height); }
 .collection-footer, nav { display: flex; align-items: center; gap: 12px; }
-.collection-footer { flex-wrap: wrap; padding: 12px 0; color: var(--muted); font-size: 13px; }
+.collection-footer { flex-wrap: wrap; padding: 14px 0; color: var(--muted); font-size: 13px; }
 .collection-count { margin-right: auto; font-variant-numeric: tabular-nums; }
 .el-select { width: 128px; }
 .el-select :deep(.el-select__wrapper) { min-height: 28px; }
 .page-number { white-space: nowrap; }
 .el-pagination { --el-pagination-button-bg-color: transparent; --el-pagination-button-height: 28px; gap: 6px; }
-.el-pagination :deep(button) { padding: 0 8px; height: 28px; border: 1px solid var(--line); border-radius: 5px; }
+.el-pagination :deep(button) { padding: 0 8px; height: 28px; background: var(--canvas); border-radius: 8px; }
 .el-pagination :deep(button:enabled:hover) { background: var(--soft-green); }
-.el-pagination :deep(.el-pager li) { margin: 0 2px; border-radius: 5px; }
-.el-pagination :deep(.el-pager li.is-active) { background: var(--green); color: white; }
+.el-pagination :deep(.el-pager li) { margin: 0 2px; min-width: 28px; height: 28px; border-radius: 8px; }
+.el-pagination :deep(.el-pager li.is-active) { background: var(--accent); color: white; }
 .el-pagination :deep(button:not(:disabled)) { color: var(--green); }
 @container (max-width: 660px) {
     .collection-footer { gap: 8px; }

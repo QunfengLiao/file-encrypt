@@ -1,12 +1,7 @@
 <template>
     <div class="transfer-button-content">
-        <el-button v-if="roundFlag" :size="size" round @click="transferFile">
-            移动到
-            <el-icon class="el-icon--right">
-                <Position/>
-            </el-icon>
-        </el-button>
-        <el-button v-if="circleFlag" aria-label="移动到" title="移动到" icon="Position" :size="size" circle @click="transferFile">
+        <el-button v-if="roundFlag" :size="size" round @click="transferFile" :icon="Position">移动到</el-button>
+        <el-button v-if="circleFlag" aria-label="移动到" title="移动到" :icon="Position" :size="size" circle @click="transferFile">
         </el-button>
         <el-dialog
             title="移动文件"
@@ -46,6 +41,7 @@
 </template>
 
 <script setup>
+import { FolderInput as Position, Folder } from '@lucide/vue'
 
 const props = defineProps({
     roundFlag: Boolean,

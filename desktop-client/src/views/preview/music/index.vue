@@ -34,6 +34,7 @@
 </template>
 
 <script setup>
+import { Headphones as Headset } from '@lucide/vue'
 
 import PanSimpleHeader from '@/components/simple-header/index.vue'
 import fileService from '@/api/file'

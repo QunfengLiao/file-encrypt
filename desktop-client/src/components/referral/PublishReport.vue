@@ -1,9 +1,10 @@
 <template>
   <el-button type="primary" :icon="Share" @click="show">共享转诊病历</el-button>
-  <el-dialog v-model="visible" class="policy-share-dialog referral-publish" append-to-body destroy-on-close
+  <el-dialog v-model="visible" class="referral-publish" append-to-body destroy-on-close
              title="共享转诊病历" width="min(680px, 94vw)" top="5vh"
              :close-on-click-modal="!busy" :show-close="!busy" :close-on-press-escape="!busy">
-    <div v-if="published" class="published" role="status">
+    <DialogLoad v-if="loading || loadError" :error="loadError" @retry="retry" />
+    <div v-else-if="published" class="published" role="status">
       <el-icon aria-hidden="true"><CircleCheckFilled /></el-icon>
       <h3>{{ published.outcome === 'REUSED' ? '已按相同条件共享过' : '病历已共享' }}</h3>
       <p class="share-code">{{ published.shareCode }}</p>
@@ -56,19 +57,21 @@
         <el-button type="primary" @click="visible = false">完成</el-button>
       </template>
       <template v-else>
-        <el-button v-if="pending && !busy" @click="resetDraft">重新填写</el-button>
+        <el-button v-if="pending && !busy && !loading && !loadError" @click="resetDraft">重新填写</el-button>
         <el-button :disabled="busy" @click="visible = false">关闭</el-button>
-        <el-button type="primary" :loading="busy" :disabled="!sources.length" @click="submit">{{ busy ? '正在共享' : pending ? '继续发布' : '确认共享' }}</el-button>
+        <el-button type="primary" :loading="busy" :disabled="loading || !sources.length" @click="submit">{{ busy ? '正在共享' : pending ? '继续发布' : '确认共享' }}</el-button>
       </template>
     </template>
   </el-dialog>
 </template>
 
 <script setup>
+import { CircleCheck as CircleCheckFilled, Share2 as Share } from '@lucide/vue'
 import { formatDateTime } from '@/utils/workspace'
-import { computed, reactive, ref, shallowRef } from 'vue'
+import { computed, reactive, ref, shallowRef, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { CircleCheckFilled, Share } from '@element-plus/icons-vue'
+import DialogLoad from '@/components/dialog-load/index.vue'
+import { useDialogLoad } from '@/components/dialog-load/useDialogLoad'
 import FileDropPrompt from '@/components/file-drop-prompt/index.vue'
 import ShareProgress from '@/components/share-progress/index.vue'
 import userService from '@/api/user'
@@ -78,32 +81,33 @@ import { appointmentRequest } from '@/api/privacy/appointments'
 import { desktop, recordRequest, shareLink, message } from '@/api/privacy/referral'
 
 const user = useUserStore(), form = reactive({})
-const visible = ref(false), busy = ref(false), files = shallowRef([]), dict = ref([]), error = ref(''), pending = ref(null), published = ref(null)
+const busy = ref(false), files = shallowRef([]), error = ref(''), pending = ref(null), published = ref(null)
 const phase = ref('prepare')
 const setPhase = value => { phase.value = value }
 const storageKey = computed(() => 'medilink.s1.publish.' + user.username)
-const options = name => dict.value.filter(a => a.attributeName === name)
-const sources = ref([])
+const { visible, loading, loadError, data, open, retry } = useDialogLoad(async () => {
+    const [dictionary, { version, appointments }] = await Promise.all([
+        userService.attributesList({ pageSize: 1000 }), appointmentRequest({ op: 'CONTEXT' })
+    ])
+    if (!dictionary) throw new Error('属性字典暂不可用')
+    return { dictionary: dictionary.data, appointments: version.status === 'VALID' ? appointments : [] }
+})
+const options = name => data.value?.dictionary.filter(a => a.attributeName === name) || []
+const sources = computed(() => options('医院').filter(h => data.value.appointments.some(job => job[0] === h.attributeValue)))
+watch(sources, list => { form.source = list.length === 1 ? list[0].attributeId : '' })
 const largeReport = computed(() => files.value.reduce((sum, file) => sum + file.size, 0) > 256 * 1024 * 1024)
 function remember(value) {
     pending.value = value
     if (value) localStorage.setItem(storageKey.value, JSON.stringify(value))
     else localStorage.removeItem(storageKey.value)
 }
-async function show() {
+function show() {
     try {
         desktop()
         files.value = []; error.value = ''; published.value = null
         pending.value = JSON.parse(localStorage.getItem(storageKey.value) || 'null')
         Object.assign(form, { patientNo: '', sourceRecordNo: '', versionNo: 1, hospitalId: '', departmentId: '', source: '', titleIds: [], days: 7 })
-        const [dictionary, { version, appointments }] = await Promise.all([
-            userService.attributesList({ pageSize: 1000 }), appointmentRequest({ op: 'CONTEXT' })
-        ])
-        dict.value = dictionary.data
-        sources.value = version.status === 'VALID'
-            ? options('医院').filter(h => appointments.some(job => job[0] === h.attributeValue)) : []
-        if (sources.value.length === 1) form.source = sources.value[0].attributeId
-        visible.value = true
+        open()
     } catch (e) { ElMessage.error(message(e)) }
 }
 async function resetDraft() {
@@ -148,19 +152,24 @@ async function submit() {
 </script>
 
 <style scoped>
-.form-section + .form-section { border-top: 1px solid #e2e9e4; padding-top: 16px; }
-.form-section h3, .published h3 { margin: 0 0 14px; font-size: 16px; color: #294337; font-weight: 600; }
+.form-section + .form-section { padding-top: 10px; }
+.form-section h3 { display: flex; align-items: center; gap: 9px; }
+.form-section h3::before { content: ''; width: 4px; height: 15px; background: var(--green); border-radius: 3px; }
+.form-section :deep(.el-input__wrapper), .form-section :deep(.el-select__wrapper) { min-height: 36px; }
+.form-section :deep(.el-input-number) { line-height: 34px; }
+.form-section :deep(.el-input-number__increase), .form-section :deep(.el-input-number__decrease) { height: 17px; line-height: 17px; }
+.form-section:last-of-type :deep(.el-form-item:last-child) { margin-bottom: 0; }
+.form-section h3, .published h3 { margin: 0 0 14px; font-size: 16px; color: var(--ink); font-weight: 600; }
 .field-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 18px; }
 @media (min-width: 681px) {
   .report-identifiers { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 94px; }
   .report-identifiers :deep(.el-input-number) { width: 100%; }
 }
 :global(.el-dialog.referral-publish) { display: flex; flex-direction: column; max-height: 90dvh; }
-:global(.referral-publish .el-dialog__body) { min-height: 0; max-height: none; overflow-y: auto; }
+:global(.referral-publish .el-dialog__body) { min-height: 0; overflow-y: auto; padding: 3px 6px; margin-inline: -6px; }
 :global(.referral-publish .el-dialog__header), :global(.referral-publish .el-dialog__footer) { flex-shrink: 0; }
-@media (max-width: 680px) { :global(.el-dialog.referral-publish) { max-height: calc(100dvh - 32px); } }
 .form-section :deep(.el-form-item) { margin-bottom: 14px; }
-.form-section :deep(.el-form-item__label) { margin-bottom: 5px; line-height: 1.45; }
+.form-section :deep(.el-form-item__label) { color: var(--muted); font-size: 13px; margin-bottom: 5px; line-height: 1.45; }
 .form-section :deep(.el-checkbox-group) { display: flex; flex-wrap: wrap; column-gap: 18px; }
 .form-section :deep(.el-checkbox) { margin-right: 0; }
 .report-picker, .report-picker :deep(.el-upload), .field-pair :deep(.el-select) { width: 100%; }
@@ -168,7 +177,17 @@ async function submit() {
 .report-picker :deep(.el-upload-list) { margin-bottom: 0; }
 .published { padding: 10px 0; text-align: center; }
 .published > .el-icon { color: var(--el-color-primary); font-size: 38px; margin-bottom: 9px; }
-.published p { margin: 8px 0; color: #52645a; }
-.published .share-code { background: #f1f6f2; color: #19674e; padding: 14px; margin: 18px 0 12px; border-radius: 7px; font-size: 18px; font-weight: 600; overflow-wrap: anywhere; user-select: all; }
-@media (max-width: 540px) { .field-pair { grid-template-columns: 1fr; } }
+.published p { margin: 8px 0; color: var(--muted); }
+.published .share-code { background: var(--hover); color: var(--green-strong); padding: 14px; margin: 18px 0 12px; border-radius: 7px; font-size: 18px; font-weight: 600; overflow-wrap: anywhere; user-select: all; }
+@media (max-width: 680px) {
+  :global(.el-dialog.referral-publish) { margin-block: 16px; max-height: calc(100dvh - 32px); }
+  .field-pair { column-gap: 12px; }
+  .report-identifiers { grid-template-columns: minmax(0, 1fr) 90px; }
+  .report-identifiers > :first-child { grid-column: 1 / -1; }
+  .field-pair :deep(.el-input-number) { width: 100%; }
+  .form-section :deep(.el-checkbox-group) { display: grid; grid-template-columns: repeat(2, 1fr); }
+  .form-section :deep(.el-form-item) { margin-bottom: 11px; }
+  .form-section :deep(.el-radio:not(:last-child)) { margin-right: 16px; }
+  .form-section + .form-section { padding-top: 4px; }
+}
 </style>

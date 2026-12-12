@@ -1,12 +1,10 @@
 <template>
     <div>
-        <collection-toolbar v-if="tableData.length && !loadError" class="recycle-toolbar">
-            <el-button type="success" @click="restoreRecycle" :disabled="tableLoading || !multipleSelection.length">
-                还原所选<el-icon class="el-icon--right"><RefreshLeft/></el-icon>
-            </el-button>
-            <el-button type="danger" @click="cleanRecycle" :disabled="tableLoading || !tableData.length">
-                清空回收站<el-icon class="el-icon--right"><Delete/></el-icon>
-            </el-button>
+        <collection-toolbar v-if="tableData.length && !loadError">
+            <el-button type="danger" plain :icon="Delete" @click="cleanRecycle" :disabled="tableLoading">清空回收站</el-button>
+            <template #tools>
+                <el-button :icon="RefreshCw" circle aria-label="刷新回收站" :loading="tableLoading" @click="loadTableData" />
+            </template>
         </collection-toolbar>
         <div class="recycle-file-list-content">
             <FriendlyState v-if="!tableData.length || loadError" :variant="tableLoading ? 'loading' : loadError ? 'error' : 'recycle'" :description="!tableLoading && loadError ? loadError : ''" :action-label="tableLoading ? '' : loadError ? '重新加载' : '返回资料库'" @action="loadError ? loadTableData() : $router.push({ name: 'Files' })" />
@@ -16,6 +14,9 @@
                 @selection-change="handleSelectionChange"
                 row-key="fileId"
             >
+                <template #selection>
+                    <el-button round :icon="RefreshLeft" :disabled="tableLoading" @click="restoreRecycle">还原所选</el-button>
+                </template>
                 <el-table-column
                     type="selection"
                     width="55">
@@ -61,13 +62,13 @@
 
 <script setup>
 import FileTypeIcon from '@/components/file-type-icon/index.vue'
+import { RefreshCw, RotateCcw as RefreshLeft, Trash2 as Delete } from '@lucide/vue'
 import CollectionTable from '@/components/collection-table/index.vue'
 import { compareFileSizes, formatTimeColumn } from '@/utils/workspace'
 
 import recycleService from '@/api/recycle'
 import CollectionToolbar from '@/components/collection-toolbar/index.vue'
 import FriendlyState from '@/components/friendly-state/index.vue'
-import panUtil from '@/utils/common'
 import {onMounted, ref} from 'vue'
 import {useFileStore} from '@/stores/file'
 import {ElMessage, ElMessageBox} from 'element-plus'
@@ -163,12 +164,3 @@ const deleteOneRecycleFile = (row) => {
 }
 
 </script>
-
-<style scoped>
-
-.recycle-toolbar :deep(.collection-actions) {
-    flex-wrap: wrap;
-    justify-content: space-between;
-}
-
-</style>

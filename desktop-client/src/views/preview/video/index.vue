@@ -31,6 +31,7 @@
 </template>
 
 <script setup>
+import { Video as VideoCamera } from '@lucide/vue'
 
 import PanSimpleHeader from '@/components/simple-header/index.vue'
 import fileService from '@/api/file'

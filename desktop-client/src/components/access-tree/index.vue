@@ -93,6 +93,6 @@ onMounted(() => { draw(); observer = new ResizeObserver(resize); observer.observ
 onBeforeUnmount(() => { observer?.disconnect(); chart?.dispose(); chart = null })
 </script>
 <style scoped>
-.access-tree{width:100%;min-width:0}.access-tree-tools{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;color:#344b40;font-size:13px}.access-tree-tools button{font-size:13px;background:none;border:0;color:#176b4f;padding:5px 0}.access-tree-scroll{overflow-x:auto;overflow-y:hidden;background:#fff;border:1px solid #e1e7e3;border-radius:8px}.access-tree-stage{width:100%;height:clamp(260px,48vh,480px)}@media(max-width:680px){.access-tree-stage{height:340px}}
+.access-tree{width:100%;min-width:0}.access-tree-tools{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;color:var(--ink,#344b40);font-size:13px}.access-tree-tools button{font-size:13px;background:none;border:0;color:var(--green-strong,#176b4f);padding:5px 0}.access-tree-scroll{overflow-x:auto;overflow-y:hidden;background:#fff;border:1px solid var(--line,#e1e7e3);border-radius:8px}.access-tree-stage{width:100%;height:clamp(260px,48vh,480px)}@media(max-width:680px){.access-tree-stage{height:340px}}
 .access-tree-tools button { cursor: pointer; font-family: inherit; }
 </style>

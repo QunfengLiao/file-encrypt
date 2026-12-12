@@ -5,9 +5,12 @@
         <CollectionTable v-else :loading="tableLoading" :data="fileList" row-key="fileId" label="资料分页"
             :filter-key="`${fileStore.parentId}/${fileStore.fileTypes}/${fileStore.searchKey}`"
             tooltip-effect="dark" style="width: 100%" @selection-change="handleSelectionChange">
-            <el-table-column type="selection" width="55">
+            <template #selection>
+                <SelectionActions />
+            </template>
+            <el-table-column type="selection" width="46">
             </el-table-column>
-            <el-table-column label="文件名" prop="filename" sortable="custom" show-overflow-tooltip min-width="280">
+            <el-table-column label="文件名" prop="filename" sortable="custom" show-overflow-tooltip min-width="206">
                 <template #default="scope">
                     <div class="file-name-content" :title="scope.row.filename">
                         <button v-if="openByFileType[scope.row.fileType]" type="button" class="file-name-button"
@@ -22,7 +25,7 @@
                     </div>
                 </template>
             </el-table-column>
-            <el-table-column v-if="searchFlag" prop="parentFilename" label="位置" min-width="120" align="center">
+            <el-table-column v-if="searchFlag" prop="parentFilename" label="位置" min-width="94" align="center">
                 <template #default="scope">
                     <el-link @click="goInFolder(scope.row.parentId)" type="primary">{{ scope.row.parentFilename }}
                     </el-link>
@@ -30,9 +33,9 @@
             </el-table-column>
             <el-table-column prop="fileSizeDesc" sortable="custom" :sort-method="compareFileSizes" label="大小" min-width="120" align="center">
             </el-table-column>
-            <el-table-column prop="updateTime" :formatter="formatTimeColumn" sortable="custom" align="center" label="修改日期" min-width="175">
+            <el-table-column prop="updateTime" :formatter="formatTimeColumn" sortable="custom" align="center" label="修改日期" min-width="169">
             </el-table-column>
-            <el-table-column label="操作" width="224" align="center">
+            <el-table-column label="操作" width="210" align="center">
                 <template #default="scope">
                     <div class="file-row-actions" role="group" :aria-label="scope.row.filename">
                         <download-button size="small" circle-flag :item="scope.row" />
@@ -49,6 +52,7 @@
 </template>
 
 <script setup>
+import SelectionActions from './SelectionActions.vue'
 import FileTypeIcon from '@/components/file-type-icon/index.vue'
 import CollectionTable from '@/components/collection-table/index.vue'
 import { compareFileSizes, formatTimeColumn } from '@/utils/workspace'
@@ -204,14 +208,16 @@ onMounted(() => {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 6px;
+    gap: 3px;
 }
 
-.file-row-actions > div {
+.file-row-actions > div[class] {
     margin: 0;
 }
 
+.file-name-button:hover { color: var(--green); }
 .file-name-button {
+    gap: 11px;
     display: flex;
     align-items: center;
     max-width: 100%;

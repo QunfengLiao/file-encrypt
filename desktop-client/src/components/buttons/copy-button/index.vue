@@ -1,12 +1,7 @@
 <template>
     <div class="copy-button-content">
-        <el-button color="#626aef" v-if="roundFlag" :size="size" round @click="copyFile" plain>
-            复制到
-            <el-icon class="el-icon--right">
-                <CopyDocument/>
-            </el-icon>
-        </el-button>
-        <el-button v-if="circleFlag" aria-label="复制到" title="复制到" icon="CopyDocument" :size="size" circle @click="copyFile">
+        <el-button v-if="roundFlag" :size="size" round @click="copyFile" plain :icon="CopyDocument">复制到</el-button>
+        <el-button v-if="circleFlag" aria-label="复制到" title="复制到" :icon="CopyDocument" :size="size" circle @click="copyFile">
         </el-button>
         <el-dialog
             title="复制文件"
@@ -46,6 +41,7 @@
 </template>
 
 <script setup>
+import { Copy as CopyDocument, Folder } from '@lucide/vue'
 
 const props = defineProps({
     roundFlag: Boolean,

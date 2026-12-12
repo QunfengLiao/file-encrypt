@@ -6,7 +6,7 @@
                 <Share />
             </el-icon>
         </el-button>
-        <el-button class="share-button" v-if="circleFlag" icon="Share" :size="size" circle @click="shareFile">
+        <el-button class="share-button" v-if="circleFlag" :icon="Share" :size="size" circle @click="shareFile">
         </el-button>
         <el-dialog :title="shareTitle" v-model="shareDialogVisible" @opened="focusInput" @closed="resetForm" width="30%"
             append-to-body :modal-append-to-body="false" center>
@@ -63,6 +63,7 @@
 </template>
 
 <script setup>
+import { Share2 as Share, Copy as DocumentCopy } from '@lucide/vue'
 const props = defineProps({
     roundFlag: Boolean,
     circleFlag: Boolean,

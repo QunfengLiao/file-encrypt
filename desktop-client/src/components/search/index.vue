@@ -2,7 +2,7 @@
   <div class="pan-main-search-content"><el-input v-model="searchKey" class="pan-main-search" placeholder="搜索会诊资料…" aria-label="搜索会诊资料" @keyup.enter="doSearch" @clear="clearSearch" clearable><template #prefix><el-icon><SearchIcon /></el-icon></template><template #suffix><button type="button" class="search-submit" aria-label="执行搜索" @click="doSearch"><el-icon><Right /></el-icon></button></template></el-input></div>
 </template>
 <script setup>
-import { Search as SearchIcon } from '@element-plus/icons-vue'
+import { Search as SearchIcon, ArrowRight as Right } from '@lucide/vue'
 import { ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useFileStore } from '@/stores/file'
@@ -29,4 +29,4 @@ const doSearch = async () => {
   fileStore.loadFileList()
 }
 </script>
-<style scoped>.search-submit { background: none; border: 0; color: #90a68e; display: flex; padding: 2px; }.pan-main-search { font-size: 11px; }</style>
+<style scoped>.search-submit { background: none; border: 0; color: var(--muted); display: flex; padding: 2px; }</style>

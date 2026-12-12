@@ -1,12 +1,7 @@
 <template>
     <div class="rename-button-content">
-        <el-button v-if="roundFlag" type="warning" :size="size" round @click="renameFile">
-            重命名
-            <el-icon class="el-icon--right">
-                <EditPen/>
-            </el-icon>
-        </el-button>
-        <el-button v-if="circleFlag" aria-label="重命名" title="重命名" icon="EditPen" type="warning" :size="size" circle @click="renameFile"></el-button>
+        <el-button v-if="roundFlag" type="warning" :size="size" round @click="renameFile" :icon="EditPen">重命名</el-button>
+        <el-button v-if="circleFlag" aria-label="重命名" title="重命名" :icon="EditPen" type="warning" :size="size" circle @click="renameFile"></el-button>
         <el-dialog
             title="文件重命名"
             v-model="renameDialogVisible"
@@ -40,6 +35,7 @@
 </template>
 
 <script setup>
+import { Pencil as EditPen } from '@lucide/vue'
 const props = defineProps({
     roundFlag: Boolean,
     circleFlag: Boolean,

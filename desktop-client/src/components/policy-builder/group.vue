@@ -17,6 +17,7 @@
   </section>
 </template>
 <script setup>
+import { X as Close, Plus, FolderPlus as FolderAdd } from '@lucide/vue'
 import { computed } from 'vue'
 import { createCondition, createGroup } from '@/utils/cpabe/policy'
 defineOptions({ name: 'PolicyGroup' })

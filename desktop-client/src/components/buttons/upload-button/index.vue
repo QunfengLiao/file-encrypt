@@ -1,13 +1,8 @@
 <template>
     <div class="upload-button-content">
         <el-button v-if="roundFlag" type="primary" id="uploadButton" :size="size" round
-            @click="uploadDialogVisible = true">
-            上传资料
-            <el-icon class="el-icon--right">
-                <Upload />
-            </el-icon>
-        </el-button>
-        <el-button v-if="circleFlag" icon="Upload" size="size" id="uploadButton" circle></el-button>
+            @click="uploadDialogVisible = true" :icon="Upload">上传资料</el-button>
+        <el-button v-if="circleFlag" aria-label="上传资料" :icon="Upload" :size="size" id="uploadButton" circle></el-button>
         <div>
             <el-dialog title="上传会诊资料" v-model="uploadDialogVisible" width="min(520px, 94vw)" append-to-body
                 @opened="rebindUploader" center>
@@ -31,6 +26,7 @@
     </div>
 </template>
 <script setup>
+import { Upload } from '@lucide/vue'
 
 const props = defineProps({
     roundFlag: Boolean,

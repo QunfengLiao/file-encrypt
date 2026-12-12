@@ -1,12 +1,7 @@
 <template>
     <div class="create-folder-button-content">
-        <el-button v-if="roundFlag" :size="size" round @click="createFolderDialogVisible = true">
-            新建文件夹
-            <el-icon class="el-icon--right">
-                <FolderAdd/>
-            </el-icon>
-        </el-button>
-        <el-button v-if="circleFlag" icon="FolderAdd" type="success" :size="size" circle
+        <el-button v-if="roundFlag" :size="size" round @click="createFolderDialogVisible = true" :icon="FolderAdd" aria-label="新建文件夹">新建文件夹</el-button>
+        <el-button v-if="circleFlag" aria-label="新建文件夹" :icon="FolderAdd" type="success" :size="size" circle
                    @click="createFolderDialogVisible = true"></el-button>
         <el-dialog
             title="新建文件夹"
@@ -41,6 +36,7 @@
 </template>
 
 <script setup>
+import { FolderPlus as FolderAdd } from '@lucide/vue'
 const props = defineProps({
     roundFlag: Boolean,
     circleFlag: Boolean,

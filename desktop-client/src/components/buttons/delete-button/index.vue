@@ -1,16 +1,12 @@
 <template>
     <div class="download-button-content">
-        <el-button v-if="roundFlag" type="danger" :size="size" round @click="deleteFile">
-            删除
-            <el-icon class="el-icon--right">
-                <Delete/>
-            </el-icon>
-        </el-button>
-        <el-button v-if="circleFlag" aria-label="删除" title="删除" icon="Delete" type="danger" :size="size" circle @click="deleteFile"></el-button>
+        <el-button v-if="roundFlag" type="danger" :size="size" round @click="deleteFile" :icon="Delete">删除</el-button>
+        <el-button v-if="circleFlag" aria-label="删除" title="删除" :icon="Delete" type="danger" :size="size" circle @click="deleteFile"></el-button>
     </div>
 </template>
 
 <script setup>
+import { Trash2 as Delete } from '@lucide/vue'
 const props = defineProps({
     roundFlag: Boolean,
     circleFlag: Boolean,
@@ -30,6 +26,7 @@ const {multipleSelection} = storeToRefs(fileStore)
 const doDeleteFile = (fileIds) => {
     ElMessageBox.confirm('文件删除后将保存在回收站，您确定这样做吗？', '删除文件', {
         confirmButtonText: '删除',
+        confirmButtonClass: 'confirm-delete',
         cancelButtonText: '取消',
         type: 'warning'
     }).then(() => {

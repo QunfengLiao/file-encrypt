@@ -1,17 +1,13 @@
 <template>
     <div class="download-button-content">
-        <el-button v-if="roundFlag" type="info" :size="size" round @click="downloadFile" :loading="loading">
-            下载
-            <el-icon class="el-icon--right">
-                <Download/>
-            </el-icon>
-        </el-button>
-        <el-button v-if="circleFlag" aria-label="下载" title="下载" icon="Download" type="info" :size="size" circle @click="downloadFile"
+        <el-button v-if="roundFlag" type="info" :size="size" round @click="downloadFile" :loading="loading" :icon="Download">下载</el-button>
+        <el-button v-if="circleFlag" aria-label="下载" title="下载" :icon="Download" type="info" :size="size" circle @click="downloadFile"
                    :loading="loading"></el-button>
     </div>
 </template>
 
 <script setup>
+import { Download } from '@lucide/vue'
 const props = defineProps({
     roundFlag: Boolean,
     circleFlag: Boolean,

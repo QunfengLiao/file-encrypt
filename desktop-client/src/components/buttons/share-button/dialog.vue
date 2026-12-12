@@ -32,13 +32,13 @@
 </template>
 
 <script setup>
+import { Plus, Minus } from '@lucide/vue'
 defineOptions({
 	name: 'DirectoryTree'
 })
 
 import { ref, watch, onMounted } from 'vue'
 import { ElSelect, ElOption, ElButton, ElButtonGroup } from 'element-plus'
-import { Plus, Minus } from '@element-plus/icons-vue'
 
 const props = defineProps({
 	tree: {
@@ -151,7 +151,7 @@ onMounted(() => {
 	align-items: center;
 	gap: 10px;
 	padding: 8px;
-	background: #f5f7fa;
+	background: var(--hover);
 	border-radius: 4px;
 }
 
@@ -166,12 +166,12 @@ onMounted(() => {
 
 .child-tree {
 	margin-left: 24px;
-	border-left: 2px solid #ebeef5;
+	border-left: 2px solid var(--line);
 	padding-left: 16px;
 }
 
 .node-label {
 	font-weight: 500;
-	color: #606266;
+	color: var(--muted);
 }
 </style>

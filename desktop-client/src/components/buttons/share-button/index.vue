@@ -1,12 +1,7 @@
 <template>
     <div class="share-button-content">
-        <el-button class="share-button" v-if="roundFlag" :size="size" round @click="shareFile">
-            安全共享
-            <el-icon class="el-icon--right">
-                <Share />
-            </el-icon>
-        </el-button>
-        <el-button class="share-button" v-if="circleFlag" aria-label="分享" title="分享" icon="Share" :size="size" circle @click="shareFile">
+        <el-button class="share-button" v-if="roundFlag" :size="size" round @click="shareFile" :icon="Share">安全共享</el-button>
+        <el-button class="share-button" v-if="circleFlag" aria-label="分享" title="分享" :icon="Share" :size="size" circle @click="shareFile">
         </el-button>
         <el-dialog title="安全共享" v-model="shareDialogVisible" @closed="resetForm" width="820px" append-to-body class="policy-share-dialog" :close-on-click-modal="!loading" :close-on-press-escape="!loading" :show-close="!loading">
             <p class="policy-share-file">{{ shareTitle }}</p>
@@ -30,6 +25,7 @@
 </template>
 
 <script setup>
+import { Share2 as Share, Network as Connection } from '@lucide/vue'
 const props = defineProps({
     roundFlag: Boolean,
     circleFlag: Boolean,
@@ -55,7 +51,6 @@ import { getToken } from '@/utils/cookie'
 import { initUploader, setUploadCallbacks, addFiles } from "./update"
 import { directoryToCryptoTree, toCryptoTree } from '@/utils/cpabe/tree'
 import axios from 'axios';
-import { Share } from '@element-plus/icons-vue'
 
 const fileStore = useFileStore()
 const userStore = useUserStore()
@@ -428,7 +423,6 @@ onMounted(async () => {
 </script>
 
 <style>
-.share-button-content{display:inline-flex;align-items:center}.share-button-content .share-button{background:#f4f8f5}.policy-share-dialog .el-dialog__header{padding-bottom:6px}.policy-share-dialog .el-dialog__body{padding-top:5px}.policy-share-file{font-size:12px;color:#606e64;line-height:1.7;margin:0 0 20px;overflow-wrap:anywhere}.policy-share-dialog .el-form-item{margin-bottom:18px}.policy-share-dialog .el-form-item__label{font-size:13px;color:#506d5c;margin-bottom:10px!important}.policy-share-dialog .el-form-item__content{display:block;line-height:normal;min-width:0}.policy-input-tabs{display:flex;gap:5px;border-bottom:1px solid #e3eae5;margin:0 0 22px}.policy-input-tabs button{background:none;border:0;border-bottom:2px solid transparent;padding:8px 16px 12px;font-size:13px;color:#606962}.policy-input-tabs button.active{color:#22745d;border-bottom-color:#247b63}.policy-form-bottom{display:flex;align-items:flex-end;justify-content:space-between;gap:20px}.policy-form-bottom .el-form-item{width:220px;margin:0}.policy-form-bottom>.el-button{height:36px}.policy-form-bottom>.el-button .el-icon{margin-right:7px}.policy-text-input{width:100%}.policy-text-input p{font-size:11px;line-height:1.8;color:#5f6960;margin-top:9px}.policy-text-input textarea{font-family:Consolas,'Microsoft YaHei',sans-serif}.policy-preview>p{font-size:12px;color:#626f64;margin-bottom:14px}.policy-share-dialog .el-dialog__footer{border-top:1px solid #e7eee8;margin-top:22px;padding-top:18px}.policy-share-dialog .el-dialog__body{max-height:calc(85vh - 160px);overflow-y:auto}.policy-share-dialog .el-button{height:36px}
+.share-button-content{display:inline-flex;align-items:center}.policy-share-dialog .el-dialog__header{padding-bottom:6px}.policy-share-dialog .el-dialog__body{padding-top:5px}.policy-share-file{font-size:12px;color:var(--muted);line-height:1.7;margin:0 0 20px;overflow-wrap:anywhere}.policy-share-dialog .el-form-item{margin-bottom:18px}.policy-share-dialog .el-form-item__label{font-size:13px;color:var(--ink);margin-bottom:10px!important}.policy-share-dialog .el-form-item__content{display:block;line-height:normal;min-width:0}.policy-input-tabs{display:flex;gap:5px;border-bottom:1px solid var(--line);margin:0 0 22px}.policy-input-tabs button{background:none;border:0;border-bottom:2px solid transparent;padding:8px 16px 12px;font-size:13px;color:var(--muted)}.policy-input-tabs button.active{color:var(--green);border-bottom-color:var(--green)}.policy-form-bottom{display:flex;align-items:flex-end;justify-content:space-between;gap:20px}.policy-form-bottom .el-form-item{width:220px;margin:0}.policy-form-bottom>.el-button{height:36px}.policy-form-bottom>.el-button .el-icon{margin-right:7px}.policy-text-input{width:100%}.policy-text-input p{font-size:11px;line-height:1.8;color:var(--muted);margin-top:9px}.policy-text-input textarea{font-family:Consolas,'Microsoft YaHei',sans-serif}.policy-preview>p{font-size:12px;color:var(--muted);margin-bottom:14px}.policy-share-dialog .el-dialog__footer{border-top:1px solid var(--line);margin-top:22px;padding-top:18px}.policy-share-dialog .el-dialog__body{max-height:calc(85vh - 160px);overflow-y:auto}.policy-share-dialog .el-button{height:36px}
 @media(max-width:680px){.policy-share-dialog{padding:18px;margin:16px auto;max-height:calc(100dvh - 32px);display:flex;flex-direction:column}.policy-share-dialog .el-dialog__header,.policy-share-dialog .el-dialog__footer{flex-shrink:0}.policy-form-bottom{gap:12px}.policy-form-bottom .el-form-item{width:150px}.policy-form-bottom>.el-button{padding:0 10px;font-size:12px}.policy-share-dialog .el-dialog__body{min-height:0;max-height:none;overflow-y:auto}}
 </style>
-
