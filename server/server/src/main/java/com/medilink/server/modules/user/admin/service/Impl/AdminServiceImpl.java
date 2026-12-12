@@ -11,6 +11,7 @@ import com.medilink.server.common.cache.AnnotationCacheService;
 import com.medilink.server.common.utils.UserIdUtil;
 import com.medilink.server.modules.file.constants.FileConstants;
 import com.medilink.server.modules.file.context.CreateFolderContext;
+import com.medilink.server.modules.file.entity.MlUserFile;
 import com.medilink.server.modules.file.service.IUserFileService;
 import com.medilink.server.modules.user.admin.VO.AttributeInfoVO;
 import com.medilink.server.modules.user.admin.VO.UserInfoVO;
@@ -33,6 +34,7 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.cache.CacheManager;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -100,7 +102,7 @@ public class AdminServiceImpl implements AdminService {
                         record -> userAttributeService.getAttributeByUserId(record.getUserId())
                 ));
 
-        return userConverter.mlUser2UserInfoVO(records, attributes);
+        return userConverter.mlUser2UserInfoVO(records, attributes, UserIdUtil.get());
     }
 
     @Override
@@ -110,8 +112,24 @@ public class AdminServiceImpl implements AdminService {
     }
 
     @Override
-    public void deleteUser(Long userId) {
-        deDeleteUser(userId);
+    @Transactional(rollbackFor = Exception.class)
+    public void deleteUsers(List<Long> userIds) {
+        Set<Long> ids = new LinkedHashSet<>(userIds);
+        if (ids.isEmpty()) {
+            throw new MediLinkBusinessException("请选择要删除的成员");
+        }
+        if (ids.contains(UserIdUtil.get())) {
+            throw new MediLinkBusinessException("不能删除自己");
+        }
+
+        userAttributeService.remove(new QueryWrapper<MlUserAttribute>().in("user_id", ids));
+        iUserFileService.remove(new QueryWrapper<MlUserFile>().in("user_id", ids));
+        for (Long id : ids) {
+            if (!userService.removeById(id)) {
+                throw new MediLinkBusinessException("用户信息不存在");
+            }
+            userService.exit(id);
+        }
     }
 
     @Override
@@ -178,29 +196,6 @@ public class AdminServiceImpl implements AdminService {
 
         if (!userService.updateById(entity)) {
             throw new MediLinkBusinessException("重置用户密码失败");
-        }
-    }
-
-    private void deDeleteUser(Long userId) {
-//        if (!iUserFileService.removeById())
-        if (!userAttributeService.removeByMap(new HashMap<String, Object>() {{
-            put("user_id", userId);
-        }})) {
-            throw new MediLinkBusinessException("删除用户属性失败");
-        }
-
-        if (!iUserFileService.removeByMap(new HashMap<String, Object>() {{
-            put("user_id", userId);
-        }})) {
-            throw new MediLinkBusinessException("删除用户文件失败");
-        }
-
-        if (Objects.equals(UserIdUtil.get(), userId)) {
-            throw new MediLinkBusinessException("不能删除自己");
-        }
-
-        if (!userService.removeById(userId)) {
-            throw new MediLinkBusinessException("删除用户失败");
         }
     }
 

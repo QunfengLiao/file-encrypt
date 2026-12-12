@@ -23,7 +23,7 @@ public interface AdminService {
 
     void updateUser(UserUpdateContext userUpdateContext);
 
-    void deleteUser(Long userId);
+    void deleteUsers(List<Long> userIds);
 
     void resetPassword(Long userId);
 

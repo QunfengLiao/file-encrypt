@@ -5,10 +5,10 @@ import com.medilink.core.response.R;
 import com.medilink.core.response.ResponseCode;
 import com.medilink.core.utils.JwtUtil;
 import com.medilink.server.common.annotation.AdminLoginIgnore;
-import com.medilink.server.common.annotation.LoginIgnore;
 import com.medilink.server.common.utils.UserIdUtil;
 import com.medilink.server.modules.user.constants.UserConstants;
-import io.jsonwebtoken.Claims;
+import com.medilink.server.modules.user.entity.MlUser;
+import com.medilink.server.modules.user.service.IUserService;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.aspectj.lang.ProceedingJoinPoint;
@@ -59,6 +59,9 @@ public class AdminLoginAspect {
     @Autowired
     private CacheManager cacheManager;
 
+    @Autowired
+    private IUserService userService;
+
     /**
      * 切点模版方法
      * 定义了一个切点，名称为 loginAuth。
@@ -74,7 +77,7 @@ public class AdminLoginAspect {
      * a、获取token 从请求头或者参数
      * b、从缓存中获取token，进行比对
      * c、解析token
-     * d、解析的userId存入线程上下文，供下游使用
+     * d、将管理员 ID 保存到当前请求，供下游使用
      *
      * @param proceedingJoinPoint
      * @return
@@ -84,7 +87,7 @@ public class AdminLoginAspect {
     @Around("adminAuth()")
     public Object loginAuthAround(ProceedingJoinPoint proceedingJoinPoint) throws Throwable {
         // 判断是否需要校验登录信息，如果需要，则执行登录校验逻辑
-        // 没有 @LoginIgnore 注解的方法会进行登陆校验
+        // 没有 @AdminLoginIgnore 注解的方法会进行管理员校验
         if (checkNeedCheckLoginInfo(proceedingJoinPoint)) {
             // 获取当前请求的 HttpServletRequest 对象
             ServletRequestAttributes servletRequestAttributes = (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
@@ -92,8 +95,7 @@ public class AdminLoginAspect {
             HttpServletRequest request = servletRequestAttributes.getRequest();
             String requestURI = request.getRequestURI();
             log.info("成功拦截到请求，URI为：{}", requestURI);
-            // 如果校验通过，将 userId 存入线程上下文
-            if (!checkUserRole(request)) {
+            if (!checkAndSaveAdminId(request)) {
                 log.warn("成功拦截到请求，URI为：{}. 检测到用户无管理员权限，将跳转至登录页面", requestURI);
                 return R.fail(ResponseCode.ACCESS_DENIED);
             }
@@ -108,7 +110,7 @@ public class AdminLoginAspect {
      * @param request
      * @return
      */
-    private boolean checkUserRole(HttpServletRequest request) {
+    private boolean checkAndSaveAdminId(HttpServletRequest request) {
         // 获取 accessToken
         String accessToken = request.getHeader(LOGIN_AUTH_REQUEST_HEADER_NAME);
         if (StringUtils.isBlank(accessToken)) {
@@ -138,7 +140,12 @@ public class AdminLoginAspect {
             return false;
         }
 
-        return Objects.equals(role, UserConstants.USER_ROLE_ADMIN);
+        if (!Objects.equals(role, UserConstants.USER_ROLE_ADMIN) || userService.lambdaQuery()
+                .eq(MlUser::getUserId, userId).eq(MlUser::getRole, UserConstants.USER_ROLE_ADMIN).count() != 1) {
+            return false;
+        }
+        UserIdUtil.set(Long.valueOf(userId.toString()));
+        return true;
     }
 
     /**

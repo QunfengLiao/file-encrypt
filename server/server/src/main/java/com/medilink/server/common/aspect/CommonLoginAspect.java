@@ -72,7 +72,7 @@ public class CommonLoginAspect {
      * a、获取token 从请求头或者参数
      * b、从缓存中获取token，进行比对
      * c、解析token
-     * d、解析的userId存入线程上下文，供下游使用
+     * d、将用户 ID 保存到当前请求，供下游使用
      *
      * @param proceedingJoinPoint
      * @return
@@ -90,7 +90,7 @@ public class CommonLoginAspect {
             HttpServletRequest request = servletRequestAttributes.getRequest();
             String requestURI = request.getRequestURI();
             log.info("成功拦截到请求，URI为：{}", requestURI);
-            // 如果校验通过，将 userId 存入线程上下文
+            // 如果校验通过，将 userId 存入当前请求
             if (!checkAndSaveUserId(request)) {
                 log.warn("成功拦截到请求，URI为：{}. 检测到用户未登录，将跳转至登录页面", requestURI);
                 return R.fail(ResponseCode.NEED_LOGIN);
@@ -130,22 +130,13 @@ public class CommonLoginAspect {
             return false;
         }
 
-        // 如果比对成功，将 userId 存入线程上下文
+        // 如果比对成功，将 userId 存入当前请求
         if (Objects.equals(accessToken, redisAccessToken)) {
-            saveUserId(userId);
+            UserIdUtil.set(Long.valueOf(userId.toString()));
             return true;
         }
 
         return false;
-    }
-
-    /**
-     * 保存用户ID到线程上下文中
-     *
-     * @param userId
-     */
-    private void saveUserId(Object userId) {
-        UserIdUtil.set(Long.valueOf(String.valueOf(userId)));
     }
 
     /**

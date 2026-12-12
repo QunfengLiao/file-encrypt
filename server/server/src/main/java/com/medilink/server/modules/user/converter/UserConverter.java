@@ -104,7 +104,7 @@ public interface UserConverter {
     @Mapping(source = "attributes", target = "attributes")
     UserInfoVO assembleUserInfoVO(MlUser mlUser, MlUserFile mlUserFile, List<UserAttributeVO> attributes);
 
-    default ArrayList<com.medilink.server.modules.user.admin.VO.UserInfoVO> mlUser2UserInfoVO(List<MlUser> records, Map<Long, List<UserAttributeVO>> attributes) {
+    default ArrayList<com.medilink.server.modules.user.admin.VO.UserInfoVO> mlUser2UserInfoVO(List<MlUser> records, Map<Long, List<UserAttributeVO>> attributes, Long currentUserId) {
         if ( records == null || attributes == null ) {
             return null;
         }
@@ -115,6 +115,7 @@ public interface UserConverter {
             com.medilink.server.modules.user.admin.VO.UserInfoVO userInfoVO = new com.medilink.server.modules.user.admin.VO.UserInfoVO();
 
             userInfoVO.setUserId( mlUser.getUserId() );
+            userInfoVO.setCurrentUser(mlUser.getUserId().equals(currentUserId));
             userInfoVO.setUsername( mlUser.getUsername() );
             userInfoVO.setRole( mlUser.getRole() );
             userInfoVO.setCreateTime( mlUser.getCreateTime() );

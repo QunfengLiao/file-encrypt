@@ -19,8 +19,7 @@
                     <FriendlyState v-if="!filteredMembers.length || loadError" :variant="tableLoading ? 'loading' : loadError ? 'error' : hasFilters ? 'search' : 'members'" :description="loadError" :action-label="tableLoading ? '' : loadError ? '重新加载' : hasFilters ? '清空筛选' : ''" @action="handleEmptyAction" />
                     <el-table v-else ref="shareTable" v-loading="tableLoading" :data="pagedMembers" row-key="userId" :max-height="560"
                         tooltip-effect="dark" style="width: 100%" @selection-change="handleSelectionChange">
-                        <el-table-column type="selection" width="55">
-                        </el-table-column>
+                        <el-table-column type="selection" :selectable="canDeleteMember" width="55" />
                         <el-table-column label="成员 / 协作账号" prop="username" sortable show-overflow-tooltip min-width="210">
                             <template #default="{ row }">
                                 <span class="member-name">{{ identity(row, '姓名') || row.username }}<small>{{ row.username }}</small></span>
@@ -44,7 +43,7 @@
                                             <el-dropdown-item :icon="Edit" @click="editUser(row)">编辑成员</el-dropdown-item>
                                             <el-dropdown-item v-if="row.role === 'user'" :icon="Key" @click="appointmentMember = row">办理任职</el-dropdown-item>
                                             <el-dropdown-item :icon="Key" @click="reSetUserPassword(row)">重置密码</el-dropdown-item>
-                                            <el-dropdown-item :icon="Delete" divided class="delete-member" @click="doDeleteUsers([row])">删除成员</el-dropdown-item>
+                                            <el-dropdown-item :icon="Delete" divided class="delete-member" :disabled="!canDeleteMember(row)" @click="doDeleteUsers([row])">删除成员</el-dropdown-item>
                                         </el-dropdown-menu>
                                     </template>
                                 </el-dropdown>
@@ -123,6 +122,7 @@ const pagedMembers = computed(() => filteredMembers.value.slice((currentPage.val
 watch([memberSearch, hospitalFilter, departmentFilter], () => { currentPage.value = 1 })
 const tableHeight = ref(window.innerHeight - 200)
 const multipleSelection = ref([])
+const canDeleteMember = member => !member.currentUser
 const tableLoading = ref(true)
 const loadError = ref('')
 const hasFilters = computed(() => !!(memberSearch.value.trim() || hospitalFilter.value || departmentFilter.value))
@@ -181,7 +181,8 @@ const doDeleteUsers = (members) => {
     }).then(() => {
         userService.userDelete({
             userIds: userIds
-        }, () => {
+        }, result => {
+            if (!result) return
             ElMessage.success('删除用户成功')
             loadTableData()
         }, res => {

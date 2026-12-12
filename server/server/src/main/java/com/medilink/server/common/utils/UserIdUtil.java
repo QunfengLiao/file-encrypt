@@ -1,37 +1,34 @@
 package com.medilink.server.common.utils;
 
 import com.medilink.core.constants.MediLinkConstants;
-
-import java.util.Objects;
+import org.springframework.web.context.request.RequestAttributes;
+import org.springframework.web.context.request.RequestContextHolder;
 
 /**
- * 用户ID存储工具类
- * 将 userid 存放在 threadlocal 中，方便后续执行取出
+ * 当前请求中已认证的用户 ID。
  */
 public class UserIdUtil {
 
-    private static ThreadLocal<Long> threadLocal = new ThreadLocal<>();
+    private static final String USER_ID = UserIdUtil.class.getName() + ".userId";
 
     /**
-     * 设置当前线程的用户ID
+     * 设置当前请求的用户ID
      *
      * @param userId
      */
     public static void set(Long userId) {
-        threadLocal.set(userId);
+        RequestContextHolder.currentRequestAttributes().setAttribute(USER_ID, userId, RequestAttributes.SCOPE_REQUEST);
     }
 
     /**
-     * 获取当前线程的用户ID
+     * 获取当前请求的用户ID
      *
      * @return
      */
     public static Long get() {
-        Long userId = threadLocal.get();
-        if (Objects.isNull(userId)) {
-            return MediLinkConstants.ZERO_LONG;
-        }
-        return userId;
+        RequestAttributes request = RequestContextHolder.getRequestAttributes();
+        Long userId = request == null ? null : (Long) request.getAttribute(USER_ID, RequestAttributes.SCOPE_REQUEST);
+        return userId == null ? MediLinkConstants.ZERO_LONG : userId;
     }
 
 }

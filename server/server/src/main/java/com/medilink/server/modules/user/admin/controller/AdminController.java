@@ -109,10 +109,7 @@ public class AdminController {
     )
     @GetMapping("user/delete")
     public R deleteUser(@NotBlank(message = "用户ID不能为空") @RequestParam(value = "userIds", required = false) String userIds) {
-        List<Long> userIdList = Splitter.on(MediLinkConstants.COMMON_SEPARATOR).splitToList(userIds).stream().map(IdUtil::decrypt).collect(Collectors.toList());
-        for (Long userId : userIdList) {
-            adminService.deleteUser(userId);
-        }
+        adminService.deleteUsers(IdUtil.decryptIdList(userIds));
         return R.success();
     }
 

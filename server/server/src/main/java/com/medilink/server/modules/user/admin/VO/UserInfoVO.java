@@ -22,6 +22,9 @@ public class UserInfoVO implements Serializable {
     @JsonSerialize(using = IdEncryptSerializer.class)
     private Long userId;
 
+    @ApiModelProperty("是否为当前登录管理员")
+    private boolean currentUser;
+
     @ApiModelProperty("用户名称")
     private String username;
 
