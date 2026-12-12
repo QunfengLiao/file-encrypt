@@ -1,10 +1,55 @@
-# 医联 MediLink 方案一数据库与数据流详细设计
+# 方案一 · 跨院转诊与会诊 · 实施方案
+
+[功能索引](../README.md)  /  [现状调研](a_research.md) → [需求规格](b_spec.md) → **实施方案** → [任务清单](d_tasks.md) → [测试报告](e_test-report.md) → [审查报告](f_review.md)
+
+第一版要跑通一次真实的跨院调阅。县人民医院张医生为王先生选择“市一院 · 精神科”，勾选主治医师和主任医师，把病历加密一次。王先生就诊时出示共享码。赵医生是主治医师，输入编号并点一次「调阅病历」即可在本机打开原件。刘主任用同一个编号和自己的私钥复核。[业务流程](b_spec.md) · [可操作原型](../../docs/directed-referral-prd.html)
+
+## 各端职责
+
+| 位置 | 职责 |
+| --- | --- |
+| 医院管理员 | 核实本院医生的医院、科室和职称。办理本院入岗与离岗，批准或驳回医生申请并反馈结果。 |
+| 院端可信授权机构（TA） | 根据医院已核实的全部有效任职签发、换发或撤销医生个人属性私钥。主密钥、任职和签发均留在可信侧。医生调阅时同步当前版本。 |
+| 两院医生的桌面客户端 | 同一个客户端既能发起也能接诊。发起端在本机取得原件、设置访问条件、加密并签署版本记录。接诊端使用自己的私钥生成令牌、核验云端结果并打开病历。私钥、每次请求的盲化因子和恢复出的 AES 密钥均由本机保管。 |
+| 医疗云（CSP） | 一台云服务器即可承担第一版的转诊 API、密文存储和外包计算。它管理共享码、版本、状态及调阅记录，通过独立计算进程执行配对。云端使用经过认证的账号标识。现版兼管发钥和明文属性的服务、数据库及密钥目录应与这台云服务器隔离。 |
+| 患者 | 从张医生处取得编号，在诊室向本次接诊医生出示。编号只用来找到病历。转诊过程中，患者无需安装密码客户端，也无须持有医生私钥。 |
+
+## 接口、数据和信任关系
+
+- **接口。** Spring Boot 按 `/privacy` 下的八个核心路径接入。登录后的客户端提交共享码，后续云端操作绑定当前会话、共享记录和版本，并检查记录状态。医生客户端核验预检结果。[接口清单](#contracts)
+- **策略。** 发起人至少勾选一个具体职称。医院、科室和职称须由同一项任职满足。多选职称取并集。可信侧按勾选的集合去重共享码，发起人可在「查看策略」回看当时的选择。旧原型已发共享按其发布时保存的范围读取。
+- **记录。** 可信侧保存发起人、共享条件和有效状态。云端按共享码保存密文对象、密文头和签名清单。医生在本地核验并打开成功后提交回执，个人历史用“主体标识、共享码、版本”去重，从历史再次调阅时重新核验。
+- **版本可信。** 首版建议由发起医院签署版本清单，并在受信的院端登记当前有效版本和撤销状态。签名凭据与 ABE 私钥分开管理。云端可转交清单，接诊端以预先信任的院端公钥验签，并向院端登记服务核对当前版本。共享码绑定在清单中。患者误带另一份有效编号时，还需在院端核对本次就诊的患者标识，接入挂号系统前可在诊室人工核对。
+- **并发和撤销。** 每次调阅独立保存候选组合、盲化因子和临时输出。核验失败即终止，成功记录只在病历打开后写入。发起人撤销后停止后续查询、外包计算与下载，返回解密材料前再核对状态。已经交付的解密材料和已保存的明文无法远程收回。医生调岗后需重新核验属性并签发私钥，旧私钥对历史密文的效力另按密钥版本和撤销策略处理。
+- **存量兼容。** 通过记录类型、协议及密钥版本分流新转诊和旧分享。客户端只为已识别的版本调用对应引擎，核验失败即终止。旧 FAME 密钥与密文保留在原有环境。新增表、Mapper 和迁移脚本同步更新两份结构 SQL，分别验证空库、已有数据和重复执行。 [数据库初始化入口](../../scripts/initialize-local-schema.ps1)
+
+### 指定职称如何进入密文
+
+TA 按一项经核实的任职签发医院、科室和一个实际职称。同一医生有多项任职时，分别取对应私钥。发起端为本次勾选的每个职称生成一行，职称行共享第三个 AND 条件的秘密份额，并各自绑定所选的具体属性值。医院行、科室行和任一匹配职称行即可恢复原件。一份报告只有一份加密正文。
+
+密码程序的 `client/encrypt` 条件参数是 `[医院, 科室, 职称1, ...]`。单选沿用三元素格式，多选按值去重后随机排列职称行。密文头前两行固定为医院和科室，从索引 2 起的各行都只公开名称「职称」。多选时 `cloud/precheck` 和 `cloud/transform` 均传 `[header, token, titleRow]`。客户端对每项任职逐行预检，通过后沿用同一行，换新的盲化因子请求部分解密。旧三行密文仍可用原来的两个参数调阅。[密码流程验收](../../scripts/test-scheme-one.mjs)
+
+## 业务入口与接口对照（2026-12-11）
+
+本机包含三处业务入口。发起人在「会诊资料库」选择本机原件，在「发起的共享」查看编号、策略和状态。接诊医生在「接收的共享」输入编号或链接，用本人任职私钥打开报告和下载附件。两处共享页面均可切换到原有的「文件共享」。
+
+| 入口 | 输入与结果 |
+| --- | --- |
+| JDK 11 密码程序 | `ta` 进程初始化和签发任职私钥。`client` 进程加密文件、生成两轮令牌、核验并打开正文。`cloud` 进程接收公开头、当轮令牌和选用的行号。各步通过逐行 JSON 交换 `id / method / params`。协议为 `CPABE_S1-BLS12381-v1`，每次初始化有独立的参数 ID。[密码程序](../../crypto-cli/scheme-one/src/main/java/com/medilink/s1/SchemeOneCli.java) |
+| 可信端 `POST /privacy/records` | 已登录医生以 `op=IMPORT` 提交 `patientNo`、`sourceRecordNo`、`versionNo`、`contentHash`，可附 `sourceObjectRef`。单院任职自动选院，多院任职使用本人「医院」属性的加密 ID 作为 `hospitalId`。返回项目原有格式的加密记录 ID。本人以 `op=INVALIDATE` 和 `recordId` 作废来源报告的指定版本。[报告接口](../../server/server/src/main/java/com/medilink/server/modules/privacy/controller/ClinicalRecordController.java) |
+| 可信端 `POST /privacy/keys` | 院端管理员用 `VIEW` 取本院任职，用 `CHANGE` 保存完整组合和编辑时的版本、状态。医生用 `SYNC` 领取本人的有效私钥。登录和「访问控制」都通过同一桌面入口保存当前版本。[换钥接口](../../server/server/src/main/java/com/medilink/server/modules/privacy/controller/KeyVersionController.java) · [桌面同步](../../desktop-client/src/api/privacy/keys.js) |
+| 可信端 `POST /privacy/grants` | 发起人预留编号、签名、确认发布、查看本人的策略树或撤销。相同请求号可用于断线重试。并发的独立请求按报告版本与规范化条件去重。[院端接口](../../server/server/src/main/java/com/medilink/server/modules/privacy/controller/GrantController.java) |
+| 云端 `POST /privacy/packages` | 云端核验单次发布的上传凭据、院端签名、密文长度及摘要，按共享码保存一份不可覆盖的包。院端可以查询就绪回执并通知撤销。[云端接口](../../server/privacy-cloud/src/main/java/com/medilink/cloud/CloudPackageController.java) · [桌面发布适配器](../../desktop-client/src/api/privacy/grants.js) |
+| 云端 `POST /privacy/resolve`、`/privacy/precheck`、`/privacy/transform` | 用院端签发的短时凭据取得签名清单。医生本地逐候选核验，云端在交付前复核共享、报告版本和当前钥匙。[调阅接口](../../server/privacy-cloud/src/main/java/com/medilink/cloud/CloudReadController.java) |
+| 云端 `POST /privacy/opens` | 打开成功后回执，云端按医生、共享码和版本合并历史。查看本人历史、重开和下载附件通过「接收的共享」操作。[接诊页面](../../desktop-client/src/components/referral/ReceivedReports.vue) |
+
+## 数据库与数据流详细设计
 
 A 医生加密一份报告，把共享码交给患者。A′ 医生输入共享码后，用自己的属性私钥调阅。这个过程需要持久保存五类数据：**医生使用哪版钥匙、共享哪版报告、谁按什么条件发布、密文放在哪里、谁已经成功打开过**。每类数据对应一张核心表。需要追溯管理操作的医院可以再启用一张审计表。
 
-本文给出 Java 8、Spring Boot 2.2.5、MyBatis-Plus、MySQL 8 和 Electron 的详细设计。现有 FAME 业务沿用原有 11 张表。方案一使用 `CPABE_S1`，方案二预留 `KPABE_S2`。第 5 节标明接口实现进度，文末记录实测结果。
+本文给出 Java 8、Spring Boot 2.2.5、MyBatis-Plus、MySQL 8 和 Electron 的详细设计。现有 FAME 业务沿用原有 11 张表。方案一使用 `CPABE_S1`，方案二预留 `KPABE_S2`。第 5 节标明接口实现进度，实测结果见[测试报告](e_test-report.md#tests)。
 
-[表和部署](#model) · [密钥与报告](#keys) · [任职审批](#appointment-approval) · [共享和撤销](#publish) · [调阅与完整病例](#read) · [8 个接口](#contracts) · [方案二扩展](#kp) · [迁移与兼容](#baseline) · [建表 SQL](#ddl-trust) · [验证结果](#tests)
+[表和部署](#model) · [密钥与报告](#keys) · [任职审批](#appointment-approval) · [共享和撤销](#publish) · [调阅与完整病例](#read) · [8 个接口](#contracts) · [方案二扩展](#kp) · [迁移与兼容](#baseline) · [建表 SQL](#ddl-trust) · [验证结果](e_test-report.md#tests)
 
 <a id="model"></a>
 ## 1. 两个库、五张共享核心表和一张任职业务表
@@ -34,7 +79,7 @@ TA 固定运行在用户自己的电脑上。演示时在同一台电脑分别�
 
 桌面端在登录、手动同步及按码调阅时向 TA 领取本人当前有效版本，用 Electron 系统安全存储加密后保存为 `.medilink/scheme-one/<subject_ref>/<key_no>.s1.sk`。FAME 使用原有的 `.sk`。每次交付前，云端向院端复核这次调阅所用的密钥版本。已保存在医生设备上的副本无法远程擦除。
 
-**与现有登录共存。** 现有登录方法仍为 FAME 生成私钥，Electron 仍把它下载到 `.medilink/<username>.sk`。方案一另调 TA 同步接口，使用独立参数和文件路径。退出或切换账号时清理当前会话的盲化因子和临时明文。旧 FAME 密文用旧引擎和已配套的密钥读取；不识别的协议或参数版本直接报错。[现有登录服务](../server/server/src/main/java/com/medilink/server/modules/user/service/impl/UserServiceImpl.java) · [桌面端取钥](../desktop-client/src/views/login/index.vue) · [原私钥路径](../desktop-client/electron/controller/CPABEController.js)
+**与现有登录共存。** 现有登录方法仍为 FAME 生成私钥，Electron 仍把它下载到 `.medilink/<username>.sk`。方案一另调 TA 同步接口，使用独立参数和文件路径。退出或切换账号时清理当前会话的盲化因子和临时明文。旧 FAME 密文用旧引擎和已配套的密钥读取；不识别的协议或参数版本直接报错。[现有登录服务](../../server/server/src/main/java/com/medilink/server/modules/user/service/impl/UserServiceImpl.java) · [桌面端取钥](../../desktop-client/src/views/login/index.vue) · [原私钥路径](../../desktop-client/electron/controller/CPABEController.js)
 
 **导入报告。** 医生可直接选本机文件，`source_object_ref` 允许为空。若医院已有可信资料库，可保存其对象引用。上传前只在院端计算 SHA-256；多附件按固定顺序对文件名、长度和各附件摘要编码，再计算包摘要。`content_hash` 用来检查本院文件内容重复，不作全局唯一键。同一字节可以属于不同报告。没有保存可信原件时，重新发布可再次选取本地文件，核对内容摘要后加密。
 
@@ -43,7 +88,7 @@ TA 固定运行在用户自己的电脑上。演示时在同一台电脑分别�
 <a id="appointment-approval"></a>
 ### 医院审批与 TA 签发
 
-**院端保存申请，TA 保存有效任职。** 院端在 `medilink_local.ml_appointment_request` 登记任职业务。一行对应一名医生在一家医院的一次入岗、转岗或离岗。沿用现有五张核心表处理发布和调阅。附录保留共享核心表的建表 SQL，任职表随[本地结构脚本](../fileEncryptSystem.sql)增量安装。
+**院端保存申请，TA 保存有效任职。** 院端在 `medilink_local.ml_appointment_request` 登记任职业务。一行对应一名医生在一家医院的一次入岗、转岗或离岗。沿用现有五张核心表处理发布和调阅。附录保留共享核心表的建表 SQL，任职表随[本地结构脚本](../../fileEncryptSystem.sql)增量安装。
 
 | 申请记录 | 字段及用途 |
 | --- | --- |
@@ -56,7 +101,7 @@ TA 固定运行在用户自己的电脑上。演示时在同一台电脑分别�
 3. 审批生效与 TA 的版本登记一同提交。从未签发过的医生登记 K1，调岗或离岗后仍有任职时撤销旧版并登记下一版，最后一项任职结束时只撤销。返岗后沿用原主体标识，递增版本号。重复处理同一申请返回已记录的结果。院端复用 TA 的撤销和版本登记逻辑，提交后直接调用签发服务。
 4. 需要新钥时，医生可在审批结果中区分「待签发」和「已签发」。签发中断可补签已登记的同一版本，期间旧钥已停止在线放行。医生在登录或调阅时同步新钥。申请、审批意见和明文任职留在可信侧，云端沿用交付前的版本核验。发起人原有的密文策略及共享码继续对其他合格医生生效。
 
-[医生与医院办理流程](./定向转诊业务流程.md#staffing) · [现有换钥服务](../server/server/src/main/java/com/medilink/server/modules/privacy/service/KeyVersionService.java) · [T10 验收标准](./方案一跨院转诊实施计划.md#t10)
+[医生与医院办理流程](b_spec.md#staffing) · [现有换钥服务](../../server/server/src/main/java/com/medilink/server/modules/privacy/service/KeyVersionService.java) · [T10 验收记录](e_test-report.md#t10)
 
 <a id="publish"></a>
 ## 3. 发布、重复共享与撤销
@@ -68,7 +113,7 @@ TA 固定运行在用户自己的电脑上。演示时在同一台电脑分别�
 
 **断线和并发。** 客户端开始发布时固定 `requestRef`。院端把报告、规范化条件、期限和重发意图绑定到该请求。期限可选永久、7 天或 30 天。同一请求收到 `UPLOAD` 时，桌面端按请求号暂存加密结果，断线后用原密文整包重传。另一请求遇到同条件的预留返回 `IN_PROGRESS`。已发布时返回 `REUSED` 和原期限。本人用旧请求号重试终态记录返回 `TERMINAL`。新请求遇到终态返回 `NEEDS_REISSUE`，用户确认后携带最近失效的码 `previousCode` 再提交。未确认发布的预留默认 30 分钟到期，可通过 `medilink.s1.pending-minutes` 调整。即使对应云包已就绪，院端也会拒绝放行。
 
-**发起人回看条件。** 「查看策略」按共享码从院端读取该次发布的策略快照，根节点为「同时满足」，依次展示医院、科室与「职称满足任一项」。撤销、到期后仍能查看当时的条件。返回树时校验当前账号是发起人。[院端共享接口](../server/server/src/main/java/com/medilink/server/modules/privacy/controller/GrantController.java)
+**发起人回看条件。** 「查看策略」按共享码从院端读取该次发布的策略快照，根节点为「同时满足」，依次展示医院、科室与「职称满足任一项」。撤销、到期后仍能查看当时的条件。返回树时校验当前账号是发起人。[院端共享接口](../../server/server/src/main/java/com/medilink/server/modules/privacy/controller/GrantController.java)
 
 **签名清单。** 院端签署规范字节，覆盖 `scheme_type、params_id、share_code、version_no`、密文头与正文密文摘要、原始长度、方案核验分量或其经认证的摘要。`manifest_json` 只封装已签字节、签名和中性签名密钥标识，解析后按字段白名单验证；`manifest_hash` 对规范字节计算。CSP 可转交清单，医生端使用预置信任的院端公钥验签并对照可信端记录。清单、文件上传元数据、URL、日志和缓存都不能夹带原文件名、患者号、诊断、具体科室或策略指纹。
 
@@ -145,14 +190,14 @@ WHERE g.share_code = :code AND g.scheme_type = :scheme
 
 T10 使用院端业务入口 `POST /privacy/appointment-requests`，供医生提交、查询本人申请，供医院办理入岗、主动离岗或审批本院申请。服务端根据登录身份限定医生及医院范围。`MEMBERS` 分页查询本院成员，`ENROLL` 按完整账号关联已有医生或创建本院医生账号，首次入岗经办生效后才登记 K1。`CONTEXT` 读取可办理任职，`SUBMIT` 提交申请，`PROCESS` 由医院直接办理，`APPROVE` 或 `REJECT` 完成审批。`LIST` 分页返回历史记录，兼容既有的 `pendingOnly` 筛选。旧客户端的 `CHANGE` 在同一事务中按实际增减的岗位登记医院经办记录。医生端继续用下表的 `SYNC` 领取本人私钥。
 
-医院首页使用同一路径的 `INBOX` 操作。院端按该医院管理员绑定的唯一医院统计待处理和已办理总数，返回 `pending`、`handled` 及当前页 `rows`，每页 20 条。`queue=PENDING` 按申请编号倒序列出待审批记录，`queue=HANDLED` 按办理时间倒序列出已批准和已驳回的记录。审批已通过但仍待签发的记录归入「已办理」，保留补签入口。
+医院的「任职审批」页使用同一路径的 `INBOX` 操作。院端按该医院管理员绑定的唯一医院统计待处理和已办理总数，返回 `pending`、`handled` 及当前页 `rows`，每页 20 条。`queue=PENDING` 按申请编号倒序列出待审批记录，`queue=HANDLED` 按办理时间倒序列出已批准和已驳回的记录。审批已通过但仍待签发的记录归入「已办理」，保留补签入口。
 
 | # | 服务及路径 | 动作、输入与输出 |
 | --- | --- | --- |
 | 1 | 可信 `POST /privacy/keys` | 管理员用 `VIEW` 和成员的 `userId` 查看可管医院及其任职。`CHANGE` 提交该范围的完整任职列表、`expectedKeyNo` 和 `expectedStatus`，返回版本、状态及签发结果。医生用 `SYNC` 领取本人的当前有效私钥包，停用或到期时只返回状态。 |
 | 2 | 可信 `POST /privacy/records` | `IMPORT` 登记患者号、报告号、版本、内容摘要及可空来源，返回记录 ID；`INVALIDATE` 由来源医院作废指定版本。 |
 | 3 | 可信 `POST /privacy/grants` | `PREPARE` 预留或复用码，`SIGN` 签名，`CONFIRM` 确认发布。`REVOKE` 撤销，`mirrorSynced` 表示云端同步结果。`MINE` 支持搜索本人的共享码或取回策略树。医生通过 `?reader` 申请调阅或个人历史凭据。内部端点 `?service=CHECK` 以 `UPLOAD`、`READ`、`READER` 区分上传、包状态和在线医生核验。 |
-| 4 | 云 `POST /privacy/packages` | `multipart/form-data` 的 `meta` 含公开头、签名清单及上传凭据，`cipher` 是中性命名的密文文件。重复上传同包返回原摘要。院端以 `STATUS` 核对就绪包、`REVOKE` 同步撤销、`OPENED` 查询当前列表中哪些码已有成功回执。[云端接口](../server/privacy-cloud/src/main/java/com/medilink/cloud/CloudPackageController.java) |
+| 4 | 云 `POST /privacy/packages` | `multipart/form-data` 的 `meta` 含公开头、签名清单及上传凭据，`cipher` 是中性命名的密文文件。重复上传同包返回原摘要。院端以 `STATUS` 核对就绪包、`REVOKE` 同步撤销、`OPENED` 查询当前列表中哪些码已有成功回执。[云端接口](../../server/privacy-cloud/src/main/java/com/medilink/cloud/CloudPackageController.java) |
 | 5 | 云 `POST /privacy/resolve` | 提交 `shareCode`、`versionNo`、`manifestHash`。云端与院端核对后返回 `readRef`、密文头和签名清单。客户端使用院端单独提供的公钥及摘要验签。 |
 | 6 | 云 `POST /privacy/precheck` | 提交 `readRef`、`attemptRef`、`titleRow` 和本轮聚合盲化令牌 `token`。云端返回 `value`，客户端逐候选核验。当前候选的相同请求可重试。 |
 | 7 | 云 `POST /privacy/transform` | 对同一 `readRef`、`attemptRef` 和 `titleRow` 提交重新盲化的解密令牌。云端计算后再次查询院端。放行后以 `X-MediLink-Partial` 返回半解密值，以响应正文传输密文文件。 |
@@ -169,18 +214,18 @@ T10 使用院端业务入口 `POST /privacy/appointment-requests`，供医生提
 | `ml_cloud_package` | `share_code` 可作中性的归档对象定位标识；`ct_header` 按 S2 格式保存全属性隐藏的头及加密定位材料，清单只含该方案允许公开的元数据。S1 中公开的属性名不能沿用到 S2。 |
 | `ml_cloud_open_history` | 复用成功回执、按人分页及去重。界面入口可使用范围钥匙筛出可调阅清单，点开后才记成功。 |
 
-接入方案二时需要实现其参数与密钥编解码、范围授权、隐藏属性定位/检索、云端转换材料登记及方案二自身的门控调阅接口。优先复用这五类记录；如果要把目录定位或转换材料做成可独立查询的索引，届时只增相应的方案专用存储。两套方案的引擎、参数、文件命名空间和验收用例分别维护；业务记录里的 `scheme_type` 与签名清单一致才准许路由。方案二新增授权范围时无需逐份重新加密已有归档。[双轨业务界定](./CPABE与KPABE双轨界定.md) · [方案二调阅流程](./KPABE调阅流程.md)
+接入方案二时需要实现其参数与密钥编解码、范围授权、隐藏属性定位/检索、云端转换材料登记及方案二自身的门控调阅接口。优先复用这五类记录；如果要把目录定位或转换材料做成可独立查询的索引，届时只增相应的方案专用存储。两套方案的引擎、参数、文件命名空间和验收用例分别维护；业务记录里的 `scheme_type` 与签名清单一致才准许路由。方案二新增授权范围时无需逐份重新加密已有归档。[双轨业务界定](../002-kpabe-archive/a_research.md#tracks) · [方案二调阅流程](../002-kpabe-archive/b_spec.md)
 
 <a id="baseline"></a>
 ## 7. 旧表兼容和初始化脚本升级
 
-原有 11 张表为 `ml_user`、`ml_attribute`、`ml_user_attribute`、`ml_file`、`ml_user_file`、`ml_file_chunk`、`ml_share`、`ml_share_file`、`ml_share_to`、`ml_error_log`、`ml_user_search_history`。沿用其字段、索引、ID、已有数据和 API 响应（含 `mlUserFileVOList`）。旧 FAME 分享仍走原下载、策略与邀请链路。方案一绕开旧 `share_strategy`、`share_strategy_tree` 和全用户匹配逻辑；身份证明与密码学授权各按相应接口处理。[根目录结构脚本](../fileEncryptSystem.sql) · [服务端同版脚本](../server/fileEncryptSystem.sql) · [旧分享服务](../server/server/src/main/java/com/medilink/server/modules/share/service/impl/ShareServiceImpl.java)
+原有 11 张表为 `ml_user`、`ml_attribute`、`ml_user_attribute`、`ml_file`、`ml_user_file`、`ml_file_chunk`、`ml_share`、`ml_share_file`、`ml_share_to`、`ml_error_log`、`ml_user_search_history`。沿用其字段、索引、ID、已有数据和 API 响应（含 `mlUserFileVOList`）。旧 FAME 分享仍走原下载、策略与邀请链路。方案一绕开旧 `share_strategy`、`share_strategy_tree` 和全用户匹配逻辑；身份证明与密码学授权各按相应接口处理。[根目录结构脚本](../../fileEncryptSystem.sql) · [服务端同版脚本](../../server/fileEncryptSystem.sql) · [旧分享服务](../../server/server/src/main/java/com/medilink/server/modules/share/service/impl/ShareServiceImpl.java)
 
-本地初始化脚本已按可信库和云库分别安装核心表。可信侧结构随两份同版交付 SQL 提供，云侧结构单独保存。可选审计表保留给有审计需求的部署。[初始化脚本](../scripts/initialize-local-schema.ps1) · [云端结构](../scripts/schema/privacy-cloud.sql)
+本地初始化脚本已按可信库和云库分别安装核心表。可信侧结构随两份同版交付 SQL 提供，云侧结构单独保存。可选审计表保留给有审计需求的部署。[初始化脚本](../../scripts/initialize-local-schema.ps1) · [云端结构](../../scripts/schema/privacy-cloud.sql)
 
 1. 脚本分别核对 11 张旧表、4 张可信扩展表（含任职申请表）和 2 张云扩展表。按库比较表名、字段、主键、唯一索引和检查约束。旧前缀迁移只复制原有的 11 张表，使用显式旧列名，保留 ID 和自增进度。
 2. 空环境先建旧表，再按配置建可信和云扩展。已有库先核对旧结构，复用现有数据，仅建缺少的扩展。重复执行跳过结构已吻合的表，遇同名异构或不认识的表时报告位置、保留数据并停止相应升级。跨库逐段完成；中断后重跑从缺项继续。关闭可选审计时保留以前已有的审计表。
-3. 扩展安装前先交付能识别新表集的初始化脚本。回退应用时关闭新业务入口，保留新版兼容初始化逻辑和新表；直接用旧的“精确 11 表”脚本启动扩展过的可信库会失败。生产接入前在副本上复核旧账号登录、旧分享详情和既有 FAME 密文逐字节恢复。[旧分享回归](../scripts/smoke-share.mjs) · [旧密文下载核验](../scripts/test-cipher-download.mjs)
+3. 扩展安装前先交付能识别新表集的初始化脚本。回退应用时关闭新业务入口，保留新版兼容初始化逻辑和新表；直接用旧的“精确 11 表”脚本启动扩展过的可信库会失败。生产接入前在副本上复核旧账号登录、旧分享详情和既有 FAME 密文逐字节恢复。[旧分享回归](../../scripts/smoke-share.mjs) · [旧密文下载核验](../../scripts/test-cipher-download.mjs)
 
 <a id="ddl-trust"></a>
 ## 附录 A　可信库核心表
@@ -320,21 +365,3 @@ CREATE TABLE `ml_privacy_audit_log` (
   KEY `ix_audit_target` (`scheme_type`,`target_ref`,`created_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
 ```
-
-<a id="tests"></a>
-## 附录 D　实际验证记录
-
-2026-12-12 的 T10 迁移验收在独立 MySQL 8.0.37 实例上将已有 14 张表的可信库升级为 15 张。原医生的有效密钥版本保留，重复初始化后待审批记录仍可查询。桌面实测覆盖驳回、审批生效后拦截旧钥、签发中断时显示待签发以及返岗后领取新版本。[迁移脚本验收](../scripts/test-privacy-schema.ps1) · [T10 本机验收](./方案一跨院转诊实施计划.md#t10)
-
-设计阶段在关闭 TCP 监听、仅开放本机专用命名管道的独立 **MySQL 8.0.37** 实例中，先建立原 11 张表并插入合成的旧账号、共享和邀请，再从本文提取附录 A、B、C 的 SQL 执行，并用第 4 节的放行查询运行状态用例。
-
-| 检查项 | 实测结果 |
-| --- | --- |
-| 建表与映射 | 可信库先增 3 张、云库增 2 张。全部核心场景在没有审计表时通过；随后单独建审计表，重复审计事件被唯一索引拒绝。6 张表的唯一主键均为 `BIGINT id`，均有 `scheme_type`。 |
-| 旧库与初始化保护 | 扩展前后，11 张旧表逐表 `SHOW CREATE TABLE` 结果及全部合成旧行一致。设计时的旧脚本在扩展库中报“unexpected tables”。T03 已升级脚本，空库、带数据旧库和升级后的重复执行均通过。[初始化验收](../scripts/test-privacy-schema.ps1) |
-| 报告、共享与重发 | 本机来源为空时可登记报告，同患者多报告、同内容多记录可共存。同院同方案重复版本被拒。未确认发布时，即使云包已 READY 也不能放行。相同请求或同条件占位不能插第二条；撤销、到期后可另发新码，旧码无法复用。 |
-| 并发与交付时序 | 两个连接并发发布同一份报告，观察到实际 InnoDB 行锁等待，后到者取得先发布的码。另用两个连接执行撤销和最终核验：撤销提交前的读仍见旧状态，提交后的新读立即拒绝，即使云端仍显示 READY。 |
-| 密钥与历史 | 旧版、已到期或尚未签发完成的钥匙均无法通过在线放行。匹配新版本仅表示在线条件满足。两个不同 S2 范围可并存；错误方案、参数、报告版本或摘要被拒。同码两名医生各保留一行成功历史；重复和乱序回执不增加行数。 |
-| 报告停用与云端字段 | 同一来源版本置 0 后，其多个有效码都被拒，其他医院报告和新版仍可用。向可信侧合成数据写入患者号、医院、科室、病种和文件名五种探针，检查云端两表的字段及样例行（含清单 JSON 和对象名），命中 0 项。 |
-
-上表记录数据库层验证。T06 的真实发布测试覆盖签名、同条件去重、策略树、撤销、重发及上传中断后的恢复。T07–T09 的本机双服务验收从 Electron 打开同一份共享报告，两名合格医生分别恢复两份与原件逐字节一致的附件。撤销、到期、报告作废及调岗在两轮之间生效时，云端均拒绝交付。密文损坏时桌面拒绝打开，重复成功回执保持每人每码每版本一行。用例、环境和单次耗时见实施计划。远程部署另行安排。[发布验收](../scripts/test-privacy-publish.mjs) · [端到端验收](../scripts/test-privacy-referral.mjs) · [任务清单](./方案一跨院转诊实施计划.md#tasks)

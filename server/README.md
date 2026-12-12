@@ -94,6 +94,12 @@ server/
 ### 3.6 日志（`modules/log`）
 - 错误日志表（`ml_error_log`），通过异步事件落库
 
+### 3.7 分角色工作台（`modules/workspace`）
+
+- `GET /workspace/overview` 要求登录，由服务端查当前账号的角色和医院。医生返回 `personal`，医院管理员返回 `hospital`，仅 TA 返回 `platform`。三者均禁止缓存。
+- 仅个人工作台通过已有的云端受信通道查询成功调阅份数。更新时先部署支持 `OPEN_COUNT` 的云端，再更新院端和客户端。无需改表。
+- [统计字段、数据来源与兼容性](../specs/004-role-dashboard/c_plan.md) · [本地验证](../specs/004-role-dashboard/e_test-report.md)
+
 ---
 
 ## 4. 环境依赖
