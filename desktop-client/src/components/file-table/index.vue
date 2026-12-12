@@ -12,11 +12,11 @@
                     <div class="file-name-content" :title="scope.row.filename">
                         <button v-if="openByFileType[scope.row.fileType]" type="button" class="file-name-button"
                             @click="openByFileType[scope.row.fileType](scope.row)">
-                            <i :class="getFileFontElement(scope.row.fileType)" aria-hidden="true" />
+                            <FileTypeIcon :file-type="scope.row.fileType" />
                             <span>{{ scope.row.filename }}</span>
                         </button>
                         <template v-else>
-                            <i :class="getFileFontElement(scope.row.fileType)" aria-hidden="true" />
+                            <FileTypeIcon :file-type="scope.row.fileType" />
                             <span>{{ scope.row.filename }}</span>
                         </template>
                     </div>
@@ -49,6 +49,7 @@
 </template>
 
 <script setup>
+import FileTypeIcon from '@/components/file-type-icon/index.vue'
 import CollectionTable from '@/components/collection-table/index.vue'
 import { compareFileSizes, formatTimeColumn } from '@/utils/workspace'
 
@@ -177,10 +178,6 @@ const showCode = (row) => {
     }, {
         filename: row.filename
     })
-}
-
-const getFileFontElement = (type) => {
-    return panUtil.getFileFontElement(type)
 }
 
 const openByFileType = {

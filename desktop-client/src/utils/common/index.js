@@ -75,47 +75,6 @@ let panUtil = {
     checkPassword(password) {
         return !!password && password.length >= 8 && password.length <= 16
     },
-    getFileFontElement(type) {
-        let tagStr = 'fa fa-file'
-        switch (type) {
-            case 0:
-                tagStr = 'fa fa-folder-o'
-                break
-            case 2:
-                tagStr = 'fa fa-file-archive-o'
-                break
-            case 3:
-                tagStr = 'fa fa-file-excel-o'
-                break
-            case 4:
-                tagStr = 'fa fa-file-word-o'
-                break
-            case 5:
-                tagStr = 'fa fa-file-pdf-o'
-                break
-            case 6:
-                tagStr = 'fa fa-file-text-o'
-                break
-            case 7:
-                tagStr = 'fa fa-file-image-o'
-                break
-            case 8:
-                tagStr = 'fa fa-file-audio-o'
-                break
-            case 9:
-                tagStr = 'fa fa-file-video-o'
-                break
-            case 10:
-                tagStr = 'fa fa-file-powerpoint-o'
-                break
-            case 11:
-                tagStr = 'fa fa-file-code-o'
-                break
-            default:
-                break
-        }
-        return tagStr
-    },
     getPreviewUrl(fileId) {
         // TODO
         return this.getUrlPrefix() + '/file/preview?fileId=' + this.handleId(fileId) + '&authorization=' + getToken()

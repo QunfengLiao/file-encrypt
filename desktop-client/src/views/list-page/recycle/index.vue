@@ -28,7 +28,7 @@
                     min-width="280">
                     <template #default="scope">
                         <div class="file-name-content" :title="scope.row.filename">
-                            <i :class="panUtil.getFileFontElement(scope.row.fileType)" aria-hidden="true"/>
+                            <FileTypeIcon :file-type="scope.row.fileType" />
                             <span>{{ scope.row.filename }}</span>
                         </div>
                     </template>
@@ -60,6 +60,7 @@
 </template>
 
 <script setup>
+import FileTypeIcon from '@/components/file-type-icon/index.vue'
 import CollectionTable from '@/components/collection-table/index.vue'
 import { compareFileSizes, formatTimeColumn } from '@/utils/workspace'
 

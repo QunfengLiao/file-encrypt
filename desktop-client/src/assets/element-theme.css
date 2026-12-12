@@ -1,0 +1,244 @@
+/* 复用 Element Plus 的事件、焦点管理和弹层生命周期。 */
+html:root {
+  --el-bg-color: var(--surface);
+  --el-bg-color-page: var(--canvas);
+  --el-bg-color-overlay: var(--surface);
+  --el-fill-color-blank: var(--surface);
+  --el-fill-color-light: var(--hover);
+  --el-fill-color-lighter: var(--hover);
+  --el-fill-color: var(--soft-green);
+  --el-font-family: var(--ui-font);
+  --el-color-primary: var(--green);
+  --el-color-primary-light-3: color-mix(in srgb, var(--green), var(--surface) 30%);
+  --el-color-primary-light-5: color-mix(in srgb, var(--green), var(--surface) 50%);
+  --el-color-primary-light-7: color-mix(in srgb, var(--green), var(--surface) 70%);
+  --el-color-primary-light-8: color-mix(in srgb, var(--green), var(--surface) 80%);
+  --el-color-primary-light-9: color-mix(in srgb, var(--green), var(--surface) 90%);
+  --el-color-primary-dark-2: var(--green-strong);
+  --el-color-success: #24785c;
+  --el-color-danger: var(--danger);
+  --el-color-warning: #b1762a;
+  --el-color-info: var(--muted);
+  --el-text-color-primary: var(--ink);
+  --el-text-color-regular: var(--ink);
+  --el-text-color-secondary: var(--muted);
+  --el-text-color-placeholder: var(--muted);
+  --el-border-color: var(--line);
+  --el-border-color-light: var(--line);
+  --el-border-color-lighter: var(--line);
+  --el-border-radius-base: var(--radius-control);
+  --el-box-shadow-light: var(--shadow-pop);
+  --el-mask-color: color-mix(in srgb, var(--surface) 72%, transparent);
+}
+
+html.dark {
+  --el-color-success: #79d6ae;
+  --el-color-warning: #f2be78;
+}
+.el-icon > .lucide { width: 1.15em; height: 1.15em; }
+.el-button, .icon-button, .pan-user-info {
+  transition: background-color var(--tap), color var(--tap), border-color var(--tap),
+    scale var(--tap), box-shadow var(--tap);
+}
+.el-button { font-weight: 500; }
+.el-button + .el-button { margin-left: 8px; }
+.el-button:not(.is-text, .is-link, .is-circle) { border-radius: var(--radius-control); }
+.el-button--primary:not(.is-text, .is-link, .is-plain, .is-disabled) {
+  --el-button-bg-color: var(--accent);
+  --el-button-border-color: var(--accent);
+  --el-button-text-color: white;
+  --el-button-hover-text-color: white;
+  --el-button-active-bg-color: var(--button-hover);
+  --el-button-active-border-color: var(--button-hover);
+  box-shadow: inset 0 1px 0 #ffffff25, 0 2px 5px color-mix(in srgb, var(--accent) 14%, transparent);
+}
+.el-button--primary:not(.is-disabled, .is-link, .is-text, .is-plain):hover {
+  background: var(--button-hover);
+  border-color: var(--button-hover);
+  box-shadow: 0 4px 10px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(.el-button, .icon-button, .pan-user-info, .nav-item):not(.is-disabled, .is-loading, :disabled):active { scale: .985; }
+}
+.el-input__wrapper, .el-select__wrapper, .el-textarea__inner {
+  --el-input-border-color: var(--el-border-color);
+  --el-input-hover-border-color: var(--el-color-primary-light-5);
+  border-radius: var(--radius-control);
+  transition: box-shadow .16s, background-color .16s;
+}
+.el-input__wrapper.is-focus, .el-select__wrapper.is-focused {
+  box-shadow: inset 0 0 0 1px var(--green), 0 0 0 3px color-mix(in srgb, var(--green) 8%, transparent);
+}
+.el-checkbox__inner { width: 16px; height: 16px; border-radius: 5px; border-color: color-mix(in srgb, var(--muted) 35%, var(--surface)); }
+.el-checkbox { --el-checkbox-checked-bg-color: var(--accent); --el-checkbox-checked-input-border-color: var(--accent); }
+.el-checkbox__inner::after { left: 5px; top: 2px; }
+.el-checkbox__input.is-indeterminate .el-checkbox__inner::before { top: 6px; }
+
+.el-popper.is-light:is(.el-select__popper, .el-dropdown__popper, .el-popover) {
+  border-color: var(--line);
+  border-radius: 14px;
+  box-shadow: var(--shadow-pop);
+}
+.el-dropdown-menu, .el-select-dropdown__list { padding: 5px; }
+.el-dropdown-menu__item, .el-select-dropdown__item {
+  border-radius: 8px;
+  padding-inline: 12px;
+  transition: background var(--tap), color var(--tap);
+}
+.el-dropdown-menu__item:not(.is-disabled):is(:focus, :hover),
+.el-select-dropdown__item.is-hovering { background: var(--hover); color: var(--green-strong); }
+.el-dropdown-menu__item:not(.is-disabled).delete-member:hover { background: color-mix(in srgb, var(--danger) 10%, var(--surface)); color: var(--danger); }
+.el-popover.transfer-popover { max-width: calc(100vw - 24px); max-height: calc(100vh - 90px); overflow: auto; padding: 16px; }
+.transfer-popover .el-popover__title { margin-bottom: 14px; color: var(--ink); font-weight: 600; }
+
+.el-radio-group:has(.el-radio-button) {
+  /* 滑块在整组文字下方移动，切换中也能看清相邻标签。 */
+  isolation: isolate;
+  background: var(--hover);
+  padding: 4px;
+  border-radius: 24px;
+  gap: 2px;
+}
+.el-radio-group .el-radio-button .el-radio-button__inner {
+  position: relative;
+  color: var(--muted);
+  line-height: 20px;
+  font-size: 13px;
+  border-radius: 20px;
+  border: none;
+  padding: 6px 15px;
+  background: transparent;
+  box-shadow: none;
+  transition: color var(--tap);
+}
+.el-radio-group .el-radio-button:hover .el-radio-button__inner { color: var(--green); }
+.el-radio-group .el-radio-button .el-radio-button__original-radio:checked:not(:disabled) + .el-radio-button__inner {
+  color: var(--green-strong);
+  background: var(--surface);
+  box-shadow: 0 1px 4px #133d3021;
+  &:has(.tab-indicator) {
+    background: transparent;
+    box-shadow: none;
+    z-index: auto;
+  }
+}
+.tab-indicator {
+  display: block;
+  position: absolute;
+  inset: 0;
+  background: var(--surface);
+  border-radius: inherit;
+  box-shadow: 0 1px 4px #133d3021;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.collection-table .el-table {
+  --el-table-header-bg-color: var(--hover);
+  --el-table-border-color: var(--line);
+  --el-table-text-color: var(--ink);
+  --el-table-header-text-color: var(--muted);
+  --el-table-row-hover-bg-color: var(--hover);
+  --el-table-current-row-bg-color: var(--soft-green);
+  font-size: 14px;
+}
+.collection-table .el-table th.el-table__cell { height: var(--row-header); padding: 0; font-size: 13px; font-weight: 550; }
+.collection-table th:first-child { border-radius: 10px 0 0 10px; }
+.collection-table th:last-child { border-radius: 0 10px 10px 0; }
+.collection-table .el-table td.el-table__cell {
+  height: var(--collection-row-height, 56px);
+  padding-block: 5px;
+  transition: background-color .14s;
+}
+.collection-table .el-table td .cell { line-height: 20px; }
+.collection-table .el-table .el-button.is-circle {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  font-size: 14px;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+.collection-table .el-table .el-button.is-circle:is(:hover, :focus-visible) {
+  color: var(--green-strong);
+  background: var(--soft-green);
+}
+.collection-table .el-table .el-button--danger.is-circle:is(:hover, :focus-visible) {
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 12%, var(--surface));
+}
+.collection-table .el-table__row:has(.el-checkbox.is-checked) { --el-table-tr-bg-color: var(--soft-green); --el-table-row-hover-bg-color: color-mix(in srgb, var(--green) 22%, var(--surface)); }
+.collection-table .el-table__inner-wrapper::before { display: none; }
+.collection-table .el-table .caret-wrapper { opacity: .66; }
+
+.el-overlay:has(.el-dialog, .el-message-box) {
+  background-color: color-mix(in srgb, var(--network) 30%, transparent);
+  backdrop-filter: blur(6px);
+}
+.el-dialog, .el-message-box {
+  --el-dialog-border-radius: 20px;
+  --el-dialog-padding-primary: 24px;
+  border: 0;
+  border-radius: 20px;
+  box-shadow: var(--shadow-dialog);
+  color: var(--ink);
+}
+.el-dialog__header { padding-bottom: 20px; }
+.el-dialog__headerbtn { top: 10px; right: 10px; }
+.el-dialog__title, .el-message-box__title { font-size: 18px; font-weight: 650; }
+.el-dialog__footer { padding-top: 20px; }
+.el-dialog__footer .el-button, .el-message-box__btns .el-button { min-height: 36px; padding-inline: 18px; }
+.el-dialog.form-dialog { display: flex; flex-direction: column; max-height: 90vh; }
+.form-dialog .el-dialog__body { min-height: 0; overflow: auto; padding: 2px; }
+.form-dialog :is(.el-dialog__header, .el-dialog__footer) { flex-shrink: 0; }
+.form-dialog .el-form-item:last-child { margin-bottom: 16px; }
+.password-dialog .el-input__wrapper { min-height: 38px; }
+.password-dialog .el-form-item:last-child { margin-bottom: 5px; }
+.el-message-box { padding: 22px; }
+.el-message-box .el-button.confirm-delete {
+  --el-button-bg-color: #ba4647;
+  --el-button-border-color: #ba4647;
+}
+.el-message-box .el-button.confirm-delete:not(.is-disabled):hover {
+  background: #a23b3d;
+  border-color: #a23b3d;
+  box-shadow: 0 3px 10px #95343824;
+}
+.el-message-box__headerbtn { top: 16px; right: 16px; }
+.el-message-box__content { padding-block: 8px 16px; }
+.el-message-box__message p { line-height: 1.75; }
+.el-overlay.dialog-fade-enter-active, .el-overlay.msgbox-fade-enter-active,
+.el-overlay.dialog-fade-leave-active, .el-overlay.msgbox-fade-leave-active {
+  animation: frosted-fade .2s var(--ease-out);
+  transition: none;
+}
+.el-overlay.dialog-fade-enter-active .el-dialog, .el-overlay.msgbox-fade-enter-active .el-message-box,
+.el-overlay.dialog-fade-leave-active .el-dialog, .el-overlay.msgbox-fade-leave-active .el-message-box {
+  animation: surface-in .2s var(--ease-out);
+  transition: none;
+}
+.el-overlay:is(.dialog-fade-leave-active, .msgbox-fade-leave-active),
+.el-overlay:is(.dialog-fade-leave-active, .msgbox-fade-leave-active) :is(.el-dialog, .el-message-box) {
+  animation-direction: reverse;
+  animation-duration: .14s;
+}
+@keyframes frosted-fade { from { opacity: 0; } }
+@keyframes surface-in { from { opacity: 0; scale: .962; } }
+@media (prefers-reduced-motion: reduce) {
+  .el-overlay, .el-dialog, .el-message-box { animation: none !important; }
+}
+@media (max-width: 680px) {
+  .el-dialog { width: calc(100vw - 28px) !important; --el-dialog-padding-primary: 18px; }
+  .el-radio-group .el-radio-button .el-radio-button__inner { padding-inline: 10px; }
+}
+.el-dialog:has(.access-tree) {
+  display: flex;
+  flex-direction: column;
+  max-height: 90vh;
+  margin-block: 5vh;
+}
+.el-dialog:has(.access-tree) .el-dialog__body { min-height: 0; overflow: auto; }
+.el-dialog:has(.access-tree) :is(.el-dialog__header, .el-dialog__footer) { flex-shrink: 0; }
+.el-dialog.policy-share-dialog:has(.access-tree) .el-dialog__body { max-height: none; }

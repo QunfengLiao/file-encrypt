@@ -97,13 +97,13 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .waiting-companion { width: min(100%, 440px); margin: 0 auto 18px; }
-.waiting-companion__playground { display: block; width: 100%; padding: 0; border: 0; border-radius: 12px; background: transparent; cursor: pointer; touch-action: manipulation; color: #607957; }
+.waiting-companion__playground { display: block; width: 100%; padding: 0; border: 0; border-radius: 12px; background: transparent; cursor: pointer; touch-action: manipulation; color: var(--muted); }
 .waiting-companion__playground svg { display: block; width: 100%; height: auto; overflow: hidden; }
-.waiting-companion__playground:focus-visible { outline: 2px solid #89a67a; outline-offset: 4px; }
+.waiting-companion__playground:focus-visible { outline: 2px solid var(--green); outline-offset: 4px; }
 .waiting-companion__caption { min-height: 28px; display: flex; align-items: center; justify-content: center; gap: 12px; padding-top: 7px; }
-.waiting-companion__caption p { margin: 0; color: #75836c; font-size: 11px; line-height: 1.8; }
-.waiting-companion__reset { flex-shrink: 0; padding: 3px 0; background: transparent; border: 0; border-bottom: 1px solid #bdcbb5; color: #5a7551; font-size: 11px; cursor: pointer; }
-.waiting-companion__reset:focus-visible { outline: 2px solid #89a67a; outline-offset: 3px; }
+.waiting-companion__caption p { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.8; }
+.waiting-companion__reset { flex-shrink: 0; padding: 3px 0; background: transparent; border: 0; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 11px; cursor: pointer; }
+.waiting-companion__reset:focus-visible { outline: 2px solid var(--green); outline-offset: 3px; }
 .waiting-companion__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .runner-page { animation: runner-bob .48s ease-in-out infinite; }
 .runner-foot { transform-box: fill-box; transform-origin: top; animation: runner-stride .48s ease-in-out infinite; }

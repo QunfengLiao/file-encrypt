@@ -1,10 +1,9 @@
-.quiet-error-page { min-height: 100vh; padding: 38px 24px 24px; background: #f6f8f4; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.quiet-error-page { min-height: 100vh; padding: 38px 24px 24px; background: var(--canvas); display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .quiet-error-brand { display: inline-flex; --brand-size: 32px; margin-bottom: 32px; }
-.quiet-error-card { width: min(100%, 530px); padding: 30px 18px 18px; border: 1px solid #e3e9df; border-radius: 18px; background: #fffefa; text-align: center; box-shadow: 0 16px 50px #35533505; }
-.quiet-error-code { color: #7e8978; font-size: 10px; letter-spacing: 2px; }
-.quiet-error-footer { margin-top: 27px; font-size: 11px; color: #697b69; letter-spacing: 1px; }
-.share-wait-count { margin: 18px 0 0; font-size: 12px; color: #637363; }
-.share-wait-steps { display: flex; flex-wrap: wrap; justify-content: center; gap: 22px; list-style: none; margin: 17px 0 0; padding: 0; font-size: 12px; color: #788276; }
-.share-wait-steps li { display: flex; align-items: center; gap: 6px; }.share-wait-steps i { width: 5px; height: 5px; border-radius: 50%; background: #d4ddce; }
-.share-wait-steps .current { color: #247b63; font-weight: 600; }.share-wait-steps .current i { background: #247b63; box-shadow: 0 0 0 3px #247b6312; }
+.quiet-error-card { width: min(100%, 530px); padding: 30px 18px 18px; border-radius: var(--radius-panel); background: var(--surface); text-align: center; box-shadow: var(--shadow-card); }
+.quiet-error-code { color: var(--muted); font-size: 13px; font-weight: 600; letter-spacing: 2px; }
+.share-wait-count { margin: 18px 0 0; font-size: 12px; color: var(--muted); }
+.share-wait-steps { display: flex; flex-wrap: wrap; justify-content: center; gap: 22px; list-style: none; margin: 17px 0 0; padding: 0; font-size: 12px; color: var(--muted); }
+.share-wait-steps li { display: flex; align-items: center; gap: 6px; }.share-wait-steps i { width: 5px; height: 5px; border-radius: 50%; background: var(--line); }
+.share-wait-steps .current { color: var(--green); font-weight: 600; }.share-wait-steps .current i { background: var(--green); box-shadow: 0 0 0 3px #247b6312; }
 @media (max-width: 480px) { .quiet-error-page { padding-inline: 16px; }.quiet-error-card { padding-inline: 8px; }.share-wait-steps { gap: 15px; } }

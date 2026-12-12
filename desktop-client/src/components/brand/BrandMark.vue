@@ -1,14 +1,14 @@
 <template>
   <span class="medilink-brand">
     <img class="workspace-brand__seal" :src="src" alt="" width="40" height="40">
-    <span class="workspace-brand__type">
+    <span v-if="!sealOnly" class="workspace-brand__type">
       <span class="workspace-brand__wordmark" lang="en">MediLink</span>
       <span class="workspace-brand__caption">医联</span>
     </span>
   </span>
 </template>
 <script setup>
-defineProps({ src: { type: String, default: '/pkuhsc-seal.svg' } })
+defineProps({ sealOnly: Boolean, src: { type: String, default: '/pkuhsc-seal.svg' } })
 </script>
 <style scoped>
 @font-face {

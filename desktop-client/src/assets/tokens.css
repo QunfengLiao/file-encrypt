@@ -1,0 +1,102 @@
+:root {
+  --ui-font: 'Inter Variable', 'Noto Sans SC Variable', sans-serif;
+  --green: var(--accent);
+  --chart-alt: #537f9b;
+  --green-strong: color-mix(in srgb, var(--accent) 82%, black);
+  --canvas: color-mix(in srgb, var(--accent) 8%, #fdfdfe);
+  --surface: #fff;
+  --ink: color-mix(in srgb, var(--accent) 24%, #171922);
+  --muted: color-mix(in srgb, var(--accent) 20%, #646970);
+  --line: color-mix(in srgb, var(--accent) 14%, #f6f7fa);
+  --soft-green: color-mix(in srgb, var(--accent) 12%, var(--surface));
+  --hover: color-mix(in srgb, var(--accent) 6%, var(--surface));
+  --network: color-mix(in srgb, var(--accent) 46%, #0d121d);
+  --danger: #ba4647;
+  --brand-ink: var(--ink);
+  --brand-caption: var(--muted);
+  --brand-rule: var(--line);
+  --button-hover: color-mix(in srgb, var(--accent) 87%, black);
+  --radius-control: 10px;
+  --radius-panel: 18px;
+  --shadow-card: 0 2px 4px rgb(20 56 48 / 3%), 0 8px 28px rgb(20 56 48 / 5%);
+  --shadow-pop: 0 3px 8px rgb(17 52 43 / 6%), 0 15px 42px rgb(17 52 43 / 13%);
+  --shadow-dialog: 0 5px 18px rgb(15 43 37 / 9%), 0 30px 95px rgb(15 43 37 / 19%);
+  --ease-out: cubic-bezier(.2, .75, .25, 1);
+  --tap: 120ms var(--ease-out);
+  --sidebar-width: 230px;
+  --header-height: 68px;
+  --gutter: clamp(24px, 2.6vw, 44px);
+  --row-header: 44px;
+  font-family: var(--ui-font);
+  color: var(--ink);
+  background: var(--canvas);
+  font-synthesis: none;
+}
+
+/* 深色模式的文字使用浅色同系色，实心按钮保持白字。 */
+:root, [data-accent="jade"] { --accent: #247b63; --night-accent: #71d8b3; }
+[data-accent="ocean"] { --accent: #2567ab; --night-accent: #88c5ff; }
+[data-accent="iris"] { --accent: #7053ab; --night-accent: #c5a9ff; }
+[data-accent="amber"] { --accent: #a25230; --night-accent: #ffb589; }
+:root[data-accent="jade"]:not(.dark) { --green-strong: #17654f; }
+html[data-accent="ocean"] { --chart-alt: #9865a4; }
+html.dark[data-accent="ocean"] { --chart-alt: #db9cd3; }
+:root.dark {
+  color-scheme: dark;
+  --green: var(--night-accent);
+  --chart-alt: #86b8d6;
+  --green-strong: color-mix(in srgb, var(--green) 76%, white);
+  --canvas: color-mix(in srgb, var(--accent) 12%, #101116);
+  --surface: color-mix(in srgb, var(--accent) 11%, #1e2027);
+  --ink: #f2f3f7;
+  --muted: #b4b7c4;
+  --line: color-mix(in srgb, var(--green) 16%, #25262e);
+  --soft-green: color-mix(in srgb, var(--green) 18%, var(--surface));
+  --hover: color-mix(in srgb, var(--green) 9%, var(--surface));
+  --network: color-mix(in srgb, var(--accent) 45%, var(--surface));
+  --danger: #ff9696;
+  --brand-seal-bg: #fff;
+  --shadow-card: 0 2px 5px rgb(0 0 0 / 9%), 0 10px 30px rgb(0 0 0 / 12%);
+  --shadow-pop: 0 4px 10px rgb(0 0 0 / 15%), 0 14px 44px rgb(0 0 0 / 26%);
+  --shadow-dialog: 0 8px 24px rgb(0 0 0 / 20%), 0 28px 88px rgb(0 0 0 / 36%);
+}
+
+::view-transition-old(root), ::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-new(root) { animation: reveal-mode 520ms cubic-bezier(.32, 0, .15, 1) both; }
+}
+@keyframes reveal-mode {
+  from { clip-path: circle(0 at var(--reveal-origin)); }
+  to { clip-path: circle(var(--reveal-radius) at var(--reveal-origin)); }
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; font-size: 14px; }
+button, input, textarea, select { font: inherit; }
+button, a { -webkit-tap-highlight-color: transparent; }
+button:enabled { cursor: pointer; }
+a { color: inherit; text-decoration: none; }
+h1, h2, h3, p { margin: 0; }
+
+button:focus-visible, a:focus-visible, [tabindex="0"]:not(input, textarea, .el-select__wrapper):focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+
+.lucide { stroke-width: 1.75; flex: none; }
+#nprogress .bar { background: var(--green); }
+#nprogress .peg { box-shadow: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0s !important;
+    transition-duration: .01ms !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
+  }
+}
