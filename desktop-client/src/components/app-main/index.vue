@@ -3,7 +3,7 @@
     <header v-if="!customPage" class="page-heading collection-heading"><div><h1>{{ pageTitle }}</h1></div></header>
     <div :class="{ 'content-panel legacy-panel': !customPage }">
       <el-radio-group v-if="shares" v-model="tab" aria-label="共享类型" class="share-tabs">
-        <el-radio-button label="report">转诊病历</el-radio-button><el-radio-button label="file">文件共享</el-radio-button>
+        <el-radio-button value="report">转诊病历</el-radio-button><el-radio-button value="file">文件共享</el-radio-button>
       </el-radio-group>
       <SentReports v-if="route.name==='Shares' && tab==='report'"/>
       <ReceivedReports v-else-if="route.name==='SharesToMe' && tab==='report'"/>

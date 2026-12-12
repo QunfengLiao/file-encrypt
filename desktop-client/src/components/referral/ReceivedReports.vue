@@ -2,20 +2,19 @@
   <CollectionToolbar>
     <el-input v-model.trim="input" aria-label="病历编号或调阅链接" placeholder="输入病历编号或调阅链接" clearable @keyup.enter="open(input)"/>
     <el-button type="primary" :loading="opening" @click="open(input)">调阅病历</el-button>
-    <template #tools><el-input v-model.trim="query" placeholder="搜索调阅记录" :prefix-icon="Search" clearable @keyup.enter="load(false)" @clear="load(false)"/><el-button :icon="Refresh" circle aria-label="刷新历史" :loading="loading" @click="load(false)"/></template>
+    <template #tools><el-input v-model.trim="query" placeholder="搜索调阅记录" :prefix-icon="Search" clearable @keyup.enter="load()" @clear="load()"/><el-button :icon="Refresh" circle aria-label="刷新历史" :loading="loading" @click="load()"/></template>
   </CollectionToolbar>
   <FriendlyState v-if="opening && !visible" variant="loading" title="正在调阅病历"/>
-  <FriendlyState v-else-if="historyError" variant="error" :description="historyError" action-label="重新加载" @action="load(false)"/>
+  <FriendlyState v-else-if="historyError" variant="error" :description="historyError" action-label="重新加载" @action="load()"/>
   <FriendlyState v-else-if="!rows.length && loading" variant="loading"/>
-  <FriendlyState v-else-if="!rows.length && lastQuery" variant="search" title="没有找到调阅记录" action-label="清空搜索" @action="query=''; load(false)"/>
+  <FriendlyState v-else-if="!rows.length && lastQuery" variant="search" title="没有找到调阅记录" action-label="清空搜索" @action="query=''; load()"/>
   <FriendlyState v-else-if="!rows.length" variant="incoming" title="还没有成功调阅的病历"/>
-  <el-table v-else :data="rows" v-loading="loading">
+  <CollectionTable v-else :data="rows" :loading="loading" :page="page" :has-next="hasNext" label="调阅记录分页" @update:page="goTo">
     <el-table-column prop="shareCode" label="病历编号" min-width="230"/>
     <el-table-column label="版本" width="75"><template #default="{row}">v{{ row.versionNo }}</template></el-table-column>
     <el-table-column label="最近调阅" min-width="155"><template #default="{row}">{{ formatDateTime(row.lastOpenedAt) }}</template></el-table-column>
     <el-table-column label="操作" width="100"><template #default="{row}"><el-button link type="primary" :disabled="opening" @click="open(row.shareCode)">查看病历</el-button></template></el-table-column>
-  </el-table>
-  <el-button v-if="more && !historyError && !opening" link @click="load(true)" :loading="loading">加载更多</el-button>
+  </CollectionTable>
   <el-dialog v-model="visible" title="查看病历" width="min(800px, 94vw)" @closed="release">
     <template v-if="report">
       <el-alert v-if="receiptError" title="病历已打开，调阅历史待同步" type="warning" :closable="false"><el-button link @click="acknowledge">重试记录</el-button></el-alert>
@@ -37,15 +36,19 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { Refresh, Search } from '@element-plus/icons-vue'
 import FriendlyState from '@/components/friendly-state/index.vue'
 import CollectionToolbar from '@/components/collection-toolbar/index.vue'
+import CollectionTable from '@/components/collection-table/index.vue'
+import { useReportPages } from './useReportPages'
 import { desktop, openReport, openedHistory, message } from '@/api/privacy/referral'
 
 const route = useRoute()
-const input = ref(''), rows = ref([]), query = ref(''), more = ref(false)
-const loading = ref(false), opening = ref(false), historyError = ref(''), receiptError = ref(false)
+const { query, lastQuery, rows, page, hasNext, loading, error: historyError, load, goTo } = useReportPages(
+    openedHistory,
+    row => ({ beforeTime: row.lastOpenedAt, beforeId: row.id })
+)
+const input = ref(''), opening = ref(false), receiptError = ref(false)
 const visible = ref(false), report = ref(null), index = ref(0)
 const textContent = ref(null), previewType = ref(''), url = ref('')
-const lastQuery = ref('')
-let mounted = true, previewNo = 0, requestNo = 0
+let mounted = true, previewNo = 0
 
 watch(() => route.query.code, code => {
     if (typeof code === 'string') input.value = code
@@ -63,26 +66,6 @@ function release() {
     clearPreview()
     if (report.value) desktop().closeSchemeOneReport(report.value.id)
     report.value = null
-}
-
-async function load(append = false) {
-    if (append && loading.value) return
-    const current = ++requestNo
-    loading.value = true
-    historyError.value = ''
-    try {
-        if (!append) lastQuery.value = query.value
-        const last = append && rows.value.at(-1)
-        const cursor = last ? { beforeTime: last.lastOpenedAt, beforeId: last.id } : {}
-        const page = await openedHistory({ query: lastQuery.value, ...cursor })
-        if (current !== requestNo) return
-        rows.value = append ? rows.value.concat(page) : page
-        more.value = page.length === 30
-    } catch (e) {
-        if (current === requestNo) historyError.value = message(e)
-    } finally {
-        if (current === requestNo) loading.value = false
-    }
 }
 
 async function open(code) {
@@ -115,7 +98,7 @@ async function acknowledge() {
     try {
         await desktop().acknowledgeSchemeOneReport(id)
         if (report.value?.id === id) receiptError.value = false
-        if (mounted) await load(false)
+        if (mounted) await load()
     } catch {
         if (report.value?.id === id) receiptError.value = true
     }
@@ -149,7 +132,7 @@ async function save() {
     }
 }
 
-onMounted(() => load(false))
+onMounted(load)
 onBeforeUnmount(() => {
     mounted = false
     release()
