@@ -1,4 +1,4 @@
-import { createJavaRpc } from './javaRpc.js';
+import { createJavaRpc, javaPath } from './javaRpc.js';
 import { app, ipcMain, safeStorage } from 'electron';
 import { promises as fs } from 'fs';
 import { randomUUID } from 'crypto';
@@ -7,10 +7,9 @@ import { FileController } from './fileController.js';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
-const resourceDirectory = fileURLToPath(new URL('../res/', import.meta.url));
-const javaExecutable = process.env.JAVA_HOME
-    ? path.join(process.env.JAVA_HOME, 'bin', process.platform === 'win32' ? 'java.exe' : 'java')
-    : 'java';
+// Java 子进程只能读取真实文件，安装版把 JAR 和公开配对参数放在 asar 外。
+const resourceDirectory = app.isPackaged ? path.join(process.resourcesPath, 'crypto') : fileURLToPath(new URL('../res/', import.meta.url));
+const javaExecutable = javaPath(app.isPackaged, process.env.JAVA_HOME);
 const legacy = createJavaRpc(javaExecutable, ['-Dfile.encoding=UTF-8', '-jar', path.join(resourceDirectory, 'CPABE.jar')]);
 legacy.start();
 app.on('before-quit', legacy.close);

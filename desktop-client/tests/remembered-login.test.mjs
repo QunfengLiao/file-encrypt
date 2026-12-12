@@ -138,6 +138,10 @@ test('desktop IPC accepts only the application main frame', () => {
         assert.equal(isTrustedLoginSender(sender(url)), false)
     }
     assert.equal(isTrustedLoginSender(sender('http://localhost:3000', false)), false)
+    assert.equal(isTrustedLoginSender(sender('https://medilink.localhost/login'), true), true)
+    assert.equal(isTrustedLoginSender(sender('http://localhost:3000/login'), true), false)
+    assert.equal(isTrustedLoginSender(sender('https://medilink.localhost.evil.test'), true), false)
+    assert.equal(isTrustedLoginSender(sender('https://medilink.localhost', false), true), false)
 })
 
 const loginScript = readFileSync(new URL('../src/views/login/index.vue', import.meta.url), 'utf8')

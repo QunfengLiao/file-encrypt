@@ -1,7 +1,9 @@
 {
   "name": "gp",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
+  "description": "医联 MediLink 跨机构远程会诊桌面客户端",
+  "author": "QunfengLiao",
   "type": "module",
   "main": "electron/main.js",
   "scripts": {
@@ -12,46 +14,63 @@
     "sync:prd": "node scripts/sync-prd.mjs",
     "preview": "vite preview",
     "start": "chcp 65001 && nodemon --exec electron . --watch ./ --ext .js,.html,.css,.json,.vue",
-    "dist": "electron-builder",
+    "dist": "npm run build && node scripts/prepare-runtime.mjs && electron-builder --publish never",
     "test:remember-login": "node --test tests/remembered-login.test.mjs"
   },
   "dependencies": {
+    "axios": "^1.7.9",
+    "electron-store": "^10.0.1",
+    "electron-win-state": "^1.1.22",
+    "extract-zip": "2.0.1"
+  },
+  "devDependencies": {
     "@fontsource-variable/inter": "^5.3.1",
     "@fontsource-variable/noto-sans-sc": "^5.3.2",
     "@lucide/vue": "^1.91.0",
     "@luohc92/vue3-image-viewer": "^1.0.3",
-    "axios": "^1.7.9",
+    "@vitejs/plugin-vue": "^5.2.1",
     "compare-versions": "^6.1.1",
     "core-js": "^3.39.0",
     "echarts": "^5.6.0",
-    "electron-store": "^10.0.1",
-    "electron-win-state": "^1.1.22",
+    "electron": "^33.2.1",
+    "electron-builder": "^26.0.12",
     "element-plus": "^2.9.1",
-    "extract-zip": "2.0.1",
+    "fake-indexeddb": "^6.2.7",
     "mcl-wasm": "^1.8.0",
     "motion-v": "^2.14.0",
+    "nodemon": "^3.1.9",
     "nprogress": "^0.2.0",
     "pinia": "^2.3.0",
+    "resedit": "^1.7.2",
     "simple-uploader.js": "^0.6.0",
     "spark-md5": "^3.0.2",
+    "unplugin-auto-import": "^0.19.0",
+    "unplugin-vue-components": "^0.28.0",
+    "vite": "^6.1.1",
     "vue": "^3.5.13",
     "vue-clipboard3": "^2.0.0",
     "vue-cookie": "^1.1.4",
     "vue-router": "^4.5.0"
   },
-  "devDependencies": {
-    "@vitejs/plugin-vue": "^5.2.1",
-    "electron": "^33.2.1",
-    "electron-builder": "^26.0.12",
-    "fake-indexeddb": "^6.2.7",
-    "nodemon": "^3.1.9",
-    "resedit": "^1.7.2",
-    "unplugin-auto-import": "^0.19.0",
-    "unplugin-vue-components": "^0.28.0",
-    "vite": "^6.1.1"
-  },
   "build": {
+    "directories": { "output": "dist-electron" },
+    "artifactName": "MediLink-${version}-${os}-${arch}.${ext}",
+    "files": [
+      "dist/**/*",
+      "electron/**/*.js",
+      "electron/res/medilink.ico",
+      "electron/res/medilink.png"
+    ],
     "extraResources": [
+      {
+        "from": "electron/res",
+        "to": "crypto",
+        "filter": ["CPABE.jar", "pairingParameters.properties"]
+      },
+      {
+        "from": "../crypto-cli/scheme-one/target/desktop-runtime",
+        "to": "runtime"
+      },
       {
         "from": "../crypto-cli/scheme-one/target/medilink-cpabe-s1.jar",
         "to": "medilink-cpabe-s1.jar"
@@ -65,9 +84,12 @@
       "target": "nsis"
     },
     "mac": {
+      "category": "public.app-category.medical",
       "target": "dmg"
     },
     "linux": {
+      "category": "Office",
+      "executableName": "medilink",
       "target": "AppImage"
     }
   }

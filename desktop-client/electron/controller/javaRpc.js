@@ -1,5 +1,11 @@
 import { spawn } from 'node:child_process'
 import { createInterface } from 'node:readline'
+import path from 'node:path'
+
+export function javaPath(packaged, home) {
+    const root = packaged ? path.join(process.resourcesPath, 'runtime') : home
+    return root ? path.join(root, 'bin', process.platform === 'win32' ? 'java.exe' : 'java') : 'java'
+}
 
 // 两种密码程序都使用逐行 JSON。一个请求号只接收启动它的进程的响应。
 export function createJavaRpc(java, args, cwd) {

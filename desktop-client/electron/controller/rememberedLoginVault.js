@@ -1,4 +1,5 @@
 const KEY = 'credential'
+export const packagedOrigin = 'https://medilink.localhost'
 
 function credential(value) {
     if (!value || typeof value.username !== 'string' || typeof value.password !== 'string' ||
@@ -6,10 +7,11 @@ function credential(value) {
     return { username: value.username, password: value.password }
 }
 
-export function isTrustedLoginSender(event) {
+export function isTrustedLoginSender(event, packaged = Boolean(process.versions.electron && !process.defaultApp)) {
     try {
-        return event.senderFrame === event.sender.mainFrame &&
-            ['http://localhost:3000', 'http://127.0.0.1:3000'].includes(new URL(event.senderFrame.url).origin)
+        if (event.senderFrame !== event.sender.mainFrame) return false
+        const origin = new URL(event.senderFrame.url).origin
+        return packaged ? origin === packagedOrigin : ['http://localhost:3000', 'http://127.0.0.1:3000'].includes(origin)
     } catch { return false }
 }
 

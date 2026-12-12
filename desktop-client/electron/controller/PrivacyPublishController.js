@@ -1,5 +1,5 @@
 import { app, ipcMain } from 'electron'
-import { createJavaRpc } from './javaRpc.js'
+import { createJavaRpc, javaPath } from './javaRpc.js'
 import { createReadStream, promises as fs } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -7,10 +7,10 @@ import axios from 'axios'
 import { FileController } from './fileController.js'
 import { isTrustedLoginSender } from './rememberedLoginVault.js'
 
-const schemeJar = process.env.MEDILINK_S1_JAR || (app.isPackaged
+const schemeJar = app.isPackaged
     ? path.join(process.resourcesPath, 'medilink-cpabe-s1.jar')
-    : fileURLToPath(new URL('../../../crypto-cli/scheme-one/target/medilink-cpabe-s1.jar', import.meta.url)))
-const java = process.env.MEDILINK_S1_JAVA_HOME ? path.join(process.env.MEDILINK_S1_JAVA_HOME, 'bin/java') : 'java'
+    : process.env.MEDILINK_S1_JAR || fileURLToPath(new URL('../../../crypto-cli/scheme-one/target/medilink-cpabe-s1.jar', import.meta.url))
+const java = javaPath(app.isPackaged, process.env.MEDILINK_S1_JAVA_HOME)
 export const cloud = process.env.MEDILINK_S1_CLOUD_URL || 'http://127.0.0.1:8083'
 
 const cryptoProcess = createJavaRpc(java, ['-Dfile.encoding=UTF-8', '-jar', schemeJar, 'client'])
