@@ -1,7 +1,9 @@
 package com.medilink.server.modules.privacy.mapper;
 
 import com.medilink.server.modules.privacy.entity.MlAppointmentRequest;
+import com.medilink.server.modules.user.admin.VO.UserInfoVO;
 import java.util.List;
+import java.util.Map;
 import org.apache.ibatis.annotations.Param;
 
 public interface MlAppointmentRequestMapper {
@@ -10,7 +12,9 @@ public interface MlAppointmentRequestMapper {
     MlAppointmentRequest byRef(@Param("actor") long actor, @Param("ref") String ref);
     MlAppointmentRequest result(@Param("id") long id);
     List<MlAppointmentRequest> list(@Param("doctor") Long doctor, @Param("hospitals") List<String> hospitals,
-                                    @Param("pendingOnly") boolean pendingOnly, @Param("offset") long offset);
+                                    @Param("queue") String queue, @Param("offset") long offset);
+    List<UserInfoVO> members(@Param("hospital") String hospital, @Param("keyword") String keyword, @Param("offset") long offset);
+    Map<String,Object> inboxCounts(@Param("hospitals") List<String> hospitals);
     void decide(@Param("id") long id, @Param("actor") long actor, @Param("status") String status,
                 @Param("reason") String reason, @Param("keyNo") Long keyNo, @Param("disabled") boolean disabled);
 }

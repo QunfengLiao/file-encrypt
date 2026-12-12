@@ -5,7 +5,6 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.medilink.core.utils.IdUtil;
 import com.medilink.core.utils.PasswordUtil;
-import com.medilink.server.modules.privacy.service.SchemeOneConfig;
 import com.medilink.server.modules.user.admin.service.AdminService;
 import com.medilink.server.modules.user.context.UserRegisterContext;
 import com.medilink.server.modules.user.entity.MlAttribute;
@@ -41,7 +40,6 @@ public class LocalDemoInitializer {
     private final IAttributeService attributeService;
     private final IUserAttributeService userAttributeService;
     private final ObjectMapper objectMapper;
-    private final SchemeOneConfig schemeOne;
 
     @Value("${medilink.local-demo-password}")
     private String demoPassword;
@@ -54,10 +52,6 @@ public class LocalDemoInitializer {
             JsonNode catalog = objectMapper.readTree(input);
             for (JsonNode item : catalog.get("attributes")) ensureAttribute(item);
             for (JsonNode item : catalog.get("users")) ensureUser(item);
-            if (schemeOne.getAdminHospitals().isEmpty()) {
-                schemeOne.getAdminHospitals().put(findUser("medadmin").getUserId(),
-                        java.util.Collections.singletonList(catalog.get("hospitals").get(0).asText()));
-            }
             log.info("Medical demo identities ready: {} accounts, {} attributes; all fictional.",
                     catalog.get("users").size(), catalog.get("attributes").size());
         }

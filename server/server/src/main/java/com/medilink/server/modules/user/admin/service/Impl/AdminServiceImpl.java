@@ -73,8 +73,10 @@ public class AdminServiceImpl implements AdminService {
      * @return
      */
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public Long register(UserRegisterContext userRegisterContext) {
         assembleUserEntity(userRegisterContext);
+        validateHospitalRole(userRegisterContext.getRole(), userRegisterContext.getAddAttributeEntityS());
         doRegister(userRegisterContext);
         createUserRootFolder(userRegisterContext);
         return userRegisterContext.getEntity().getUserId();
@@ -106,9 +108,20 @@ public class AdminServiceImpl implements AdminService {
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void updateUser(UserUpdateContext userUpdateContext) {
         assembleUpdateUserEntity(userUpdateContext);
+        validateHospitalRole(userUpdateContext.getRole(), userUpdateContext.getAddAttributeEntityS());
         doUpdate(userUpdateContext);
+    }
+
+    private void validateHospitalRole(String role, List<MlUserAttribute> attributes) {
+        if (!UserConstants.USER_ROLE_HOSPITAL_ADMIN.equals(role)) return;
+        if (attributes == null || attributes.isEmpty() || iAttributeService.lambdaQuery()
+                .eq(MlAttribute::getAttributeName, "医院")
+                .in(MlAttribute::getAttributeId, attributes.stream().map(MlUserAttribute::getAttributeRealId).collect(Collectors.toList()))
+                .count() != 1)
+            throw new MediLinkBusinessException("医院管理员须绑定一家医院");
     }
 
     @Override

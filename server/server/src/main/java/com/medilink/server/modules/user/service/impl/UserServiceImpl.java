@@ -84,12 +84,14 @@ public class UserServiceImpl extends ServiceImpl<MlUserMapper, MlUser> implement
     public String login(UserLoginContext userLoginContext) {
         checkLoginInfo(userLoginContext);
         generateAndSaveAccessToken(userLoginContext);
-        generateCPABESecretKey(userLoginContext);
+        if (!UserConstants.USER_ROLE_HOSPITAL_ADMIN.equals(userLoginContext.getEntity().getRole())) {
+            generateCPABESecretKey(userLoginContext);
+        }
         return userLoginContext.getAccessToken();
     }
 
     private void generateCPABESecretKey(UserLoginContext userLoginContext) {
-        Long userId = getMlUserByUsername(userLoginContext.getUsername()).getUserId();
+        Long userId = userLoginContext.getEntity().getUserId();
         List<UserAttributeVO> attributes = userAttributeService.getAttributeByUserId(
                 userId
         );

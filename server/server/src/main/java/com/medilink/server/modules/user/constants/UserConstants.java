@@ -29,6 +29,7 @@ public interface UserConstants {
      * 用户角色-管理员
      */
     String USER_ROLE_ADMIN = "admin";
+    String USER_ROLE_HOSPITAL_ADMIN = "hospital_admin";
 
     /**
      * 用户默认密码

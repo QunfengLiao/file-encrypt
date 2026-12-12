@@ -9,6 +9,11 @@ import com.medilink.server.modules.privacy.mapper.MlKeyVersionMapper;
 import com.medilink.server.modules.privacy.po.AppointmentRequestPO;
 import com.medilink.server.modules.privacy.po.AppointmentRequestPO.Kind;
 import com.medilink.server.modules.privacy.vo.KeyVersionVO;
+import com.medilink.server.modules.user.admin.service.AdminService;
+import com.medilink.server.modules.user.admin.VO.UserInfoVO;
+import com.medilink.server.modules.user.context.UserRegisterContext;
+import com.medilink.server.modules.user.entity.MlUser;
+import com.medilink.server.modules.user.service.IUserService;
 import com.medilink.server.modules.user.service.IAttributeService;
 import com.medilink.server.modules.user.vo.UserAttributeVO;
 import java.util.*;
@@ -26,29 +31,62 @@ public class AppointmentService {
     private final MlKeyVersionMapper keys;
     private final KeyVersionService versions;
     private final IAttributeService dictionary;
+    private final AdminService accounts;
+    private final IUserService users;
     private final TransactionTemplate tx;
 
     public AppointmentService(MlAppointmentRequestMapper requests, MlKeyVersionMapper keys, KeyVersionService versions,
-                              IAttributeService dictionary, PlatformTransactionManager manager) {
+                              IAttributeService dictionary, AdminService accounts, IUserService users, PlatformTransactionManager manager) {
         this.requests = requests;
         this.keys = keys;
         this.versions = versions;
         this.dictionary = dictionary;
+        this.accounts = accounts;
+        this.users = users;
         tx = new TransactionTemplate(manager);
         tx.setIsolationLevel(TransactionDefinition.ISOLATION_READ_COMMITTED);
     }
 
     public Object handle(AppointmentRequestPO input, long actor) {
+        long offset = (input.getPage() - 1L) * 20;
         switch (input.getOp()) {
             case CONTEXT: return tx.execute(s -> context(input, actor));
+            case MEMBERS: return requests.members(versions.adminHospitals(actor).get(0), input.getKeyword(), offset);
+            case ENROLL: return tx.execute(s -> enroll(actor, input.getUsername()));
             case LIST:
-                long offset = (input.getPage() - 1L) * 20;
-                if ("user".equals(keys.lockUser(actor))) return requests.list(actor, null, input.isPendingOnly(), offset);
-                return requests.list(null, versions.adminHospitals(actor), input.isPendingOnly(), offset);
+                String filter = input.isPendingOnly() ? "PENDING" : null;
+                if ("user".equals(keys.lockUser(actor))) return requests.list(actor, null, filter, offset);
+                return requests.list(null, versions.adminHospitals(actor), filter, offset);
+            case INBOX:
+                List<String> hospitals = versions.adminHospitals(actor);
+                String queue = input.getQueue() == AppointmentRequestPO.Queue.HANDLED ? "HANDLED" : "PENDING";
+                Map<String,Object> inbox = requests.inboxCounts(hospitals);
+                inbox.put("rows", requests.list(null, hospitals, queue, offset));
+                return inbox;
             case SUBMIT: return tx.execute(s -> create(input, actor, false));
             case PROCESS: return issue(tx.execute(s -> create(input, actor, true)));
             default: return issue(tx.execute(s -> review(input, actor)));
         }
+    }
+
+    private UserInfoVO enroll(long actor, String username) {
+        String hospital = versions.adminHospitals(actor).get(0);
+        if (username == null) throw new MediLinkBusinessException("请填写医生账号");
+        MlUser existing = users.lambdaQuery().eq(MlUser::getUsername, username).one();
+        UserInfoVO member = new UserInfoVO();
+        member.setUsername(username);
+        if (existing == null) {
+            UserRegisterContext registration = new UserRegisterContext();
+            registration.setUsername(username);
+            registration.setRole("user");
+            registration.setAttributeID(Collections.singletonList(IdUtil.encrypt(
+                    dictionary.getAttributeByNameAndValue("医院", hospital).getAttributeId())));
+            member.setUserId(accounts.register(registration));
+        } else {
+            if (!"user".equals(existing.getRole())) throw new MediLinkBusinessException("请选择医生账号");
+            member.setUserId(existing.getUserId());
+        }
+        return member;
     }
 
     private Map<String,Object> context(AppointmentRequestPO input, long actor) {

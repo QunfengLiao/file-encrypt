@@ -11,6 +11,7 @@ import com.medilink.server.modules.privacy.entity.MlKeyVersion;
 import com.medilink.server.modules.privacy.mapper.MlKeyVersionMapper;
 import com.medilink.server.modules.privacy.po.KeyVersionPO;
 import com.medilink.server.modules.privacy.vo.KeyVersionVO;
+import com.medilink.server.modules.user.constants.UserConstants;
 import com.medilink.server.modules.user.service.IAttributeService;
 import com.medilink.server.modules.user.service.IUserAttributeService;
 import com.medilink.server.modules.user.vo.UserAttributeVO;
@@ -141,9 +142,12 @@ public class KeyVersionService {
     }
 
     List<String> adminHospitals(long actor) {
-        List<String> scope = config.getAdminHospitals().get(actor);
-        if (scope == null || scope.isEmpty() || !"admin".equals(keys.lockUser(actor)))
-            throw new MediLinkBusinessException("需要本院 TA 管理员权限");
+        if (!UserConstants.USER_ROLE_HOSPITAL_ADMIN.equals(keys.lockUser(actor)))
+            throw new MediLinkBusinessException("需要医院管理员权限");
+        List<String> scope = memberships.getAttributeByUserId(actor).stream()
+                .filter(a -> "医院".equals(a.getAttributeName())).map(UserAttributeVO::getAttributeValue)
+                .distinct().collect(Collectors.toList());
+        if (scope.size() != 1) throw new MediLinkBusinessException("医院管理员须绑定一家医院");
         return scope;
     }
 

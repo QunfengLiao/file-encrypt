@@ -25,16 +25,34 @@
     <select id="result" resultType="com.medilink.server.modules.privacy.entity.MlAppointmentRequest">
         <include refid="history"/> WHERE a.id=#{id}
     </select>
+    <sql id="hospitalScope">
+        a.hospital IN <foreach collection="hospitals" item="h" open="(" close=")" separator=",">#{h}</foreach>
+    </sql>
+    <select id="members" resultType="com.medilink.server.modules.user.admin.VO.UserInfoVO">
+        SELECT u.user_id, u.username FROM `ml_user` u WHERE u.role='user' AND (
+            EXISTS (SELECT 1 FROM `ml_user_attribute` m JOIN `ml_attribute` h ON h.attribute_id=m.attribute_real_id
+                    WHERE m.user_id=u.user_id AND h.attribute_name='医院' AND h.attribute_value=#{hospital})
+            OR EXISTS (SELECT 1 FROM `ml_appointment_request` a WHERE a.doctor_user_id=u.user_id
+                       AND a.hospital=#{hospital} AND a.status='APPROVED'))
+        <if test="keyword != null and keyword != ''">AND LOCATE(#{keyword}, u.username) > 0</if>
+        ORDER BY u.username LIMIT 21 OFFSET #{offset}
+    </select>
+    <select id="inboxCounts" resultType="map">
+        SELECT COUNT(CASE WHEN a.status='PENDING' THEN 1 END) AS pending,
+               COUNT(CASE WHEN a.status IN ('APPROVED','REJECTED') THEN 1 END) AS handled
+        FROM `ml_appointment_request` a WHERE <include refid="hospitalScope"/>
+    </select>
     <select id="list" resultType="com.medilink.server.modules.privacy.entity.MlAppointmentRequest">
         <include refid="history"/>
         <choose>
             <when test="doctor != null">WHERE a.doctor_user_id=#{doctor}</when>
-            <otherwise>WHERE a.hospital IN
-                <foreach collection="hospitals" item="h" open="(" close=")" separator=",">#{h}</foreach>
-            </otherwise>
+            <otherwise>WHERE <include refid="hospitalScope"/></otherwise>
         </choose>
-        <if test="pendingOnly">AND a.status='PENDING'</if>
-        ORDER BY a.id DESC LIMIT 20 OFFSET #{offset}
+        <choose>
+            <when test="queue == 'PENDING'">AND a.status='PENDING'</when>
+            <when test="queue == 'HANDLED'">AND a.status IN ('APPROVED','REJECTED')</when>
+        </choose>
+        ORDER BY <if test="queue == 'HANDLED'">a.decided_at DESC,</if> a.id DESC LIMIT 20 OFFSET #{offset}
     </select>
     <update id="decide">
         UPDATE `ml_appointment_request` SET status=#{status}, reviewer_user_id=#{actor}, reason=#{reason},
