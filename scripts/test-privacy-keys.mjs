@@ -242,11 +242,14 @@ test('T05 院端按完整任职签发，本人同步，调岗后用新钥调阅'
             await desktop.page.getByRole('button', { name: '同步任职私钥' }).click();
             await desktop.page.getByText('当前任职已停用', { exact: true }).waitFor();
         }
-        // 预置另一家医院已经核实的任职，验证本院对兼任医生的管理范围。
+        // 由外院办理第二家医院的任职，旧属性中仍然只有本院。
         const outside = ['海川大学附属第一医院', '精神科', '主任医师'];
-        sql('INSERT INTO ml_key_version (user_id,subject_ref,scheme_type,scope_ref,key_no,params_id,status,live_slot,key_meta_json,expires_at) '
-            + "SELECT user_id,subject_ref,scheme_type,scope_ref,7,params_id,'VALID',1,'"
-            + JSON.stringify([outside]) + "',DATE_ADD(UTC_TIMESTAMP(),INTERVAL 1 DAY)" + dbKeys + ' AND key_no=6');
+        const appointment = (token, body) => api('/privacy/appointment-requests', token, body);
+        const processJob = async (actor, kind, number, status, fromJob, toJob) =>
+            ok(await appointment(actor, { op: 'PROCESS', kind, userId, expectedKeyNo: number, expectedStatus: status,
+                fromJob, toJob, requestRef: randomBytes(10).toString('hex') }));
+        assert.equal(ok(await appointment(otherAdmin, { op: 'ENROLL', username })).userId, userId);
+        assert.equal((await processJob(otherAdmin, 'ENTRY', 6, 'REVOKED', null, outside)).resultKeyNo, 7);
         assert.deepEqual((await view()).appointments, []);
         assert.deepEqual(ok(await change(7, 'VALID', [sleep])).appointments, [sleep]);
         assert.equal((await sync()).bundle.appointments.length, 2);
@@ -255,7 +258,6 @@ test('T05 院端按完整任职签发，本人同步，调岗后用新钥调阅'
         assert.deepEqual(remaining.appointments, []);
         assert.deepEqual((await sync()).bundle.appointments, [outside]);
 
-        const appointment = (token, body) => api('/privacy/appointment-requests', token, body);
         const entry = { op: 'PROCESS', kind: 'ENTRY', userId, toJob: sleep,
             expectedKeyNo: 9, expectedStatus: 'VALID', requestRef: 'entry-' + username };
         const concurrent = await Promise.all([appointment(admin, entry), appointment(admin, entry)]);
@@ -266,6 +268,8 @@ test('T05 院端按完整任职签发，本人同步，调岗后用新钥调阅'
         const leave = { op: 'SUBMIT', kind: 'LEAVE', fromJob: sleep, expectedKeyNo: 10,
             expectedStatus: 'VALID', requestRef: 'leave-' + username };
         const ownRequest = ok(await appointment(doctor, leave));
+        assert.equal(ok(await appointment(doctor, leave)).requestId, ownRequest.requestId);
+        assert.match((await appointment(doctor, { ...leave, requestRef: 'duplicate-' + username })).message, /等待办理/);
         const outsideRequest = ok(await appointment(doctor, { ...leave, fromJob: outside, requestRef: 'outside-' + username }));
         assert.notEqual((await appointment(admin, { op: 'APPROVE', requestId: outsideRequest.requestId })).code, 0);
         assert.notEqual((await appointment(doctor, { op: 'APPROVE', requestId: ownRequest.requestId })).code, 0);
@@ -297,6 +301,11 @@ test('T05 院端按完整任职签发，本人同步，调岗后用新钥调阅'
             assert.ok(done.rows.every(row => row.hospital === hospital && row.status !== 'PENDING'));
             assert.ok(done.rows.some(row => row.requestId === ownRequest.requestId && row.issuance === 'WAITING'));
             assert.equal(versionStatus(10), 'REVOKED');
+            const stale = ok(await appointment(otherAdmin, { op: 'INBOX', queue: 'HANDLED' })).rows
+                .find(row => row.requestId === outsideRequest.requestId);
+            assert.equal(stale.status, 'REJECTED');
+            assert.match(stale.reason, /版本已变更/);
+            assert.notEqual((await appointment(otherAdmin, { op: 'APPROVE', requestId: stale.requestId })).code, 0);
             if (desktop) {
                 await desktop.page.getByRole('button', { name: '刷新任职记录' }).click();
                 await desktop.page.getByText('已通过 · 待签发', { exact: true }).waitFor();
@@ -318,6 +327,37 @@ test('T05 院端按完整任职签发，本人同步，调岗后用新钥调阅'
         assert.equal((await sync()).status, 'EXPIRED');
         assert.notEqual((await change(11, 'EXPIRED', [])).code, 0);
         assert.equal((await view()).keyNo, 11);
+
+        await processJob(otherAdmin, 'RENEW', 11, 'EXPIRED', outside, outside);
+        await processJob(admin, 'ENTRY', 12, 'VALID', null, sleep);
+        assert.deepEqual((await sync()).bundle.appointments.sort(), [sleep, outside].sort());
+        const expire = async number => {
+            sql('UPDATE ml_key_version SET expires_at=UTC_TIMESTAMP()' + ownKeys + ' AND key_no=' + number);
+            assert.equal((await sync()).status, 'EXPIRED');
+        };
+        await expire(13);
+        await processJob(admin, 'RENEW', 13, 'EXPIRED', sleep, sleep);
+        assert.deepEqual((await sync()).bundle.appointments, [sleep]);
+        const submit = async (number, ref, options = {}) => ok(await appointment(doctor, {
+            ...leave, expectedKeyNo: number, requestRef: ref + username, ...options
+        }));
+        const state = async row => ok(await appointment(doctor, { op: 'LIST' })).find(r => r.requestId === row.requestId);
+        const oldEntry = await submit(14, 'before-entry');
+        await processJob(otherAdmin, 'ENTRY', 14, 'VALID', null, outside);
+        assert.equal((await state(oldEntry)).status, 'REJECTED');
+        await expire(15);
+        ok(await change(15, 'EXPIRED', [sleep]));
+        assert.deepEqual((await sync()).bundle.appointments, [sleep]);
+        await processJob(otherAdmin, 'ENTRY', 16, 'VALID', null, outside);
+        await expire(17);
+        const transfer = await submit(17, 'transfer', { kind: 'TRANSFER', expectedStatus: 'EXPIRED', toJob: psychiatry });
+        ok(await appointment(admin, { op: 'APPROVE', requestId: transfer.requestId }));
+        assert.deepEqual((await sync()).bundle.appointments, [psychiatry]);
+        await processJob(otherAdmin, 'ENTRY', 18, 'VALID', null, outside);
+        await expire(19);
+        await processJob(admin, 'ENTRY', 19, 'EXPIRED', null, sleep);
+        assert.deepEqual((await sync()).bundle.appointments, [sleep]);
+        t.diagnostic('两院兼任到期后，续签、直接变更、转岗和入岗均只签发本次核实的本院岗位。');
     } finally {
         if (desktop) await desktop.app.close();
         if (userId && /^\d+$/.test(nativeId)) {

@@ -13,6 +13,14 @@
     <select id="byRef" resultType="com.medilink.server.modules.privacy.entity.MlAppointmentRequest">
         SELECT * FROM `ml_appointment_request` WHERE initiator_user_id = #{actor} AND request_ref = #{ref}
     </select>
+    <select id="hasPending" resultType="boolean">
+        SELECT EXISTS(SELECT 1 FROM `ml_appointment_request`
+            WHERE doctor_user_id=#{doctor} AND hospital=#{hospital} AND status='PENDING')
+    </select>
+    <update id="rejectPending">
+        UPDATE `ml_appointment_request` SET status='REJECTED', reason=#{reason}, decided_at=UTC_TIMESTAMP()
+        WHERE doctor_user_id=#{doctor} AND status='PENDING'
+    </update>
     <sql id="history">
         SELECT a.*, d.username doctor_name, r.username reviewer_name,
             CASE WHEN a.result_key_no IS NULL THEN NULL WHEN a.key_disabled THEN 'DISABLED'

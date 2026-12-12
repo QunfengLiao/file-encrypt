@@ -83,7 +83,10 @@ public class KeyVersionService {
             if (requested == null || input.getExpectedKeyNo() == null || input.getExpectedStatus() == null)
                 throw new MediLinkBusinessException("请提交任职列表和编辑时的密钥版本");
             Set<List<String>> merged = new TreeSet<>(JOB_ORDER);
-            before.stream().filter(job -> !hospitals.contains(job.get(0))).forEach(merged::add);
+            boolean expired = latest != null && "EXPIRED".equals(latest.getStatus());
+            if (!expired) before.stream().filter(job -> !hospitals.contains(job.get(0))).forEach(merged::add);
+            else if (requested.isEmpty() && before.stream().noneMatch(job -> hospitals.contains(job.get(0))))
+                throw new MediLinkBusinessException("请选择本院需要续签的任职");
             List<Set<String>> choices = new ArrayList<>();
             for (String name : NAMES)
                 choices.add(dictionary.getAttributeValueByName(name).stream().map(UserAttributeVO::getAttributeValue).collect(Collectors.toSet()));
@@ -97,21 +100,19 @@ public class KeyVersionService {
                 merged.add(job);
             }
             List<List<String>> after = new ArrayList<>(merged);
-            if (latest != null && "EXPIRED".equals(latest.getStatus()) && requested.isEmpty()
-                    && !after.isEmpty() && before.equals(after))
-                throw new MediLinkBusinessException("请选择本院需要续签的任职");
             replace(input, target, latest, before, after);
             MlKeyVersion updated = current(target);
             // 兼容旧管理员客户端。直接办理的任职与医院决定在同一事务内留档。
             KeyVersionVO old = summary(latest), result = summary(updated);
             if (old.getKeyNo() != result.getKeyNo() || !old.getStatus().equals(result.getStatus())) {
-                boolean renewal = before.equals(after);
+                invalidatePending(target);
                 for (List<String> job : before) {
-                    if (!merged.contains(job)) recordDirect(target, actor, "LEAVE", job, null, old, result);
+                    if (hospitals.contains(job.get(0)) && !merged.contains(job))
+                        recordDirect(target, actor, "LEAVE", job, null, old, result);
                 }
                 for (List<String> job : merged) {
                     if (!before.contains(job)) recordDirect(target, actor, "ENTRY", null, job, old, result);
-                    else if (renewal && hospitals.contains(job.get(0)))
+                    else if (expired)
                         recordDirect(target, actor, "RENEW", job, job, old, result);
                 }
             }
@@ -176,8 +177,12 @@ public class KeyVersionService {
         keys.reserve(next, config.getValidityDays());
     }
 
+    void invalidatePending(long doctor) {
+        requests.rejectPending(doctor, "任职版本已变更，申请自动失效，请按当前任职重新提交");
+    }
+
     MlKeyVersion current(long user) {
-        keys.expire(user);
+        if (keys.expire(user) > 0) invalidatePending(user);
         return keys.latest(user);
     }
 

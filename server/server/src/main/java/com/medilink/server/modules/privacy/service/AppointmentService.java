@@ -136,6 +136,8 @@ public class AppointmentService {
         MlKeyVersion current = versions.current(doctor);
         KeyVersionVO before = versions.summary(current);
         checkVersion(before, input.getExpectedKeyNo(), input.getExpectedStatus());
+        if (!direct && requests.hasPending(doctor, hospital))
+            throw new MediLinkBusinessException("本院已有待处理的申请，请等待办理完成后再提交");
         MlAppointmentRequest row = MlAppointmentRequest.create(doctor, actor, input.getRequestRef(), kind.name(), from, to, before);
         List<List<String>> after = changedJobs(row, current);
         requests.insert(row);
@@ -145,9 +147,12 @@ public class AppointmentService {
 
     private MlAppointmentRequest review(AppointmentRequestPO input, long actor) {
         List<String> scope = versions.adminHospitals(actor);
-        MlAppointmentRequest row = requests.lock(IdUtil.decrypt(input.getRequestId()));
+        MlAppointmentRequest row = requests.result(IdUtil.decrypt(input.getRequestId()));
         if (row == null) throw new MediLinkBusinessException("未找到任职申请");
         requireHospital(scope, row.getHospital());
+        // 与直接办理、改角色保持相同加锁顺序，先锁医生，再锁该医生的申请。
+        keys.lockUser(row.getDoctorUserId());
+        row = requests.lock(row.getId());
         boolean approve = input.getOp() == AppointmentRequestPO.Operation.APPROVE;
         if (!"PENDING".equals(row.getStatus())) {
             if (!row.getStatus().equals(approve ? "APPROVED" : "REJECTED"))
@@ -171,6 +176,8 @@ public class AppointmentService {
         List<List<String>> jobs = new ArrayList<>(versions.appointments(current));
         List<String> from = row.getFromJob(), to = row.getToJob();
         if (from != null && !jobs.remove(from)) throw new MediLinkBusinessException("原任职已变更，请重新核对");
+        // 到期快照只供核对原岗位。新版本只包含本次明确核实的岗位。
+        if (current != null && "EXPIRED".equals(current.getStatus())) jobs.clear();
         if (to != null) {
             if (!values("医院").contains(to.get(0)) || !values("科室").contains(to.get(1)) || !values("职称").contains(to.get(2)))
                 throw new MediLinkBusinessException("请选择字典中的医院、科室和职称");
@@ -188,6 +195,7 @@ public class AppointmentService {
         versions.reserve(row.getDoctorUserId(), current, after);
         long keyNo = after.isEmpty() ? current.getKeyNo() : row.getExpectedKeyNo() + 1;
         requests.decide(row.getId(), actor, "APPROVED", null, keyNo, after.isEmpty());
+        versions.invalidatePending(row.getDoctorUserId());
     }
 
     private MlAppointmentRequest issue(MlAppointmentRequest row) {

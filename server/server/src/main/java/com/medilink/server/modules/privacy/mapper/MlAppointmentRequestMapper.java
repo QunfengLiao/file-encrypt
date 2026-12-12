@@ -10,6 +10,8 @@ public interface MlAppointmentRequestMapper {
     void insert(MlAppointmentRequest request);
     MlAppointmentRequest lock(@Param("id") long id);
     MlAppointmentRequest byRef(@Param("actor") long actor, @Param("ref") String ref);
+    boolean hasPending(@Param("doctor") long doctor, @Param("hospital") String hospital);
+    void rejectPending(@Param("doctor") long doctor, @Param("reason") String reason);
     MlAppointmentRequest result(@Param("id") long id);
     List<MlAppointmentRequest> list(@Param("doctor") Long doctor, @Param("hospitals") List<String> hospitals,
                                     @Param("queue") String queue, @Param("offset") long offset);
