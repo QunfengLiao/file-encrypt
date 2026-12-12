@@ -42,8 +42,8 @@ async function openReview(page,tab='演示设置') {
 }
 async function role(page,id) {
   await openReview(page);
-  await page.getByLabel('切换模拟医生账号').selectOption(id);
-  assert.deepEqual(await page.locator('#navigation .nav-item').allTextContents(),navLabels);
+  await page.getByLabel('切换模拟账号').selectOption(id);
+  assert.deepEqual(await page.locator('#navigation .nav-item').allTextContents(),id==='hospital'?['任职审批']:navLabels);
 }
 async function closeReview(page) {await button(drawer(page),'关闭评审面板').click();}
 async function nav(page,name) {
@@ -93,14 +93,18 @@ async function checkFailure(page,heading,reason) {
 async function checkPolicy(page,code,{hospital='市第一人民医院',department='精神科',titles=exampleTitles,imageName}={}) {
   assert.equal(await button(page,'查看密文').count(),0);
   await button(page.locator(`[data-record="${code}"]`),'查看策略').click();
-  await title(page,'访问策略');
-  const dialog=modal(page),tree=dialog.getByRole('list',{name:'访问策略树',exact:true});
+  await title(page,'查看访问策略');
+  const dialog=modal(page),tree=dialog.locator('medilink-access-tree');
   assert.ok((await dialog.innerText()).includes(code));
-  assert.equal(await tree.locator(':scope > li > ul > li').count(),3);
-  assert.deepEqual(await tree.locator('.policy-gate b').allTextContents(),titles.length>1?['AND','OR']:['AND']);
-  assert.deepEqual(await tree.locator('.policy-leaf strong').allTextContents(),[hospital,department,...titles]);
-  if (titles.length>1)
-    assert.deepEqual(await tree.locator(':scope > li > ul > li:last-child ul strong').allTextContents(),titles);
+  await tree.locator('svg text').first().waitFor();
+  const model=await tree.evaluate(el=>el.treeData);
+  assert.equal(model.name,'AND');assert.equal(model.children.length,3);
+  const leaves=['医院 · '+hospital,'科室 · '+department,...titles.map(t=>'职称 · '+t)];
+  const rank=model.children[2];
+  if (titles.length>1) assert.equal(rank.name,'OR');
+  assert.deepEqual([model.children[0].name,model.children[1].name,...(rank.children||[rank]).map(n=>n.name)],leaves);
+  const labels=(await tree.locator('svg text').allTextContents()).join('').replace(/\s+/g,'');
+  for (const name of ['AND',...leaves]) assert.ok(labels.includes(name.replace(/\s+/g,'')),name);
   assert.ok((await dialog.locator('figcaption').innerText()).includes(`${hospital} · ${department} · ${titles.join('、')}`));
   assert.equal(await dialog.locator('input,select,textarea').count(),0);
   await layout(page);
@@ -333,7 +337,8 @@ async function mobile(browser) {
   await p.setViewportSize({width:390,height:844});await button(p,'展开导航').click();
   await screenshot(p,'mobile-menu');
   for(const name of navLabels)assert.ok(await button(p.getByRole('navigation',{name:'主导航'}),name).isVisible());
-  await button(p.getByRole('navigation',{name:'主导航'}),'访问控制').click();assert.match(await p.locator('#main').innerText(),/精神科 \/ 睡眠医学科/);
+  await button(p.getByRole('navigation',{name:'主导航'}),'访问控制').click();
+  for (const name of ['精神科','睡眠医学科']) await p.locator('#main medilink-access-tree svg').getByText(name,{exact:true}).waitFor();
   await context.close();ok('手机完成共享和一键调阅，六种宽度无页面横向溢出，手机导航保留十个入口');
 }
 async function lifecycle(browser) {
@@ -412,7 +417,15 @@ async function lifecycle(browser) {
 
   await openAs('zhao');await successful(code);
   const priorRead=(await snapshot()).history.zhao[code];
-  await openReview(owner);await button(drawer(owner),'结束赵医生的精神科兼任').click();
+  await nav(reader,'访问控制');await button(reader,'申请结束精神科兼任').click();
+  await role(owner,'hospital');await closeReview(owner);
+  await button(owner,'待处理（1）').waitFor();
+  assert.equal(await button(owner,'申请结束精神科兼任').count(),0);
+  await button(owner,'驳回').click();await owner.getByLabel('驳回原因').fill('请核对任职');
+  await button(modal(owner),'确认驳回').click();
+  await button(owner,'已办理（1）').click();await owner.getByRole('row').filter({hasText:'请核对任职'}).waitFor();
+  await button(reader,'申请结束精神科兼任').click();await nav(reader,'接收的共享');
+  await button(owner,'待处理（1）').click();
   // 先将岗位变更排入写锁，再让使用旧钥的请求等待放行，固定两项业务操作的先后顺序。
   const lockName='medilink-record-workspace-v2';
   const waitForQueued=mode=>reader.evaluate(async ({name,mode})=>{
@@ -427,13 +440,15 @@ async function lifecycle(browser) {
     navigator.locks.request(name,()=>new Promise(release=>{window.endDemoTestLock=release;held();}));
   }),lockName);
   try {
-    await button(modal(owner),'保存岗位变更').click();
+    await button(owner,'批准').click();
     await waitForQueued('exclusive');
     await read(reader,code);
     await waitForQueued('shared');
   } finally {await reader.evaluate(()=>window.endDemoTestLock());}
   await checkFailure(reader,'无法调阅病历',/旧钥已停用/);
-  await button(modal(reader),'知道了').click();await closeReview(owner);
+  await button(modal(reader),'知道了').click();
+  await button(owner,'已办理（2）').click();await owner.getByRole('row').filter({hasText:'已通过'}).waitFor();
+  await role(owner,'sender');await closeReview(owner);
   const withheld=(await snapshot()).records[code].requests.at(-1);
   assert.equal(withheld.operation,'partialDecrypt');assert.equal(withheld.partialResult,undefined);
   await button(row(reader,code),'查看病历').click();await checkFailure(reader,'无法调阅病历',/属性不满足/);
@@ -441,7 +456,11 @@ async function lifecycle(browser) {
   checkAttempts((await snapshot()).records[code].requests,[2,3],false);
   await button(modal(reader),'知道了').click();
   assert.equal((await snapshot()).history.zhao[code],priorRead);
-  await reader.reload();await nav(reader,'访问控制');assert.doesNotMatch(await reader.locator('#main').innerText(),/精神科/);
+  await reader.reload();await nav(reader,'访问控制');
+  const identity=reader.locator('section.panel').filter({has:reader.getByRole('heading',{name:'我的身份属性'})});
+  const attributeLabels=identity.locator('medilink-access-tree svg text');
+  await identity.locator('medilink-access-tree svg').getByText('睡眠医学科',{exact:true}).waitFor();
+  assert.ok(!(await attributeLabels.allTextContents()).includes('精神科'));
   await openAs('liu');await successful(code);await successful(strict);
   ok('调岗先于放行时旧钥拿不到半解密结果；赵医生下次同步 K4 后受阻，刘主任仍能同码复核');
 
@@ -516,8 +535,8 @@ async function legacyAndFiles(browser) {
   const previous=await createPage(previousContext,entry+'?emr='+old.code);
   await nav(previous,'发起的共享');await checkPolicy(previous,old.code,{titles:['主治医师','副主任医师','主任医师']});
   await button(previous.locator(`[data-record="${incompleteCode}"]`),'查看策略').click();
-  await title(previous,'访问策略');assert.match(await modal(previous).innerText(),/缺少完整的发布策略/);
-  assert.equal(await modal(previous).getByRole('list',{name:'访问策略树'}).count(),0);
+  await title(previous,'查看访问策略');assert.match(await modal(previous).innerText(),/缺少完整的发布策略/);
+  assert.equal(await modal(previous).locator('medilink-access-tree').count(),0);
   await button(modal(previous),'完成').click();
   await role(previous,'zhao');await closeReview(previous);await nav(previous,'接收的共享');
   assert.equal(await previous.locator('[data-record]').count(),1);

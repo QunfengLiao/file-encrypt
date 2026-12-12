@@ -9,6 +9,7 @@
     "dev": "vite",
     "build": "vite build",
     "sync:icon": "electron scripts/sync-icon.cjs",
+    "sync:prd": "node scripts/sync-prd.mjs",
     "preview": "vite preview",
     "start": "chcp 65001 && nodemon --exec electron . --watch ./ --ext .js,.html,.css,.json,.vue",
     "dist": "electron-builder",
