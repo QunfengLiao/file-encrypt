@@ -134,6 +134,11 @@ public class CloudPackages {
     public JsonNode internal(String credential, JsonNode in) {
         trust.authenticate(credential);
         String code = in.path("shareCode").asText(), op = in.path("op").asText();
+        if ("OPEN_COUNT".equals(op)) {
+            Long opened = db.queryForObject("SELECT COUNT(*) FROM `ml_cloud_open_history` "
+                    + "WHERE subject_ref=? AND scheme_type='CPABE_S1'", Long.class, in.path("subjectRef").asText());
+            return JSON.createObjectNode().put("opened", opened.longValue());
+        }
         if ("OPENED".equals(op)) {
             JsonNode codes = in.path("codes");
             require(codes.isArray() && codes.size() > 0 && codes.size() <= 100, "查询的编号数无效");

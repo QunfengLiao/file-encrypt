@@ -18,6 +18,7 @@ public interface MlAppointmentRequestMapper {
     List<MlAppointmentRequest> list(@Param("doctor") Long doctor, @Param("hospitals") List<String> hospitals,
                                     @Param("queue") String queue, @Param("offset") long offset);
     List<UserInfoVO> members(@Param("hospital") String hospital, @Param("keyword") String keyword, @Param("offset") long offset);
+    long countMembers(@Param("hospital") String hospital);
     Map<String,Object> inboxCounts(@Param("hospitals") List<String> hospitals);
     void decide(@Param("id") long id, @Param("actor") long actor, @Param("status") String status,
                 @Param("reason") String reason, @Param("keyNo") Long keyNo, @Param("disabled") boolean disabled);

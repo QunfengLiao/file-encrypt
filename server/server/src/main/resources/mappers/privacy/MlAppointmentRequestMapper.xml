@@ -36,21 +36,21 @@
     <sql id="hospitalScope">
         a.hospital IN <foreach collection="hospitals" item="h" open="(" close=")" separator=",">#{h}</foreach>
     </sql>
-    <select id="members" resultType="com.medilink.server.modules.user.admin.VO.UserInfoVO">
-        SELECT u.user_id, u.username FROM `ml_user` u WHERE u.role='user' AND (
+    <sql id="memberScope">
+        FROM `ml_user` u WHERE u.role='user' AND (
             EXISTS (SELECT 1 FROM `ml_user_attribute` m JOIN `ml_attribute` h ON h.attribute_id=m.attribute_real_id
                     WHERE m.user_id=u.user_id AND h.attribute_name='医院' AND h.attribute_value=#{hospital})
             OR EXISTS (SELECT 1 FROM `ml_appointment_request` a WHERE a.doctor_user_id=u.user_id
                        AND a.hospital=#{hospital} AND a.status='APPROVED'))
+    </sql>
+    <select id="countMembers" resultType="long">
+        SELECT COUNT(*) <include refid="memberScope"/>
+    </select>
+    <select id="members" resultType="com.medilink.server.modules.user.admin.VO.UserInfoVO">
+        SELECT u.user_id, u.username <include refid="memberScope"/>
         <if test="keyword != null and keyword != ''">AND LOCATE(#{keyword}, u.username) > 0</if>
         ORDER BY u.username LIMIT 21 OFFSET #{offset}
     </select>
-    <select id="inboxCounts" resultType="map">
-        SELECT COUNT(CASE WHEN a.status='PENDING' THEN 1 END) AS pending,
-               COUNT(CASE WHEN a.status IN ('APPROVED','REJECTED') THEN 1 END) AS handled
-        FROM `ml_appointment_request` a WHERE <include refid="hospitalScope"/>
-    </select>
-    <select id="list" resultType="com.medilink.server.modules.privacy.entity.MlAppointmentRequest">
     <!-- 查询时由登录身份确定医院。医生离岗或过期后，旧账号属性不再授予公告访问权。 -->
     <select id="notices" resultType="com.medilink.server.modules.privacy.vo.AppointmentNoticeVO">
         SELECT a.hospital, a.kind, a.from_department, a.from_title, a.to_department, a.to_title, a.decided_at,
@@ -75,6 +75,12 @@
         WHERE a.status='APPROVED' AND a.decided_at &lt;= UTC_TIMESTAMP() AND a.kind IN ('ENTRY','TRANSFER','LEAVE')
         ORDER BY a.decided_at DESC, a.id DESC LIMIT 21 OFFSET #{offset}
     </select>
+    <select id="inboxCounts" resultType="map">
+        SELECT COUNT(CASE WHEN a.status='PENDING' THEN 1 END) AS pending,
+               COUNT(CASE WHEN a.status IN ('APPROVED','REJECTED') THEN 1 END) AS handled
+        FROM `ml_appointment_request` a WHERE <include refid="hospitalScope"/>
+    </select>
+    <select id="list" resultType="com.medilink.server.modules.privacy.entity.MlAppointmentRequest">
         <include refid="history"/>
         <choose>
             <when test="doctor != null">WHERE a.doctor_user_id=#{doctor}</when>

@@ -93,6 +93,18 @@ public class GrantService {
         }
     }
 
+    public Long openedCount(long doctor) {
+        MlKeyVersion key = keys.latest(doctor);
+        if (key == null) return 0L;
+        ObjectNode query = JSON.createObjectNode().put("op", "OPEN_COUNT").put("subjectRef", key.getSubjectRef());
+        try {
+            return cloud.post("/privacy/packages", query).get("opened").longValue();
+        } catch (MediLinkBusinessException e) {
+            // 云端暂不可用时，保留个人资料和共享统计，调阅量显示为未知。
+            return null;
+        }
+    }
+
     private ObjectNode prepare(GrantPO in, long owner) {
         require(
                 in.getRecordId() != null
