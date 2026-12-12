@@ -3,11 +3,7 @@
     <router-link :to="home" class="workspace-brand"
       :aria-label="isAdmin ? '医联 MediLink，返回管理概览' : '医联 MediLink，返回会诊工作台'"
       @click="$emit('navigate')">
-      <img class="workspace-brand__seal" src="/pkuhsc-seal.svg" width="40" height="40" alt="北京大学医学部徽标" />
-      <span class="workspace-brand__type">
-        <span class="workspace-brand__wordmark" lang="en">MediLink</span>
-        <span class="workspace-brand__caption">医联</span>
-      </span>
+      <BrandMark />
     </router-link>
     <div class="workspace-switch"><span class="workspace-avatar"><el-icon><OfficeBuilding /></el-icon></span><div class="workspace-identity"><strong :title="userStore.hospital">{{ userStore.hospital || (isAdmin ? '机构管理空间' : '医疗协作空间') }}</strong><small v-if="userStore.department">{{ userStore.department }}</small></div><el-icon class="workspace-lock"><Lock /></el-icon></div>
     <nav aria-label="主导航">
@@ -24,6 +20,7 @@
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { useUserStore } from '@/stores/user'
+import BrandMark from '@/components/brand/BrandMark.vue'
 import { Grid, FolderOpened, Document, Picture, VideoCamera, Headset, Share, MessageBox, Delete, Lock, User, Setting, OfficeBuilding } from '@element-plus/icons-vue'
 defineEmits(['navigate'])
 const route = useRoute()
@@ -40,14 +37,6 @@ const groups = computed(() => isAdmin.value ? [
 </script>
 
 <style scoped>
-@font-face {
-  font-family: 'Instrument Serif';
-  src: url('../../assets/fonts/instrument-serif/latin-400-italic.woff2') format('woff2');
-  font-weight: 400;
-  font-style: italic;
-  font-display: swap;
-}
-
 .workspace-brand {
   display: flex;
   align-items: center;
@@ -60,38 +49,8 @@ const groups = computed(() => isAdmin.value ? [
   color: #193f36;
 }
 .workspace-brand:focus-visible { outline-offset: -4px; }
-.workspace-brand__seal { display: block; flex: none; }
-.workspace-brand__type {
-  position: relative;
-  display: grid;
-  gap: 3px;
-  padding-inline-start: 13px;
-  white-space: nowrap;
-}
-.workspace-brand__type::before {
-  content: '';
-  position: absolute;
-  inset: 13% auto 13% 0;
-  width: 1px;
-  background: #d5e0da;
-}
-.workspace-brand__wordmark {
-  font: italic 400 32px/.95 'Instrument Serif', Georgia, serif;
-}
-.workspace-brand__caption {
-  display: flex;
-  align-items: baseline;
-  gap: 5px;
-  color: #50695d;
-  font-size: 11px;
-  line-height: 1.35;
-  letter-spacing: .055em;
-}
 @media (max-width: 900px) {
-  .workspace-brand { gap: 10px; }
-  .workspace-brand__type { padding-inline-start: 10px; }
-  .workspace-brand__seal { width: 36px; height: 36px; }
-  .workspace-brand__wordmark { font-size: 29px; }
+  .workspace-brand { --brand-size: 36px; }
 }
 @media (max-width: 680px) {
   .workspace-brand { height: 60px; }

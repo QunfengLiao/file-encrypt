@@ -1,6 +1,5 @@
 .quiet-error-page { min-height: 100vh; padding: 38px 24px 24px; background: #f6f8f4; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-.quiet-error-brand { display: flex; align-items: center; gap: 10px; color: #315744; font-size: 18px; font-weight: 600; margin-bottom: 32px; }
-.quiet-error-brand span { font-weight: 400; font-size: 14px; }
+.quiet-error-brand { display: inline-flex; --brand-size: 32px; margin-bottom: 32px; }
 .quiet-error-card { width: min(100%, 530px); padding: 30px 18px 18px; border: 1px solid #e3e9df; border-radius: 18px; background: #fffefa; text-align: center; box-shadow: 0 16px 50px #35533505; }
 .quiet-error-code { color: #7e8978; font-size: 10px; letter-spacing: 2px; }
 .quiet-error-footer { margin-top: 27px; font-size: 11px; color: #697b69; letter-spacing: 1px; }

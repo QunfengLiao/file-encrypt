@@ -2,15 +2,12 @@
   <div class="login-page">
     <section class="login-visual" aria-label="远程会诊协作空间">
       <FilmPicture portrait />
-      <div class="brand login-identity">
-        <img src="/pkuhsc-seal.svg" width="44" height="44" alt="北京大学医学部徽标" />
-        <span class="brand-name">医联 <b>MediLink</b></span>
-      </div>
+      <BrandMark class="login-identity" />
       <div class="login-visual-copy">
         <h1>身在两地，<br>共读一份报告。</h1>
       </div>
     </section>
-    <section class="login-form-section"><div class="login-form-wrap"><div class="login-form-mark"><el-icon><FirstAidKit /></el-icon></div><h2>欢迎回到医联</h2>
+    <section class="login-form-section"><div class="login-form-wrap"><h2>欢迎回到医联</h2>
       <form @submit.prevent="doLogin"><label for="login-username">账号</label><el-input id="login-username" v-model="loginForm.username" ref="usernameEl" placeholder="请输入你的协作账号" autocomplete="username" :disabled="loading" size="large"><template #prefix><el-icon><User /></el-icon></template></el-input><div class="password-label"><label for="login-password">密码</label><button type="button" @click="goForget">忘记密码？</button></div><el-input id="login-password" v-model="loginForm.password" type="password" show-password placeholder="请输入密码" autocomplete="current-password" :disabled="loading" @input="autofilledFor = ''" size="large"><template #prefix><el-icon><Lock /></el-icon></template></el-input><div class="login-options"><el-checkbox v-model="rememberPassword" :disabled="loading || restoringLogin || rememberBusy || !rememberAvailable" :title="rememberAvailable ? '' : rememberUnavailableReason" @change="onRememberChange">记住密码</el-checkbox></div><el-button :disabled="restoringLogin || rememberBusy" native-type="submit" type="primary" :loading="loading" class="login-submit">登录协作空间 <el-icon><Right /></el-icon></el-button></form>
       <div v-if="showDemoAccounts" class="login-demo-accounts"><span>快捷账号</span><div><button v-for="account in demoAccounts" :key="account.username" type="button" :class="{ selected: loginForm.username === account.username }" @click="loginForm.username = account.username"><b>{{ account.name }}</b><small>{{ account.role }}</small></button></div></div>
     </div></section>
@@ -48,6 +45,7 @@ import userService from '@/api/user'
 import cpabeService from '@/api/cpabe'
 import { syncSchemeOneKey } from '@/api/privacy/keys'
 import FilmPicture from '@/components/workspace-film/FilmPicture.vue'
+import BrandMark from '@/components/brand/BrandMark.vue'
 import { rememberedLoginFor } from '@/utils/auth/remembered-login'
 import { setToken, clearToken } from '@/utils/cookie'
 import { useFileStore } from '@/stores/file'

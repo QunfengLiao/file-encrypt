@@ -11,6 +11,7 @@ import { registerPrivacyRead } from './controller/PrivacyReadController.js';
 import { RememberedLoginController } from './controller/rememberedLoginController.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const appIcon = path.join(__dirname, 'res', process.platform === 'win32' ? 'medilink.ico' : 'medilink.png');
 const WinState = winStateDefault.default;
 
 if (process.env.MEDILINK_CLIENT_DATA) {
@@ -30,6 +31,7 @@ const createWindow = () => {
 
     const win = new BrowserWindow({
         ...winState.winOptions,
+        icon: appIcon,
         autoHideMenuBar: process.platform === 'win32',
         webPreferences: {
             preload: path.resolve(__dirname, './preload/index.js')
@@ -46,6 +48,7 @@ const createWindow = () => {
 };
 
 app.whenReady().then(() => {
+    app.dock?.setIcon(appIcon);
     app.on('activate', () => {
         if (BrowserWindow.getAllWindows().length === 0) {
             createWindow();
