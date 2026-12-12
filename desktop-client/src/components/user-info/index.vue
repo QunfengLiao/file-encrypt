@@ -11,32 +11,7 @@
                 </el-dropdown-menu>
             </template>
         </el-dropdown>
-        <el-dialog title="修改密码" v-model="changePasswordDialogVisible" @opened="focusPasswordInput"
-            @closed="resetChangePasswordForm" width="30%" :append-to-body=true :modal-append-to-body=false :center=true>
-            <div>
-                <el-form label-width="100px" :rules="changePasswordRules" ref="changePasswordFormRef"
-                    :model="changePasswordForm" status-icon @submit.native.prevent>
-                    <el-form-item label="旧密码" prop="password">
-                        <el-input type="password" show-password ref="passwordEl" @keyup.enter.native="doChangePassword"
-                            v-model="changePasswordForm.password" autocomplete="off" />
-                    </el-form-item>
-                    <el-form-item label="新密码" prop="newPassword">
-                        <el-input type="password" show-password @keyup.enter.native="doChangePassword"
-                            v-model="changePasswordForm.newPassword" autocomplete="off" />
-                    </el-form-item>
-                    <el-form-item label="确认密码" prop="reNewPassword">
-                        <el-input type="password" show-password @keyup.enter.native="doChangePassword"
-                            v-model="changePasswordForm.reNewPassword" autocomplete="off" />
-                    </el-form-item>
-                </el-form>
-            </div>
-            <template #footer>
-                <span class="dialog-footer">
-                    <el-button @click="changePasswordDialogVisible = false">取 消</el-button>
-                    <el-button type="primary" @click="doChangePassword" :loading="loading">确 定</el-button>
-                </span>
-            </template>
-        </el-dialog>
+        <ChangePasswordDialog v-model="changePasswordDialogVisible" @changed="onPasswordChanged" />
         <!-- 属性详情界面 -->
         <el-dialog title="我的身份属性" v-model="attributeInfoDialogVisible" width="min(820px, 94vw)" :append-to-body=true
             :modal-append-to-body=false :center=true>
@@ -70,7 +45,8 @@
 </template>
 
 <script setup>
-import { onMounted, reactive, ref } from 'vue'
+import { onMounted, ref } from 'vue'
+import ChangePasswordDialog from '@/components/change-password-dialog/index.vue'
 import IdentityTree from '@/components/identity-tree/index.vue'
 import { storeToRefs } from 'pinia'
 import { ElMessage, ElMessageBox, ElNotification } from 'element-plus'
@@ -96,13 +72,6 @@ const isDesktop = Boolean(window.configAPI)
 const changePasswordDialogVisible = ref(false)
 const attributeInfoDialogVisible = ref(false)
 const systemInfoDialogVisible = ref(false)
-const loading = ref(false)
-
-const changePasswordForm = reactive({
-    password: '',
-    newPassword: '',
-    reNewPassword: ''
-})
 
 const goLogin = () => {
     clearToken()
@@ -128,8 +97,6 @@ const doExit = () => {
 
     })
 }
-
-const passwordEl = ref(null)
 
 const loadSystemInfo = async () => {
     systemInfoData.value = 
@@ -164,66 +131,13 @@ const handleCommand = (command) => {
     console.log(attributes.value)
 }
 
-const changePasswordFormRef = ref(null)
-
-const resetChangePasswordForm = () => {
-    changePasswordFormRef.value.resetFields()
-}
-
-const focusPasswordInput = () => {
-    passwordEl.value.focus()
-}
-
-const checkReNewPassword = (rule, value, callback) => {
-    if (value !== changePasswordForm.newPassword) {
-        return callback(new Error('两次密码不一致'));
-    } else {
-        callback()
-    }
-}
-
-const changePasswordRules = reactive({
-    password: [
-        { required: true, message: '请输入旧密码', trigger: 'blur' },
-        { min: 8, max: 16, message: '请输入8-16位的密码', trigger: 'blur' }
-    ],
-    newPassword: [
-        { required: true, message: '请输入新密码', trigger: 'blur' },
-        { min: 8, max: 16, message: '请输入8-16位的密码', trigger: 'blur' }
-    ],
-    reNewPassword: [
-        { required: true, message: '请输入确认密码', trigger: 'blur' },
-        { validator: checkReNewPassword, trigger: 'blur' }
-    ]
-})
-
-const doChangePassword = async () => {
-    await changePasswordFormRef.value.validate((valid, fields) => {
-        if (valid) {
-            loading.value = true
-            userService.changePassword({
-                oldPassword: changePasswordForm.password,
-                newPassword: changePasswordForm.newPassword
-            }, async () => {
-                try {
-                    const savedLogin = rememberedLoginFor(window)
-                    if (savedLogin.available) await savedLogin.clearFor(username.value)
-                }
-                catch { ElMessage.warning('密码已修改，但旧登录信息未能清除，请在登录页取消记住密码') }
-                loading.value = false
-                changePasswordDialogVisible.value = false
-                ElNotification({
-                    title: '成功',
-                    message: '密码修改成功,即将跳转至登录页面',
-                    type: 'success'
-                })
-                setTimeout(goLogin, 1000)
-            }, res => {
-                ElMessage.error(res.message)
-                loading.value = false
-            })
-        }
-    })
+async function onPasswordChanged() {
+    try {
+        const savedLogin = rememberedLoginFor(window)
+        if (savedLogin.available) await savedLogin.clearFor(username.value)
+    } catch { ElMessage.warning('密码已修改，但旧登录信息未能清除，请在登录页取消记住密码') }
+    ElNotification({ title: '成功', message: '密码修改成功，请重新登录', type: 'success' })
+    setTimeout(goLogin, 1000)
 }
 
 const initUserInfoIfNecessary = () => {

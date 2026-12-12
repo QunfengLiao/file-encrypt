@@ -152,8 +152,8 @@ async function loginHarness({ rejectLogin = false, defaultPassword = false, save
         info: ok => pending.push(Promise.resolve(ok({ data: { username: alice.username, role: 'user', attributes: [], rootFileId: 1 } }))),
         checkDefaultPassword: (_data, ok) => pending.push(Promise.resolve(ok({ data: defaultPassword }))),
     }
-    const factory = new Function('ref', 'reactive', 'watch', 'onMounted', 'useRouter', 'useUserStore', 'useFileStore', 'rememberedLoginFor', 'window', 'userService', 'panUtil', 'ElMessage', 'ElMessageBox', 'ElNotification', 'setToken', 'clearToken', 'getToken', 'cpabeService', loginScript + '\nreturn {doLogin,loginForm,rememberPassword,onRememberChange,loading};')
-    const form = factory(ref, reactive, watch, callback => { mounted = callback }, () => ({ push: value => routes.push(value) }), () => user,
+    const factory = new Function('ref', 'reactive', 'watch', 'onMounted', 'useRouter', 'useUserStore', 'useFileStore', 'rememberedLoginFor', 'window', 'userService', 'panUtil', 'ElMessage', 'ElMessageBox', 'ElNotification', 'setToken', 'clearToken', 'getToken', 'cpabeService', loginScript + '\nreturn {doLogin,loginForm,rememberPassword,onRememberChange,onDefaultPasswordChanged,loading};')
+    const form = factory(ref, reactive, watch, callback => { mounted = callback }, () => ({ currentRoute: ref({ query: {} }), push: value => routes.push(value) }), () => user,
         () => ({ setParentId() {}, setDefaultParentId() {}, setDefaultParentFilename() {}, clear() {} }), () => storage, {}, service,
         { checkUsername: () => true, checkPassword: () => true }, { error: value => notices.push(value), warning: value => notices.push(value) }, {}, () => {}, () => {}, () => {}, () => '', {})
     await mounted()
@@ -194,6 +194,9 @@ test('initial default passwords are not remembered before the required password 
     assert.deepEqual(h.writes, [])
     assert.deepEqual(h.routes, [])
     assert.equal(h.form.loading.value, false)
+    await h.form.onDefaultPasswordChanged(bob.password)
+    assert.deepEqual(h.writes, [{ username: alice.username, password: bob.password }])
+    assert.equal(h.routes.length, 1)
 })
 
 test('restored credentials select the checkbox; switching accounts clears the autofilled password', async () => {

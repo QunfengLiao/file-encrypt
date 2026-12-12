@@ -12,28 +12,7 @@
       <div v-if="showDemoAccounts" class="login-demo-accounts"><span>快捷账号</span><div><button v-for="account in demoAccounts" :key="account.username" type="button" :class="{ selected: loginForm.username === account.username }" @click="loginForm.username = account.username"><b>{{ account.name }}</b><small>{{ account.role }}</small></button></div></div>
     </div></section>
   </div>
-    <el-dialog title="修改密码" v-model="changePasswordDialogVisible" @opened="focusPasswordInput" width="30%"
-        :append-to-body=true :modal-append-to-body=false :center=true :close-on-click-modal="false"
-        :close-on-press-escape="false" :show-close="false">
-        <div>
-            <el-form label-width="100px" :rules="changePasswordRules" ref="changePasswordFormRef"
-                :model="changePasswordForm" status-icon @submit.native.prevent>
-                <el-form-item label="新密码" prop="newPassword">
-                    <el-input type="password" show-password ref="passwordEl" @keyup.enter="doChangePassword"
-                        v-model="changePasswordForm.newPassword" autocomplete="off" />
-                </el-form-item>
-                <el-form-item label="确认密码" prop="reNewPassword">
-                    <el-input type="password" show-password @keyup.enter.native="doChangePassword"
-                        v-model="changePasswordForm.reNewPassword" autocomplete="off" />
-                </el-form-item>
-            </el-form>
-        </div>
-        <template #footer>
-            <span class="dialog-footer">
-                <el-button type="primary" @click="doChangePassword" :loading="changePasswordLoading">确 定</el-button>
-            </span>
-        </template>
-    </el-dialog>
+  <ChangePasswordDialog v-model="changePasswordDialogVisible" first-login @changed="onDefaultPasswordChanged" />
 </template>
 
 <script setup>
@@ -46,12 +25,11 @@ import cpabeService from '@/api/cpabe'
 import { syncSchemeOneKey } from '@/api/privacy/keys'
 import FilmPicture from '@/components/workspace-film/FilmPicture.vue'
 import BrandMark from '@/components/brand/BrandMark.vue'
+import ChangePasswordDialog from '@/components/change-password-dialog/index.vue'
 import { rememberedLoginFor } from '@/utils/auth/remembered-login'
-import { setToken, clearToken } from '@/utils/cookie'
+import { setToken, clearToken, getToken } from '@/utils/cookie'
 import { useFileStore } from '@/stores/file'
 import { useUserStore } from '@/stores/user'
-import {getToken} from '@/utils/cookie'
-const changePasswordFormRef = ref(null)
 const isDesktop = Boolean(window.CPABEAPI && window.fileAPI && window.configAPI)
 const showDemoAccounts = import.meta.env.DEV && ['localhost', '127.0.0.1'].includes(window.location.hostname)
 const demoAccounts = [
@@ -70,7 +48,6 @@ const rememberAvailable = savedLogin.available
 const rememberUnavailableReason = isDesktop ? '重启桌面客户端后可使用' : '当前浏览器不支持保存密码，请使用 HTTPS 或本机地址'
 
 const loading = ref(false)
-const changePasswordLoading = ref(false)
 
 // 登录时输入账号和密码
 const loginForm = reactive({
@@ -105,37 +82,12 @@ const persistRememberedLogin = async password => {
     }
 }
 
-const changePasswordForm = reactive({
-    newPassword: '',
-    reNewPassword: ''
-})
-
 const fileStore = useFileStore()
 const userStore = useUserStore()
 
 const { setParentId, setDefaultParentId, setDefaultParentFilename } = fileStore
 const { setUsername, setUserRole, setAttributes } = userStore
 const changePasswordDialogVisible = ref(false)
-const passwordEl = ref(null)
-
-const checkReNewPassword = (rule, value, callback) => {
-    if (value !== changePasswordForm.newPassword) {
-        return callback(new Error('两次密码不一致'));
-    } else {
-        callback()
-    }
-}
-
-const changePasswordRules = reactive({
-    newPassword: [
-        { required: true, message: '请输入新密码', trigger: 'blur' },
-        { min: 8, max: 16, message: '请输入8-16位的密码', trigger: 'blur' }
-    ],
-    reNewPassword: [
-        { required: true, message: '请输入确认密码', trigger: 'blur' },
-        { validator: checkReNewPassword, trigger: 'blur' }
-    ]
-})
 
 const usernameEl = ref(null)
 onMounted(async () => {
@@ -225,39 +177,26 @@ const doLogin = () => {
     }
 }
 
-const doChangePassword = async () => {
-    await changePasswordFormRef.value.validate((valid, fields) => {
-        if (valid) {
-            changePasswordLoading.value = true
-            userService.changeDefaultPassword({
-                oldPassword: panUtil.getDefultPassword(),
-                newPassword: changePasswordForm.newPassword
-            }, async () => {
-                changePasswordLoading.value = false
-                changePasswordDialogVisible.value = false
-                ElNotification({
-                    title: '成功',
-                    message: '密码修改成功,即将跳转至主页面',
-                    type: 'success'
-                })
-
-                if (isDesktop) {
-                    reEncryptSK(userStore.username, panUtil.getDefultPassword(), changePasswordForm.newPassword)
-                    window.configAPI.updateConfig("secretPassword", changePasswordForm.newPassword)
-                }
-
-                await persistRememberedLogin(changePasswordForm.newPassword)
-                enterWorkspace()
-            }, res => {
-                ElMessage.error(res.message)
-                changePasswordLoading.value = false
-            })
+async function onDefaultPasswordChanged(newPassword) {
+    loading.value = true
+    if (isDesktop && !userStore.isHospitalAdmin) {
+        try {
+            await reEncryptSK(userStore.username, panUtil.getDefultPassword(), newPassword)
+            await window.configAPI.updateConfig('secretPassword', newPassword)
+        } catch {
+            clearToken()
+            userStore.clear()
+            fileStore.clear()
+            loginForm.password = ''
+            loading.value = false
+            ElMessage.error('密码已修改，本地密钥更新失败，请用新密码重新登录')
+            return
         }
-    })
-}
-
-const focusPasswordInput = () => {
-    passwordEl.value?.focus()
+    }
+    await persistRememberedLogin(newPassword)
+    loading.value = false
+    ElNotification({ title: '成功', message: '密码修改成功', type: 'success' })
+    enterWorkspace()
 }
 
 const goForget = () => {
