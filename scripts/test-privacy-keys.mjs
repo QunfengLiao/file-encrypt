@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { createHospitalApprover } from './medical-demo/hospital-approver.mjs';
+import { createHospitalApprover, createTestDoctor } from './medical-demo/hospital-approver.mjs';
 import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { existsSync } from 'node:fs';
@@ -26,7 +26,7 @@ async function api(url, token, body, headers = {}) {
     });
     assert.equal(response.status, 200, url);
     const result = await response.json();
-    if (url === '/privacy/keys' && result.code === 0) assert.equal(response.headers.get('cache-control'), 'no-store');
+    if ((url === '/privacy/keys' || url.startsWith('/privacy/appointment-notices')) && result.code === 0) assert.equal(response.headers.get('cache-control'), 'no-store');
     return result;
 }
 
@@ -120,6 +120,7 @@ test('T05 院端按完整任职签发，本人同步，调岗后用新钥调阅'
     const dbKeys = ' FROM ml_key_version' + ownKeys;
     const versionStatus = n => sql('SELECT status' + dbKeys + ' AND key_no=' + n);
     const keys = (actor, body) => api('/privacy/keys', actor, body);
+    const notices = async (token, query = '') => ok(await api('/privacy/appointment-notices' + query, token));
     const sync = async () => ok(await keys(doctor, { op: 'SYNC' }));
     const view = async () => ok(await keys(admin, { op: 'VIEW', userId }));
     const change = (keyNo, status, appointments) => keys(admin, { op: 'CHANGE', userId, expectedKeyNo: keyNo, expectedStatus: status, appointments });
@@ -155,6 +156,10 @@ test('T05 院端按完整任职签发，本人同步，调岗后用新钥调阅'
         sql('UPDATE ml_user u JOIN ml_user demo ON demo.username=\'drchen01\' SET u.salt=demo.salt,u.password=demo.password WHERE u.username=\'' + username + '\'');
         doctor = await login(username);
         assert.equal((await sync()).status, 'NONE');
+        assert.deepEqual(await notices(doctor), [], '未入岗不能凭资料中的医院读取公告');
+        assert.deepEqual(await notices(platform), [], '平台账号不属任何医院');
+        assert.equal((await api('/privacy/appointment-notices')).code, 10, '未登录不可查看公告');
+        assert.notEqual((await api('/privacy/appointment-notices?page=0', admin)).code, 0);
         assert.deepEqual((await view()).hospitals, [hospital]);
         for (const actor of [null, doctor]) assert.notEqual((await keys(actor, { op: 'VIEW', userId })).code, 0);
         assert.notEqual((await keys(doctor, { op: 'CHANGE', userId, expectedKeyNo: 0, expectedStatus: 'NONE', appointments: [sleep] })).code, 0);
@@ -163,6 +168,20 @@ test('T05 院端按完整任职签发，本人同步，调岗后用新钥调阅'
         assert.notEqual((await change(0, 'NONE', [['海川大学附属第一医院', sleep[1], sleep[2]]])).code, 0);
         assert.notEqual((await change(0, 'NONE', [[hospital, sleep[1], '主治及以上']])).code, 0);
         assert.equal(ok(await change(0, 'NONE', [sleep])).keyNo, 1);
+        const firstPage = await notices(doctor, '?hospital=other');
+        assert.ok(firstPage.some(row => row.doctorName === username && row.kind === 'ENTRY'));
+        assert.ok(firstPage.every(row => row.hospital === hospital));
+        assert.deepEqual(firstPage, await notices(admin));
+        const publicFields = ['doctorName', 'hospital', 'kind', 'fromDepartment', 'fromTitle', 'toDepartment', 'toTitle', 'decidedAt'];
+        assert.ok(firstPage.every(row => Object.keys(row).every(key => publicFields.includes(key))));
+        assert.deepEqual(await notices(doctor, '?page=100000'), []);
+        await t.test('同院医生互见入岗公告，外院用户不可见', async sub => {
+            const colleague = await createTestDoctor(sub, allowed, platform, { token: admin });
+            await colleague.processJob({ token: admin }, 'ENTRY', psychiatry);
+            assert.ok((await notices(doctor)).some(row => row.doctorName === colleague.username));
+            assert.ok((await notices(colleague.token)).some(row => row.doctorName === username));
+            assert.ok(!(await notices(otherAdmin)).some(row => row.doctorName === colleague.username));
+        });
         assert.equal(ok(await change(1, 'VALID', [psychiatry])).keyNo, 2);
         const k3 = ok(await change(2, 'VALID', [sleep, psychiatry, sleep]));
         assert.equal(k3.ready, true);
@@ -230,6 +249,7 @@ test('T05 院端按完整任职签发，本人同步，调岗后用新钥调阅'
         } finally { await rmdir(blocked); }
         assert.equal((await sync()).bundle.keyNo, 5);
         sql('UPDATE ml_key_version SET expires_at=DATE_SUB(UTC_TIMESTAMP(), INTERVAL 1 SECOND)' + ownKeys + ' AND key_no=5');
+        assert.deepEqual(await notices(doctor), [], '到期后看不到本院公告');
         const expired = await sync();
         assert.equal(expired.status, 'EXPIRED');
         assert.ok(!expired.bundle);
@@ -243,6 +263,7 @@ test('T05 院端按完整任职签发，本人同步，调岗后用新钥调阅'
             await desktop.page.getByText('当前任职已停用', { exact: true }).waitFor();
         }
         // 由外院办理第二家医院的任职，旧属性中仍然只有本院。
+        assert.deepEqual(await notices(doctor), [], '离岗后不能再查原医院');
         const outside = ['海川大学附属第一医院', '精神科', '主任医师'];
         const appointment = (token, body) => api('/privacy/appointment-requests', token, body);
         const processJob = async (actor, kind, number, status, fromJob, toJob) =>
@@ -251,6 +272,8 @@ test('T05 院端按完整任职签发，本人同步，调岗后用新钥调阅'
         assert.equal(ok(await appointment(otherAdmin, { op: 'ENROLL', username })).userId, userId);
         assert.equal((await processJob(otherAdmin, 'ENTRY', 6, 'REVOKED', null, outside)).resultKeyNo, 7);
         assert.deepEqual((await view()).appointments, []);
+        assert.deepEqual(await notices(doctor), await notices(otherAdmin));
+        assert.ok((await notices(doctor)).every(row => row.hospital === outside[0]));
         assert.deepEqual(ok(await change(7, 'VALID', [sleep])).appointments, [sleep]);
         assert.equal((await sync()).bundle.appointments.length, 2);
         const remaining = ok(await change(8, 'VALID', []));
@@ -267,10 +290,13 @@ test('T05 院端按完整任职签发，本人同步，调岗后用新钥调阅'
 
         const leave = { op: 'SUBMIT', kind: 'LEAVE', fromJob: sleep, expectedKeyNo: 10,
             expectedStatus: 'VALID', requestRef: 'leave-' + username };
+        const published = await notices(doctor);
+        assert.deepEqual(new Set(published.map(row => row.hospital)), new Set([hospital, outside[0]]));
         const ownRequest = ok(await appointment(doctor, leave));
         assert.equal(ok(await appointment(doctor, leave)).requestId, ownRequest.requestId);
         assert.match((await appointment(doctor, { ...leave, requestRef: 'duplicate-' + username })).message, /等待办理/);
         const outsideRequest = ok(await appointment(doctor, { ...leave, fromJob: outside, requestRef: 'outside-' + username }));
+        assert.deepEqual(await notices(doctor), published, '待审批申请不进公告');
         assert.notEqual((await appointment(admin, { op: 'APPROVE', requestId: outsideRequest.requestId })).code, 0);
         assert.notEqual((await appointment(doctor, { op: 'APPROVE', requestId: ownRequest.requestId })).code, 0);
         assert.ok(!ok(await appointment(admin, { op: 'LIST', pendingOnly: true })).some(r => r.requestId === outsideRequest.requestId));
@@ -316,6 +342,8 @@ test('T05 院端按完整任职签发，本人同步，调岗后用新钥调阅'
             await desktop.page.getByText('当前版本 K11 已同步', { exact: true }).waitFor();
             await desktop.page.getByText('已通过 · 待签发', { exact: true }).waitFor({ state: 'hidden' });
         }
+        assert.deepEqual(await notices(doctor), await notices(otherAdmin));
+        assert.ok((await notices(admin)).some(row => row.doctorName === username && row.kind === 'LEAVE'));
         const recovered = await sync();
         assert.equal(recovered.keyNo, 11);
         assert.deepEqual(recovered.bundle.appointments, [outside]);
@@ -329,6 +357,7 @@ test('T05 院端按完整任职签发，本人同步，调岗后用新钥调阅'
         assert.equal((await view()).keyNo, 11);
 
         await processJob(otherAdmin, 'RENEW', 11, 'EXPIRED', outside, outside);
+        assert.ok((await notices(doctor)).every(row => ['ENTRY', 'TRANSFER', 'LEAVE'].includes(row.kind)));
         await processJob(admin, 'ENTRY', 12, 'VALID', null, sleep);
         assert.deepEqual((await sync()).bundle.appointments.sort(), [sleep, outside].sort());
         const expire = async number => {

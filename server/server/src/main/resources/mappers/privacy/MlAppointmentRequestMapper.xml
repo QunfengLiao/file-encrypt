@@ -51,6 +51,30 @@
         FROM `ml_appointment_request` a WHERE <include refid="hospitalScope"/>
     </select>
     <select id="list" resultType="com.medilink.server.modules.privacy.entity.MlAppointmentRequest">
+    <!-- 查询时由登录身份确定医院。医生离岗或过期后，旧账号属性不再授予公告访问权。 -->
+    <select id="notices" resultType="com.medilink.server.modules.privacy.vo.AppointmentNoticeVO">
+        SELECT a.hospital, a.kind, a.from_department, a.from_title, a.to_department, a.to_title, a.decided_at,
+               COALESCE((SELECT MIN(n.attribute_value) FROM `ml_user_attribute` m
+                         JOIN `ml_attribute` n ON n.attribute_id=m.attribute_real_id AND n.attribute_name='姓名'
+                         WHERE m.user_id=a.doctor_user_id), d.username) doctor_name
+        FROM `ml_appointment_request` a LEFT JOIN `ml_user` d ON d.user_id=a.doctor_user_id
+        JOIN (
+            SELECT h.attribute_value COLLATE utf8mb4_bin hospital
+            FROM `ml_user` u JOIN `ml_key_version` k ON k.user_id=u.user_id
+            JOIN `ml_attribute` h ON h.attribute_name='医院'
+                AND JSON_CONTAINS(JSON_EXTRACT(k.key_meta_json, '$[*][0]'), JSON_QUOTE(h.attribute_value))
+            WHERE u.user_id=#{actor} AND u.role='user' AND k.scheme_type='CPABE_S1' AND k.scope_ref='DOCTOR'
+              AND k.status='VALID' AND k.expires_at &gt; UTC_TIMESTAMP()
+            UNION
+            SELECT MIN(h.attribute_value) COLLATE utf8mb4_bin
+            FROM `ml_user` u JOIN `ml_user_attribute` m ON m.user_id=u.user_id
+            JOIN `ml_attribute` h ON h.attribute_id=m.attribute_real_id AND h.attribute_name='医院'
+            WHERE u.user_id=#{actor} AND u.role='hospital_admin'
+            HAVING COUNT(DISTINCT h.attribute_id)=1
+        ) scope ON scope.hospital=a.hospital
+        WHERE a.status='APPROVED' AND a.decided_at &lt;= UTC_TIMESTAMP() AND a.kind IN ('ENTRY','TRANSFER','LEAVE')
+        ORDER BY a.decided_at DESC, a.id DESC LIMIT 21 OFFSET #{offset}
+    </select>
         <include refid="history"/>
         <choose>
             <when test="doctor != null">WHERE a.doctor_user_id=#{doctor}</when>

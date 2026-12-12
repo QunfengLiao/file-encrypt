@@ -14,6 +14,12 @@ import org.springframework.web.bind.annotation.*;
 public class AppointmentRequestController {
     private final AppointmentService service;
 
+    @GetMapping("privacy/appointment-notices")
+    public R<?> notices(@RequestParam(defaultValue = "1") int page, HttpServletResponse response) {
+        response.setHeader("Cache-Control", "no-store");
+        return R.data(service.notices(UserIdUtil.get(), page));
+    }
+
     @PostMapping("privacy/appointment-requests")
     public R<?> handle(@Validated @RequestBody AppointmentRequestPO input, HttpServletResponse response) {
         response.setHeader("Cache-Control", "no-store");

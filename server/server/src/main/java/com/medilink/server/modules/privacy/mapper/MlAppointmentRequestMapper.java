@@ -1,6 +1,7 @@
 package com.medilink.server.modules.privacy.mapper;
 
 import com.medilink.server.modules.privacy.entity.MlAppointmentRequest;
+import com.medilink.server.modules.privacy.vo.AppointmentNoticeVO;
 import com.medilink.server.modules.user.admin.VO.UserInfoVO;
 import java.util.List;
 import java.util.Map;
@@ -13,6 +14,7 @@ public interface MlAppointmentRequestMapper {
     boolean hasPending(@Param("doctor") long doctor, @Param("hospital") String hospital);
     void rejectPending(@Param("doctor") long doctor, @Param("reason") String reason);
     MlAppointmentRequest result(@Param("id") long id);
+    List<AppointmentNoticeVO> notices(@Param("actor") long actor, @Param("offset") long offset);
     List<MlAppointmentRequest> list(@Param("doctor") Long doctor, @Param("hospitals") List<String> hospitals,
                                     @Param("queue") String queue, @Param("offset") long offset);
     List<UserInfoVO> members(@Param("hospital") String hospital, @Param("keyword") String keyword, @Param("offset") long offset);

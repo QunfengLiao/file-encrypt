@@ -14,3 +14,9 @@ export async function appointmentRequest(data) {
     if (!result) throw new Error('院端任职服务暂不可用')
     return result.data
 }
+
+export async function appointmentNotices(page) {
+    const result = await http({ url: '/privacy/appointment-notices', method: 'get', params: { page } })
+    if (!result) throw new Error('暂时无法获取任职公告')
+    return result.data
+}

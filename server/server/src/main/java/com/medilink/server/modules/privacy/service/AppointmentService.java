@@ -8,6 +8,7 @@ import com.medilink.server.modules.privacy.mapper.MlAppointmentRequestMapper;
 import com.medilink.server.modules.privacy.mapper.MlKeyVersionMapper;
 import com.medilink.server.modules.privacy.po.AppointmentRequestPO;
 import com.medilink.server.modules.privacy.po.AppointmentRequestPO.Kind;
+import com.medilink.server.modules.privacy.vo.AppointmentNoticeVO;
 import com.medilink.server.modules.privacy.vo.KeyVersionVO;
 import com.medilink.server.modules.user.admin.service.AdminService;
 import com.medilink.server.modules.user.admin.VO.UserInfoVO;
@@ -45,6 +46,11 @@ public class AppointmentService {
         this.users = users;
         tx = new TransactionTemplate(manager);
         tx.setIsolationLevel(TransactionDefinition.ISOLATION_READ_COMMITTED);
+    }
+
+    public List<AppointmentNoticeVO> notices(long actor, int page) {
+        if (page < 1) throw new MediLinkBusinessException("页码须大于零");
+        return requests.notices(actor, (page - 1L) * 20);
     }
 
     public Object handle(AppointmentRequestPO input, long actor) {
