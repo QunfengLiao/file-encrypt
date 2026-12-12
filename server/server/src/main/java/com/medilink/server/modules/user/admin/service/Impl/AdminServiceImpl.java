@@ -13,6 +13,8 @@ import com.medilink.server.modules.file.constants.FileConstants;
 import com.medilink.server.modules.file.context.CreateFolderContext;
 import com.medilink.server.modules.file.entity.MlUserFile;
 import com.medilink.server.modules.file.service.IUserFileService;
+import com.medilink.server.modules.privacy.mapper.MlAppointmentRequestMapper;
+import com.medilink.server.modules.privacy.mapper.MlKeyVersionMapper;
 import com.medilink.server.modules.user.admin.VO.AttributeInfoVO;
 import com.medilink.server.modules.user.admin.VO.UserInfoVO;
 import com.medilink.server.modules.user.admin.service.AdminService;
@@ -55,6 +57,12 @@ public class AdminServiceImpl implements AdminService {
 
     @Autowired
     private IAttributeService iAttributeService;
+
+    @Autowired
+    private MlKeyVersionMapper keys;
+
+    @Autowired
+    private MlAppointmentRequestMapper requests;
 
     /**
      * 用户注册的业务实现
@@ -112,7 +120,18 @@ public class AdminServiceImpl implements AdminService {
     public void updateUser(UserUpdateContext userUpdateContext) {
         assembleUpdateUserEntity(userUpdateContext);
         validateHospitalRole(userUpdateContext.getRole(), userUpdateContext.getAddAttributeEntityS());
+        Long id = userUpdateContext.getUserId();
+        String previous = keys.lockUser(id);
         doUpdate(userUpdateContext);
+        if (userUpdateContext.getRole() != null && !userUpdateContext.getRole().equals(previous)) {
+            if ("user".equals(previous)) disableDoctor(id, "账号角色已变更，申请自动失效");
+            userService.exit(id);
+        }
+    }
+
+    private void disableDoctor(Long id, String reason) {
+        keys.revokeDoctor(id);
+        requests.rejectPending(id, reason);
     }
 
     private void validateHospitalRole(String role, List<MlUserAttribute> attributes) {
@@ -135,6 +154,10 @@ public class AdminServiceImpl implements AdminService {
             throw new MediLinkBusinessException("不能删除自己");
         }
 
+        for (Long id : ids) {
+            keys.lockUser(id);
+            disableDoctor(id, "医生账号已删除，申请自动失效");
+        }
         userAttributeService.remove(new QueryWrapper<MlUserAttribute>().in("user_id", ids));
         iUserFileService.remove(new QueryWrapper<MlUserFile>().in("user_id", ids));
         for (Long id : ids) {
@@ -157,11 +180,15 @@ public class AdminServiceImpl implements AdminService {
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void deleteAttribute(Long attributeId) {
         deDeleteAttribute(attributeId);
     }
 
     private void deDeleteAttribute(Long attributeId) {
+        MlAttribute attribute = iAttributeService.lambdaQuery().eq(MlAttribute::getAttributeId, attributeId)
+                .last("FOR UPDATE").one();
+        if (attribute == null) throw new MediLinkBusinessException("该属性不存在");
         QueryWrapper<MlUserAttribute> queryWrapper = new QueryWrapper<>();
 
         queryWrapper.eq("attribute_real_id", attributeId);
@@ -170,8 +197,12 @@ public class AdminServiceImpl implements AdminService {
             throw new MediLinkBusinessException("该属性已被用户使用，不能删除");
         }
 
+        if (keys.referencesAttribute(attribute.getAttributeName(), attribute.getAttributeValue(),
+                IdUtil.encrypt(attributeId), attributeId.toString())) {
+            throw new MediLinkBusinessException("该属性仍被有效任职、共享授权或待处理任职申请使用，不能删除");
+        }
         if (!iAttributeService.removeById(attributeId)) {
-            throw new MediLinkBusinessException("删除用户失败");
+            throw new MediLinkBusinessException("删除属性失败");
         }
     }
 

@@ -18,10 +18,10 @@ const psychiatry = [hospital, '精神科', '主治医师'], sleep = [hospital, '
 const require = createRequire(import.meta.url);
 const desktopCheck = process.env.MEDILINK_S1_ELECTRON_CHECK === '1';
 
-async function api(url, token, body) {
+async function api(url, token, body, headers = {}) {
     const response = await fetch('http://127.0.0.1:8082' + url, {
         method: body ? 'POST' : 'GET',
-        headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: token } : {}) },
+        headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: token } : {}), ...headers },
         body: body ? JSON.stringify(body) : undefined
     });
     assert.equal(response.status, 200, url);
@@ -358,12 +358,57 @@ test('T05 院端按完整任职签发，本人同步，调岗后用新钥调阅'
         await processJob(admin, 'ENTRY', 19, 'EXPIRED', null, sleep);
         assert.deepEqual((await sync()).bundle.appointments, [sleep]);
         t.diagnostic('两院兼任到期后，续签、直接变更、转岗和入岗均只签发本次核实的本院岗位。');
+
+        const testDept = '测试科' + username;
+        ok(await api('/admin/attribute/add', platform, { attributeName: '科室', attributeValue: testDept }));
+        const departmentId = (await attrs()).find(a => a.attributeValue === testDept).attributeId;
+        added.push(departmentId);
+        const removeDept = () => api('/admin/attribute/delete?' + new URLSearchParams({ attributeIds: departmentId }), platform);
+        const job = [hospital, testDept, sleep[2]];
+        const oldChange = await submit(20, 'change', { kind: 'TRANSFER', toJob: job });
+        assert.match((await removeDept()).message, /待处理任职申请/);
+        ok(await change(20, 'VALID', [job]));
+        assert.equal((await state(oldChange)).status, 'REJECTED');
+        assert.match((await removeDept()).message, /有效任职/);
+
+        const edit = async role => ok(await api('/admin/user/edit', platform, {
+            userid: userId, username, role, attributeID: [memberHospital.attributeId]
+        }));
+        const { serviceToken } = JSON.parse(await readFile(path.join(local, 'privacy-cloud-secrets.json')));
+        const issueTicket = async () => ok(await api('/privacy/grants?reader', doctor, {})).ticket;
+        const checkTicket = ticket => api('/privacy/grants?service=CHECK', null,
+            { phase: 'READER', ticket }, { 'X-MediLink-Service': serviceToken });
+        await submit(21, 'role', { fromJob: job });
+        const beforeEdit = await issueTicket();
+        ok(await checkTicket(beforeEdit));
+        await edit('hospital_admin');
+        assert.equal(versionStatus(21), 'REVOKED');
+        assert.notEqual((await api('/user/', doctor)).code, 0);
+        assert.notEqual((await checkTicket(beforeEdit)).code, 0);
+        const decision = ref => sql("SELECT CONCAT(status,reason) FROM ml_appointment_request WHERE doctor_user_id=" +
+            nativeId + " AND request_ref='" + ref + username + "'");
+        assert.match(decision('role'), /^REJECTED.*角色/);
+        const hospitalLogin = await login(username);
+        assert.notEqual((await api('/privacy/grants?reader', hospitalLogin, {})).code, 0);
+        await edit('user');
+        doctor = await login(username);
+        assert.equal((await sync()).status, 'REVOKED');
+        await processJob(admin, 'ENTRY', 21, 'REVOKED', null, sleep);
+        await submit(22, 'delete');
+        const beforeDelete = await issueTicket();
+        ok(await checkTicket(beforeDelete));
+        ok(await api('/admin/user/delete?' + new URLSearchParams({ userIds: userId }), platform));
+        assert.notEqual((await checkTicket(beforeDelete)).code, 0);
+        assert.equal(sql('SELECT status FROM ml_key_version WHERE user_id=' + nativeId + ' AND key_no=22'), 'REVOKED');
+        assert.match(decision('delete'), /^REJECTED.*删除/);
+        assert.equal(sql("SELECT COUNT(*) FROM ml_appointment_request WHERE status='PENDING' AND doctor_user_id=" + nativeId), '0');
+        t.diagnostic('同院重复待审被拒绝，审批及直接办理会清理旧申请，字典引用、角色切换与删成员联动已验证。');
     } finally {
         if (desktop) await desktop.app.close();
         if (userId && /^\d+$/.test(nativeId)) {
             // 测试账号只建有根目录和医院属性，按创建时的账号 ID 一次清理。
             sql('START TRANSACTION; DELETE FROM ml_appointment_request WHERE doctor_user_id=' + nativeId +
-                '; DELETE' + dbKeys + '; DELETE FROM ml_user_attribute WHERE user_id=' + nativeId
+                '; DELETE FROM ml_key_version WHERE user_id=' + nativeId + '; DELETE FROM ml_user_attribute WHERE user_id=' + nativeId
                 + '; DELETE FROM ml_user_file WHERE user_id=' + nativeId + '; DELETE FROM ml_user WHERE user_id=' + nativeId
                 + " AND username='" + username + "'; COMMIT;");
             await rm(path.join(local, 'crypto', 'SK', nativeId + '.properties'), { force: true });

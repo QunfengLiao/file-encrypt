@@ -34,6 +34,7 @@ public class ReaderAccess {
     }
 
     public ObjectNode issue(long user, String login, JsonNode input) {
+        require("user".equals(keys.lockUser(user)), "需要医生身份");
         MlKeyVersion key = keys.latest(user);
         String code = input.path("shareCode").asText("");
         ObjectNode result = JSON.createObjectNode();

@@ -147,6 +147,14 @@ test('T06 真实报告发布、上传重试、发起人策略、撤销与重发'
             sourceRecordNo:no,patientNo:patient,versionNo:1,contentHash:digest},who));
         const recordId=await register(source);
         const request={op:'PREPARE',recordId,...policy,days:7,requestRef:randomUUID()};
+        const title='联调职称'+randomUUID().slice(0,8);
+        await allowed('/admin/attribute/add',platform,{attributeName:'职称',attributeValue:title});
+        const titleId=(await allowed('/admin/attribute/list?pageSize=1000',platform)).find(a=>a.attributeValue===title).attributeId;
+        const removeTitle='/admin/attribute/delete?'+new URLSearchParams({attributeIds:titleId});
+        t.after(()=>allowed(removeTitle,platform));
+        const temporary=ok(await grant({...request,requestRef:randomUUID(),titleIds:[titleId]}));
+        assert.match((await api(trust+removeTitle,null,{Authorization:platform})).message,/共享授权/);
+        ok(await grant({op:'REVOKE',shareCode:temporary.shareCode}));
         const attempts=await Promise.all([grant(request),grant(request)]);
         const first=ok(attempts[0]), replay=ok(attempts[1]), code=first.shareCode;
         assert.match(code,/^EMR-(?:[A-HJ-NP-Z2-9]{5}-){4}[A-HJ-NP-Z2-9]{6}$/);

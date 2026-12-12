@@ -14,7 +14,8 @@
     <select id="readable" resultType="com.medilink.server.modules.privacy.entity.MlPrivacyGrant">
         <include refid="joined"/> AND g.share_code=#{code} AND g.status='ACTIVE' AND g.published_at IS NOT NULL
         AND (g.expires_at IS NULL OR g.expires_at &gt; UTC_TIMESTAMP()) AND r.available=1
-        AND EXISTS (SELECT 1 FROM `ml_key_version` k WHERE k.user_id=#{user} AND k.scope_ref='DOCTOR'
+        AND EXISTS (SELECT 1 FROM `ml_key_version` k JOIN `ml_user` u ON u.user_id=k.user_id AND u.role='user'
+          WHERE k.user_id=#{user} AND k.scope_ref='DOCTOR'
           AND k.scheme_type=g.scheme_type AND k.key_no=#{keyNo} AND k.params_id=#{params}
           AND k.status='VALID' AND k.issued_at IS NOT NULL AND k.expires_at &gt; UTC_TIMESTAMP())
     </select>

@@ -13,6 +13,19 @@
         WHERE k.user_id=#{userId} AND <include refid="doctor"/>
             AND k.status='VALID' AND k.expires_at &gt; UTC_TIMESTAMP()
     </select>
+    <select id="referencesAttribute" resultType="boolean">
+        SELECT EXISTS(SELECT 1 FROM `ml_key_version` WHERE <include refid="doctor"/>
+            AND status='VALID' AND expires_at &gt; UTC_TIMESTAMP()
+            AND JSON_CONTAINS(JSON_EXTRACT(key_meta_json, CASE #{name}
+                WHEN '医院' THEN '$[*][0]' WHEN '科室' THEN '$[*][1]' WHEN '职称' THEN '$[*][2]' END),
+                JSON_QUOTE(#{value})))
+        OR EXISTS(SELECT 1 FROM `ml_privacy_grant` g JOIN `ml_clinical_record` r ON r.id=g.record_id
+            WHERE g.scheme_type='CPABE_S1' AND g.status='ACTIVE'
+            AND (r.source_org_ref=#{id} OR JSON_CONTAINS(JSON_EXTRACT(g.policy_meta_json, '$**.id'), JSON_QUOTE(#{externalId}))))
+        OR EXISTS(SELECT 1 FROM `ml_appointment_request` WHERE status='PENDING' AND (
+            (#{name}='医院' AND hospital=#{value}) OR (#{name}='科室' AND #{value} IN (from_department,to_department))
+            OR (#{name}='职称' AND #{value} IN (from_title,to_title))))
+    </select>
     <select id="latest" resultType="com.medilink.server.modules.privacy.entity.MlKeyVersion">
         SELECT id, user_id, subject_ref, key_no, params_id, status, key_meta_json, issued_at
         FROM `ml_key_version` WHERE user_id = #{userId} AND <include refid="doctor"/> ORDER BY key_no DESC LIMIT 1
@@ -32,6 +45,10 @@
     </update>
     <update id="revoke">
         UPDATE `ml_key_version` SET status = 'REVOKED', live_slot = NULL, revoked_at = UTC_TIMESTAMP() WHERE id = #{id}
+    </update>
+    <update id="revokeDoctor">
+        UPDATE `ml_key_version` SET status='REVOKED', live_slot=NULL, revoked_at=UTC_TIMESTAMP()
+        WHERE user_id=#{userId} AND <include refid="doctor"/> AND status='VALID'
     </update>
     <update id="issued">
         UPDATE `ml_key_version` SET issued_at = UTC_TIMESTAMP() WHERE id = #{id} AND issued_at IS NULL AND status = 'VALID'
