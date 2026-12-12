@@ -1,14 +1,14 @@
 <template>
     <div>
-        <collection-toolbar><el-button v-if="multipleSelection.length" type="danger" plain :disabled="tableLoading" @click="cancelShares">撤销所选共享<el-icon class="el-icon--right"><SwitchButton/></el-icon></el-button><template #tools><span class="collection-count">共 {{ tableLoading || loadError ? '—' : tableData.length }} 项共享</span><el-button v-if="!loadError" @click="loadTableData" :loading="tableLoading" icon="Refresh" aria-label="刷新发起共享" circle/></template></collection-toolbar>
+        <collection-toolbar><el-button v-if="multipleSelection.length" type="danger" plain :disabled="tableLoading" @click="cancelShares">撤销所选共享<el-icon class="el-icon--right"><SwitchButton/></el-icon></el-button><template #tools><el-button v-if="!loadError" @click="loadTableData" :loading="tableLoading" icon="Refresh" aria-label="刷新发起共享" circle/></template></collection-toolbar>
         <div class="share-list-content">
             <FriendlyState v-if="!tableData.length || loadError" :variant="tableLoading ? 'loading' : loadError ? 'error' : 'outgoing'" :description="!tableLoading && loadError ? loadError : ''" :action-label="tableLoading ? '' : loadError ? '重新加载' : '去选择资料'" @action="loadError ? loadTableData() : $router.push({ name: 'Files' })" />
-            <el-table v-else ref="shareTable" v-loading="tableLoading" :data="tableData" :max-height="560"
+            <CollectionTable v-else :loading="tableLoading" :data="tableData" label="发起的文件共享分页"
                 tooltip-effect="dark" style="width: 100%" @selection-change="handleSelectionChange"
                 :default-sort="{ prop: 'createTime', order: 'descending' }">
                 <el-table-column type="selection" width="55">
                 </el-table-column>
-                <el-table-column label="共享资料" prop="fileName" sortable show-overflow-tooltip min-width="280">
+                <el-table-column label="共享资料" prop="fileName" sortable="custom" show-overflow-tooltip min-width="280">
                     <template #default="scope">
                         <div class="share-name-content">
                             <el-icon :size="20" aria-hidden="true"><Share /></el-icon>
@@ -16,20 +16,13 @@
                         </div>
                     </template>
                 </el-table-column>
-                <!-- <el-table-column prop="shareUrl" sortable align="center" label="分享链接" min-width="130">
-                    <template #default="scope">
-                        <el-link type="primary" :href="scope.row.shareUrl" target="_blank">
-                            {{ scope.row.shareUrl.substring(0, 30) + '...' }}
-                        </el-link>
-                    </template>
-                </el-table-column> -->
-                <el-table-column prop="createTime" :formatter="formatTimeColumn" sortable align="center" label="共享时间" min-width="175">
+                <el-table-column prop="createTime" :formatter="formatTimeColumn" sortable="custom" align="center" label="共享时间" min-width="175">
                 </el-table-column>
-                <el-table-column prop="shareStatus" sortable label="有效期限" min-width="175" align="center"
+                <el-table-column prop="shareStatus" sortable="custom" label="有效期限" min-width="175" align="center"
                     :formatter="shareValidity">
                 </el-table-column>
                 <el-table-column label="操作" width="160"><template #default="{ row }"><el-button link type="primary" @click="ToViewStrategy(row.shareId)">查看策略</el-button><el-button link type="danger" @click="cancelShare(row)">撤销</el-button></template></el-table-column>
-            </el-table>
+            </CollectionTable>
         </div>
 
         <el-dialog title="查看访问策略" v-model="viewStrategyDialogVisible" width="min(820px, 94vw)" center>
@@ -39,6 +32,7 @@
 </template>
 
 <script setup>
+import CollectionTable from '@/components/collection-table/index.vue'
 import { formatTimeColumn, shareValidity } from '@/utils/workspace'
 import FriendlyState from '@/components/friendly-state/index.vue'
 import CollectionToolbar from '@/components/collection-toolbar/index.vue'
@@ -55,7 +49,6 @@ const { toClipboard } = useClipboard()
 const fileStore = useFileStore()
 
 const tableData = ref([])
-const tableHeight = ref(window.innerHeight - 200)
 const multipleSelection = ref([])
 const tableLoading = ref(true)
 const loadError = ref('')
@@ -113,7 +106,6 @@ const cancelShares = () => {
     ElMessage.error('请选择要取消的分享')
 }
 
-
 const cancelShare = (row) => {
     doCancelShares(row.shareId)
 }
@@ -138,7 +130,6 @@ const getTreemap = async (shareId) => {
     })
 }
 
-
 const ToViewStrategy = async (shareId) => {
     let successGetTreemap = await getTreemap(shareId)
 
@@ -147,7 +138,6 @@ const ToViewStrategy = async (shareId) => {
     }
 }
 
-
 </script>
 
-<style scoped>.share-name-content { display: flex; align-items: center; gap: 12px; }.share-list-content{width:100%;margin-top:0!important}</style>
+<style scoped>.share-name-content { display: flex; align-items: center; gap: 12px; }</style>

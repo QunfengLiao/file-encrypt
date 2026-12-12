@@ -162,11 +162,18 @@ h1,h2,h3,p { margin: 0; }
 .legacy-panel .pan-main-search { width: 220px; }
 .legacy-panel .pan-main-breadcrumb-content { padding: 12px 3px; border-top: 1px solid #edf1ec; }
 .workspace .legacy-panel .breadcrumb-item-a { font-size: 13px; color: #516c57 !important; }
-.legacy-panel .pan-main-file-list-content, .legacy-panel .share-list-content, .legacy-panel .recycle-file-list-content { margin-top: 10px; }
+.workspace-main:has(> .legacy-panel), .workspace-main:has(.collection-table) { padding-bottom: 20px; }
+/* 空列表与工具栏共用剩余高度，弹窗与紧凑列表保留自己的尺寸。 */
+.workspace-main:has(> .legacy-panel .friendly-state:not(.friendly-state--compact, .el-overlay *)) {
+    display: flex;
+    flex-direction: column;
+    & > .legacy-panel, & > .legacy-panel div:has(.friendly-state) { display: flex; flex-direction: column; flex: 1; }
+    & .friendly-state:not(.friendly-state--compact, .el-overlay *) { flex: 1; }
+}
 .legacy-panel .el-table { --el-table-header-bg-color: #f6f9f5; --el-table-header-text-color: #8a9987; --el-table-border-color: #edf1eb; --el-table-row-hover-bg-color: #f7faf5; font-size: 14px; }
 .legacy-panel .el-table th.el-table__cell { height: 44px; font-size: 13px; font-weight: 400; }
-.legacy-panel .el-table td.el-table__cell { height: 60px; padding: 8px 0; }
-.legacy-panel .el-table .el-table__empty-block { min-height: 300px; }
+.legacy-panel .el-table td.el-table__cell { height: var(--collection-row-height, 56px); padding: 6px 0; }
+.legacy-panel .el-table td .cell { line-height: 20px; }
 .legacy-panel .file-name-content { display: flex; align-items: center; min-height: 30px; }
 .legacy-panel .file-name-content span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .legacy-panel .file-name-content i { flex: none; margin-right: 12px; font-size: 20px; }

@@ -32,6 +32,15 @@ export function formatDateTime(value, empty = '—') {
 
 export const formatTimeColumn = (_row, _column, value) => formatDateTime(value)
 
+// 列表接口只提供带单位的展示值，排序前将不同单位换算为同一量级。
+function displayedBytes(row) {
+  const [value, unit] = (row.fileSizeDesc || '').split(' ')
+  const power = ['bytes', 'KB', 'MB', 'GB', 'TB', 'PB', 'EB'].indexOf(unit)
+  return power < 0 ? 0 : Number(value) * 1024 ** power
+}
+
+export const compareFileSizes = (a, b) => displayedBytes(a) - displayedBytes(b)
+
 export function shareValidity(row) {
   if (row.shareStatus === 1) return '包含已删除文件'
   if (row.shareDayType === 0) return '永久有效'

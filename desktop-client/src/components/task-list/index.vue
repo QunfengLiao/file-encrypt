@@ -10,11 +10,8 @@
         >
             <div class="pan-upload-task-items-content">
                 <FriendlyState v-if="!taskList.length" variant="transfer" compact />
-                <el-table
-                    v-else
-                    empty-text="暂无传输任务"
+                <CollectionTable v-else compact label="传输任务分页"
                     :data="taskList"
-                    height="300px"
                     style="width: 100%">
                     <el-table-column
                         align="center"
@@ -114,7 +111,7 @@
                             </el-space>
                         </template>
                     </el-table-column>
-                </el-table>
+                </CollectionTable>
             </div>
             <WaitingCompanion v-if="viewFlag && hasActiveTransfers" class="transfer-waiting-companion" />
             <template #reference>
@@ -127,6 +124,7 @@
 </template>
 
 <script setup>
+import CollectionTable from '@/components/collection-table/index.vue'
 
 import {useTaskStore} from '@/stores/task'
 import FriendlyState from '@/components/friendly-state/index.vue'
@@ -156,10 +154,6 @@ const hasActiveTransfers = computed(() => taskList.value.some(task => [fileStatu
 </style>
 
 <style scoped>
-.pan-upload-task-items-content {
-    height: 300px;
-    overflow: auto;
-}
 .pan-upload-task-items-content > .friendly-state { min-height: 285px; }
 .transfer-waiting-companion { margin: 12px auto 4px; border-top: 1px solid #e8eee4; }
 

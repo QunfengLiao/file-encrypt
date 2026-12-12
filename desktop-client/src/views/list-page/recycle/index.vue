@@ -10,12 +10,7 @@
         </collection-toolbar>
         <div class="recycle-file-list-content">
             <FriendlyState v-if="!tableData.length || loadError" :variant="tableLoading ? 'loading' : loadError ? 'error' : 'recycle'" :description="!tableLoading && loadError ? loadError : ''" :action-label="tableLoading ? '' : loadError ? '重新加载' : '返回资料库'" @action="loadError ? loadTableData() : $router.push({ name: 'Files' })" />
-            <el-table
-                v-else
-                ref="recycleTable"
-                v-loading="tableLoading"
-                :data="tableData"
-                :max-height="560"
+            <CollectionTable v-else :loading="tableLoading" :data="tableData" label="回收站分页"
                 tooltip-effect="dark"
                 style="width: 100%"
                 @selection-change="handleSelectionChange"
@@ -28,7 +23,7 @@
                 <el-table-column
                     label="文件名"
                     prop="filename"
-                    sortable
+                    sortable="custom"
                     show-overflow-tooltip
                     min-width="280">
                     <template #default="scope">
@@ -40,14 +35,15 @@
                 </el-table-column>
                 <el-table-column
                     prop="fileSizeDesc"
-                    sortable
+                    sortable="custom"
+                    :sort-method="compareFileSizes"
                     label="大小"
                     min-width="120"
                     align="center">
                 </el-table-column>
                 <el-table-column
                     prop="updateTime" :formatter="formatTimeColumn"
-                    sortable
+                    sortable="custom"
                     align="center"
                     label="删除日期"
                     min-width="175">
@@ -58,13 +54,14 @@
                         <el-button link type="danger" @click="deleteOneRecycleFile(row)">彻底删除</el-button>
                     </template>
                 </el-table-column>
-            </el-table>
+            </CollectionTable>
         </div>
     </div>
 </template>
 
 <script setup>
-import { formatTimeColumn } from '@/utils/workspace'
+import CollectionTable from '@/components/collection-table/index.vue'
+import { compareFileSizes, formatTimeColumn } from '@/utils/workspace'
 
 import recycleService from '@/api/recycle'
 import CollectionToolbar from '@/components/collection-toolbar/index.vue'
@@ -77,7 +74,6 @@ import {ElMessage, ElMessageBox} from 'element-plus'
 const fileStore = useFileStore()
 
 const tableData = ref([])
-const tableHeight = ref(window.innerHeight - 200)
 const multipleSelection = ref([])
 const tableLoading = ref(true)
 const loadError = ref('')
@@ -172,12 +168,6 @@ const deleteOneRecycleFile = (row) => {
 .recycle-toolbar :deep(.collection-actions) {
     flex-wrap: wrap;
     justify-content: space-between;
-}
-
-.recycle-file-list-content {
-    width: 100%;
-    height: 100%;
-    margin-top: 20px;
 }
 
 </style>

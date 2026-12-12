@@ -1,18 +1,19 @@
 <template>
   <div>
-    <collection-toolbar :class="{ 'incoming-unselected': !fileStore.multipleSelection.length }"><download-share-button size="default" round-flag/><template #tools><span class="collection-count">共 {{ tableLoading || loadError ? '—' : tableData.length }} 项共享</span><el-input v-model="filter" clearable placeholder="搜索收到的资料…" aria-label="搜索收到的资料" style="width:220px"><template #prefix><el-icon><SearchIcon/></el-icon></template></el-input><el-button v-if="!loadError" @click="loadTableData" :loading="tableLoading" icon="Refresh" aria-label="刷新接收共享" circle/></template></collection-toolbar>
+    <collection-toolbar :class="{ 'incoming-unselected': !fileStore.multipleSelection.length }"><download-share-button size="default" round-flag/><template #tools><el-input v-model="filter" clearable placeholder="搜索收到的资料…" aria-label="搜索收到的资料" style="width:220px"><template #prefix><el-icon><SearchIcon/></el-icon></template></el-input><el-button v-if="!loadError" @click="loadTableData" :loading="tableLoading" icon="Refresh" aria-label="刷新接收共享" circle/></template></collection-toolbar>
     <FriendlyState v-if="!filteredData.length || loadError" :variant="tableLoading ? 'loading' : loadError ? 'error' : filter.trim() ? 'search' : 'incoming'" :description="!tableLoading && loadError ? loadError : ''" :action-label="tableLoading ? '' : loadError ? '重新加载' : filter.trim() ? '清空搜索' : ''" @action="loadError ? loadTableData() : filter = ''" />
-    <el-table v-else ref="shareTable" v-loading="tableLoading" :data="filteredData" :max-height="560" @selection-change="handleSelectionChange">
+    <CollectionTable v-else :loading="tableLoading" :data="filteredData" :filter-key="filter" label="接收的文件共享分页" @selection-change="handleSelectionChange">
       <el-table-column type="selection" width="45" />
       <el-table-column label="会诊资料" prop="fileName" min-width="240" show-overflow-tooltip><template #default="{ row }"><span class="incoming-file"><el-icon><Document /></el-icon>{{ row.fileName }}</span></template></el-table-column>
       <el-table-column label="共享发起人" prop="createUser" min-width="130" />
-      <el-table-column label="共享时间" prop="createTime" :formatter="formatTimeColumn" min-width="170" sortable />
+      <el-table-column label="共享时间" prop="createTime" :formatter="formatTimeColumn" min-width="170" sortable="custom" />
       <el-table-column label="有效期限" min-width="160"><template #default="{ row }"><span class="share-status" :class="{ expired: row.shareStatus === 1 }">{{ shareValidity(row) }}</span></template></el-table-column>
       <el-table-column label="操作" width="100"><template #default="{ row }"><download-share-button size="small" circle-flag :item="row" /></template></el-table-column>
-    </el-table>
+    </CollectionTable>
   </div>
 </template>
 <script setup>
+import CollectionTable from '@/components/collection-table/index.vue'
 import { formatTimeColumn, shareValidity } from '@/utils/workspace'
 import FriendlyState from '@/components/friendly-state/index.vue'
 import CollectionToolbar from '@/components/collection-toolbar/index.vue'

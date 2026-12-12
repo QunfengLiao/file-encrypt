@@ -1,13 +1,13 @@
 <template>
     <div class="pan-main-file-list-content">
         <FriendlyState v-if="!fileList.length || loadError" :variant="emptyVariant" :description="loadError"
-            :class="{ 'library-empty': !tableLoading && !loadError && !searchFlag }"
             :action-label="tableLoading ? '' : loadError ? '重新加载' : searchFlag ? '清空搜索' : ''" @action="handleEmptyAction" />
-        <el-table v-else v-loading="tableLoading" ref="fileTableRef" :data="fileList" row-key="fileId" :max-height="560"
-            empty-text="暂无会诊资料，点击「上传资料」添加文件" tooltip-effect="dark" style="width: 100%" @selection-change="handleSelectionChange">
+        <CollectionTable v-else :loading="tableLoading" :data="fileList" row-key="fileId" label="资料分页"
+            :filter-key="`${fileStore.parentId}/${fileStore.fileTypes}/${fileStore.searchKey}`"
+            tooltip-effect="dark" style="width: 100%" @selection-change="handleSelectionChange">
             <el-table-column type="selection" width="55">
             </el-table-column>
-            <el-table-column label="文件名" prop="filename" sortable show-overflow-tooltip min-width="280">
+            <el-table-column label="文件名" prop="filename" sortable="custom" show-overflow-tooltip min-width="280">
                 <template #default="scope">
                     <div class="file-name-content" :title="scope.row.filename">
                         <button v-if="openByFileType[scope.row.fileType]" type="button" class="file-name-button"
@@ -28,9 +28,9 @@
                     </el-link>
                 </template>
             </el-table-column>
-            <el-table-column prop="fileSizeDesc" sortable label="大小" min-width="120" align="center">
+            <el-table-column prop="fileSizeDesc" sortable="custom" :sort-method="compareFileSizes" label="大小" min-width="120" align="center">
             </el-table-column>
-            <el-table-column prop="updateTime" :formatter="formatTimeColumn" sortable align="center" label="修改日期" min-width="175">
+            <el-table-column prop="updateTime" :formatter="formatTimeColumn" sortable="custom" align="center" label="修改日期" min-width="175">
             </el-table-column>
             <el-table-column label="操作" width="224" align="center">
                 <template #default="scope">
@@ -44,12 +44,13 @@
                     </div>
                 </template>
             </el-table-column>
-        </el-table>
+        </CollectionTable>
     </div>
 </template>
 
 <script setup>
-import { formatTimeColumn } from '@/utils/workspace'
+import CollectionTable from '@/components/collection-table/index.vue'
+import { compareFileSizes, formatTimeColumn } from '@/utils/workspace'
 
 import DownloadButton from '@/components/buttons/download-button/index.vue'
 import DeleteButton from '@/components/buttons/delete-button/index.vue'
@@ -60,7 +61,7 @@ import ShareButton from '@/components/buttons/share-button/index.vue'
 import FriendlyState from '@/components/friendly-state/index.vue'
 import fileService from '@/api/file'
 import panUtil from '@/utils/common'
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted } from 'vue'
 import { useFileStore } from '@/stores/file'
 import { useBreadcrumbStore } from '@/stores/breadcrumb'
 import { storeToRefs } from 'pinia'
@@ -90,10 +91,7 @@ const handleEmptyAction = () => {
     }
 }
 
-const tableHeight = ref(window.innerHeight - 200)
-
 const handleSelectionChange = (multipleSelection) => {
-    console.log(multipleSelection)
     fileStore.setMultipleSelection(multipleSelection)
 }
 
@@ -205,38 +203,6 @@ onMounted(() => {
 </script>
 
 <style>
-.pan-main-file-list-content {
-    width: 100%;
-    height: 100%;
-    margin-top: 20px;
-    container-type: inline-size;
-}
-
-.pan-main-file-list-content .library-empty {
-    margin: 6px auto 18px;
-    min-height: 270px;
-    padding: 26px 20px;
-    border-block-start: 1px solid #e4ebe6;
-}
-
-@media (max-width: 680px) {
-    .pan-main-file-list-content .library-empty { border-block-start: 0; }
-}
-
-@container (min-width: 600px) {
-    .pan-main-file-list-content .library-empty {
-        display: grid;
-        grid-template-columns: minmax(180px, 245px) minmax(0, 295px);
-        grid-template-areas: "art copy";
-        align-content: center;
-        justify-content: center;
-        column-gap: clamp(14px, 4cqw, 52px);
-        text-align: left;
-    }
-    .library-empty .friendly-state__art { grid-area: art; width: 100%; margin: 0; }
-    .library-empty .friendly-state__copy { grid-area: copy; align-self: center; }
-}
-
 .file-row-actions {
     display: flex;
     align-items: center;
