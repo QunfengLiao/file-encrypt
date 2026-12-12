@@ -19,8 +19,8 @@
 </template>
 
 <script setup>
+import { Plus } from '@lucide/vue'
 import { computed, ref } from 'vue'
-import { Plus } from '@element-plus/icons-vue'
 import { useRouter } from 'vue-router'
 import { useFileStore } from '@/stores/file'
 import { useUserStore } from '@/stores/user'
@@ -46,8 +46,8 @@ async function openUpload() {
   margin: 0 0 22px;
   border-radius: 16px;
   overflow: hidden;
-  border: 1px solid #dce6df;
-  background: #fff;
+  border: 1px solid var(--line);
+  background: var(--surface);
 }
 .film-player { position: relative; background: #101c19; color: #f5f6ef; }
 .film-mobile-caption { display: none; }
@@ -55,10 +55,10 @@ async function openUpload() {
 .film-workspace-bar { display: flex; align-items: center; }
 .film-workspace-bar { justify-content: space-between; flex-wrap: wrap; gap: 12px 24px; padding: 13px 4.4%; }
 .film-welcome { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 13px; min-width: 0; overflow-wrap: anywhere; }
-.film-welcome strong { color: #29483c; font-size: 14px; font-weight: 600; }
-.film-welcome span { color: #56695f; font-size: 12px; }
-.film-primary { display: inline-flex; align-items: center; gap: 7px; min-height: 36px; border: 0; border-radius: 7px; padding: 0 14px; color: #fff; background: #28694f; font: inherit; font-size: 13px; cursor: pointer; }
-.film-primary:hover { background: #205840; }
+.film-welcome strong { color: var(--ink); font-size: 14px; font-weight: 600; }
+.film-welcome span { color: var(--muted); font-size: 12px; }
+.film-primary { display: inline-flex; align-items: center; gap: 7px; min-height: 36px; border: 0; border-radius: 7px; padding: 0 14px; color: #fff; background: var(--accent); font: inherit; font-size: 13px; cursor: pointer; }
+.film-primary:hover { background: var(--button-hover); }
 
 @container (max-width: 760px) {
   .film-mobile-caption { display: block; padding: 16px 20px 20px; }

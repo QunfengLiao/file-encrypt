@@ -222,7 +222,7 @@ input {
     width: 900px;
     height: 550px;
     margin: -300px 0 0 -450px;
-    background: #fff;
+    background: var(--surface);
 }
 
 .form {
@@ -280,7 +280,7 @@ label {
 
 label span {
     font-size: 12px;
-    color: #909399;
+    color: var(--muted);
     text-transform: uppercase;
 }
 

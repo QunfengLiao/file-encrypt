@@ -7,15 +7,47 @@
         <h1>身在两地，<br>共读一份报告。</h1>
       </div>
     </section>
-    <section class="login-form-section"><div class="login-form-wrap"><h2>欢迎回到医联</h2>
-      <form @submit.prevent="doLogin"><label for="login-username">账号</label><el-input id="login-username" v-model="loginForm.username" ref="usernameEl" placeholder="请输入你的协作账号" autocomplete="username" :disabled="loading" size="large"><template #prefix><el-icon><User /></el-icon></template></el-input><div class="password-label"><label for="login-password">密码</label><button type="button" @click="goForget">忘记密码？</button></div><el-input id="login-password" v-model="loginForm.password" type="password" show-password placeholder="请输入密码" autocomplete="current-password" :disabled="loading" @input="autofilledFor = ''" size="large"><template #prefix><el-icon><Lock /></el-icon></template></el-input><div class="login-options"><el-checkbox v-model="rememberPassword" :disabled="loading || restoringLogin || rememberBusy || !rememberAvailable" :title="rememberAvailable ? '' : rememberUnavailableReason" @change="onRememberChange">记住密码</el-checkbox></div><el-button :disabled="restoringLogin || rememberBusy" native-type="submit" type="primary" :loading="loading" class="login-submit">登录协作空间 <el-icon><Right /></el-icon></el-button></form>
-      <div v-if="showDemoAccounts" class="login-demo-accounts"><span>快捷账号</span><div><button v-for="account in demoAccounts" :key="account.username" type="button" :class="{ selected: loginForm.username === account.username }" @click="loginForm.username = account.username"><b>{{ account.name }}</b><small>{{ account.role }}</small></button></div></div>
-    </div></section>
+    <section class="login-form-section">
+      <div class="login-form-wrap">
+        <h2>欢迎回到医联</h2>
+        <form @submit.prevent="doLogin">
+          <label for="login-username">账号</label>
+          <el-input id="login-username" v-model="loginForm.username" ref="usernameEl"
+            placeholder="请输入你的协作账号" autocomplete="username" :disabled="loading" size="large">
+            <template #prefix><el-icon><User /></el-icon></template>
+          </el-input>
+          <div class="password-label">
+            <label for="login-password">密码</label>
+            <button type="button" @click="goForget">忘记密码？</button>
+          </div>
+          <el-input id="login-password" v-model="loginForm.password" type="password" show-password
+            placeholder="请输入密码" autocomplete="current-password" :disabled="loading" @input="autofilledFor = ''" size="large">
+            <template #prefix><el-icon><Lock /></el-icon></template>
+          </el-input>
+          <div class="login-options">
+            <el-checkbox v-model="rememberPassword" :disabled="loading || restoringLogin || rememberBusy || !rememberAvailable"
+              :title="rememberAvailable ? '' : rememberUnavailableReason" @change="onRememberChange">记住密码</el-checkbox>
+          </div>
+          <el-button :disabled="restoringLogin || rememberBusy" native-type="submit" type="primary"
+            :loading="loading" class="login-submit">登录协作空间 <el-icon><Right /></el-icon></el-button>
+        </form>
+        <div v-if="showDemoAccounts" class="login-demo-accounts">
+          <span>快捷账号</span>
+          <div>
+            <button v-for="account in demoAccounts" :key="account.username" type="button"
+              :aria-pressed="loginForm.username === account.username" @click="loginForm.username = account.username">
+              <b>{{ account.name }}</b><small>{{ account.role }}</small>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
   </div>
   <ChangePasswordDialog v-model="changePasswordDialogVisible" first-login @changed="onDefaultPasswordChanged" />
 </template>
 
 <script setup>
+import { User, LockKeyhole as Lock, ArrowRight as Right } from '@lucide/vue'
 import { onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import panUtil from '@/utils/common'
@@ -145,7 +177,7 @@ const doLogin = () => {
 
                 if (isDesktop && userStore.userRole === 'user') {
                     try { await syncSchemeOneKey() }
-                    catch { ElMessage.warning('方案一任职私钥同步失败，可在「访问控制」重试。') }
+                    catch { ElMessage.warning('方案一任职私钥同步失败，可在「我的任职与权限」重试。') }
                 }
                 // 登录成功后检查默认密码
                 userService.checkDefaultPassword({

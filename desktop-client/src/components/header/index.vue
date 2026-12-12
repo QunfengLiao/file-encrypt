@@ -5,6 +5,7 @@
   </header>
 </template>
 <script setup>
+import { Menu as Expand, ChevronRight as ArrowRight } from '@lucide/vue'
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { useUserStore } from '@/stores/user'
