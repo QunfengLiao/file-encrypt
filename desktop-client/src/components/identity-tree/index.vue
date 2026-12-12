@@ -7,8 +7,8 @@
   <FriendlyState v-else compact variant="attributes" />
 </template>
 <script setup>
+import { Copy as DocumentCopy } from '@lucide/vue'
 import { computed } from 'vue'
-import { DocumentCopy } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import AccessTree from '@/components/access-tree/index.vue'
 import FriendlyState from '@/components/friendly-state/index.vue'

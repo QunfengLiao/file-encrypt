@@ -1,6 +1,7 @@
 <template>
-    <el-dialog :model-value="true" :title="member ? '办理任职' : '申请任职变更'" width="min(520px, 94vw)" @close="emit('close')">
-        <el-form v-if="context" label-position="top">
+    <el-dialog v-model="visible" class="form-dialog" align-center append-to-body :title="member ? '办理任职' : '申请任职变更'" width="min(520px, 94vw)" @closed="emit('close')">
+        <DialogLoad v-if="loading || loadError" :error="loadError" @retry="load" />
+        <el-form v-else-if="context" label-position="top">
             <el-form-item v-if="member" label="成员">{{ member.username }}</el-form-item>
             <el-form-item label="业务">
                 <el-radio-group v-model="kind">
@@ -27,20 +28,24 @@
         <p v-if="error" role="alert">{{ error }}</p>
         <template #footer>
             <el-button v-if="error" :disabled="busy" @click="load">重新加载</el-button>
-            <el-button @click="emit('close')">取消</el-button>
-            <el-button type="primary" :loading="busy" :disabled="!canSave" @click="save">{{ member ? '确认办理' : '提交申请' }}</el-button>
+            <el-button @click="visible = false">取消</el-button>
+            <el-button type="primary" :loading="busy" :disabled="loading || !canSave" @click="save">{{ member ? '确认办理' : '提交申请' }}</el-button>
         </template>
     </el-dialog>
 </template>
 
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
+import DialogLoad from '@/components/dialog-load/index.vue'
+import { useDialogLoad } from '@/components/dialog-load/useDialogLoad'
 import { ElMessage } from 'element-plus'
 import { appointmentKinds, appointmentRequest, appointmentStatus } from '@/api/privacy/appointments'
 
 const props = defineProps({ member: Object })
 const emit = defineEmits(['close', 'saved'])
-const context = ref(null), busy = ref(false), error = ref('')
+const busy = ref(false), error = ref('')
+const { visible, loading, loadError, data: context, open } = useDialogLoad(() =>
+    appointmentRequest({ op: 'CONTEXT', userId: props.member?.userId }))
 const kind = ref(props.member ? 'ENTRY' : 'TRANSFER')
 const selected = ref(null), hospital = ref(''), department = ref(''), title = ref('')
 let requestRef
@@ -68,16 +73,13 @@ watch([kind, selected], () => {
 watch([kind, selected, hospital, department, title], () => { requestRef = null })
 
 async function load() {
-    busy.value = true
     error.value = ''
-    try {
-        context.value = await appointmentRequest({ op: 'CONTEXT', userId: props.member?.userId })
-        hospital.value = context.value.hospitals[0] || ''
-        selected.value = context.value.appointments.length ? 0 : null
-        if (!props.member && !context.value.appointments.length) error.value = '当前没有可变更的任职'
-        requestRef = null
-    } catch (e) { context.value = null; error.value = e.message }
-    finally { busy.value = false }
+    await open()
+    if (!context.value) return
+    hospital.value = context.value.hospitals[0] || ''
+    selected.value = context.value.appointments.length ? 0 : null
+    if (!props.member && !context.value.appointments.length) error.value = '当前没有可变更的任职'
+    requestRef = null
 }
 async function save() {
     busy.value = true
@@ -89,7 +91,7 @@ async function save() {
             expectedKeyNo: context.value.version.keyNo, expectedStatus: context.value.version.status })
         ElMessage.success(props.member ? appointmentStatus(row) : '任职申请已提交')
         emit('saved')
-        emit('close')
+        visible.value = false
     } catch (e) { error.value = e.message }
     finally { busy.value = false }
 }

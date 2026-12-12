@@ -126,7 +126,7 @@ async function checkEmpty(page, variant) {
 }
 
 async function requestTransfer(page) {
-    await page.getByRole('link', { name: '访问控制', exact: true }).click();
+    await page.getByRole('link', { name: '我的任职与权限', exact: true }).click();
     await page.getByRole('button', { name: '申请任职变更' }).click();
     const form = page.getByRole('dialog', { name: '申请任职变更' });
     await form.locator('.el-select').filter({ has: page.getByRole('combobox', { name: '新科室' }) }).click();

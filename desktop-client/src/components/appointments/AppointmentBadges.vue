@@ -1,7 +1,7 @@
 <template>
   <div v-if="jobs.length" class="badge-rack" role="list" aria-label="任职工牌">
-    <article v-for="[hospital, department, title] in jobs" :key="JSON.stringify([hospital, department, title])"
-      class="staff-badge" role="listitem">
+    <BadgeCard v-for="[hospital, department, title] in jobs" :key="JSON.stringify([hospital, department, title])"
+      :label="`${hospital} ${department} ${title}`">
       <header>
         <img src="/pkuhsc-seal.svg" alt="" width="28" height="28">
         <strong>{{ hospital }}</strong>
@@ -15,13 +15,14 @@
         <div class="badge-field department"><dt>科室</dt><dd>{{ department }}</dd></div>
         <div class="badge-field"><dt>职称</dt><dd>{{ title }}</dd></div>
       </dl>
-    </article>
+    </BadgeCard>
   </div>
   <FriendlyState v-else compact variant="attributes" :title="current.status === 'REVOKED' ? '已离岗' : '暂无登记任职'" />
 </template>
 
 <script setup>
 import { computed } from 'vue'
+import BadgeCard from './BadgeCard.vue'
 import { useUserStore } from '@/stores/user'
 import FriendlyState from '@/components/friendly-state/index.vue'
 
@@ -46,48 +47,25 @@ const jobs = computed(() => {
   margin-bottom: 18px;
   padding: 32px 14px 26px;
   border-radius: 9px;
-  background: radial-gradient(#d9e8e2 1px, transparent 1px) center / 18px 18px, #f7fbf9;
-}
-.staff-badge {
-  position: relative;
-  flex: 0 1 422px;
-  min-width: 0;
-  padding: 17px 17px 15px;
-  border: 7px solid transparent;
-  border-radius: 17px;
-  background: linear-gradient(white, white) padding-box, linear-gradient(135deg, #329c8d, #0b7668) border-box;
-  box-shadow: 0 3px #095e55, 0 8px 14px #15574920;
-  overflow-wrap: anywhere;
-}
-.staff-badge::before {
-  content: '';
-  position: absolute;
-  top: -14px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 92px;
-  height: 17px;
-  border: 1px solid #a9bab8;
-  border-radius: 7px 7px 3px 3px;
-  background: linear-gradient(#bececb, #f6faf9 43%, #9bafad);
-  box-shadow: 0 3px 5px #244a4326;
+  background: radial-gradient(var(--line) 1px, transparent 1px) center / 18px 18px, var(--hover);
 }
 header, header span, .badge-field { display: flex; align-items: center; gap: 9px; }
 header strong { flex: 1; font-size: 16px; }
+header img { border-radius: 50%; background: var(--brand-seal-bg, transparent); }
 header span { gap: 6px; color: var(--muted); font-size: 12px; white-space: nowrap; }
 header span::before { content: ''; width: 7px; height: 7px; background: currentColor; border-radius: 50%; }
-header .active { color: var(--green); }
+header .active { color: var(--el-color-success); }
 .pulse {
   display: block;
   width: 100%;
   height: 34px;
   margin: 12px 0;
-  border: 1px solid #dceee8;
+  border: 1px solid var(--line);
   border-radius: 5px;
-  background: linear-gradient(#e4f2ee 1px, transparent 1px), linear-gradient(90deg, #e4f2ee 1px, transparent 1px), #f5fbf9;
+  background: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px), var(--hover);
   background-size: 16px 16px;
   fill: none;
-  stroke: #138c7b;
+  stroke: var(--green);
   stroke-width: 2;
   stroke-linejoin: round;
 }
@@ -97,10 +75,9 @@ dd { margin: 0; font-weight: 600; }
 .badge-name { grid-row: span 2; align-self: center; text-align: center; }
 .badge-name dd { margin-top: 5px; font-size: 21px; }
 .badge-field { justify-content: space-between; border: 1px solid var(--line); border-radius: 8px; padding: 9px 12px; text-align: right; }
-.department { color: #14594c; border-color: #b0dcd0; background: #eaf8f3; }
+.department { color: var(--green-strong); border-color: var(--line); background: var(--soft-green); }
 @container (max-width: 420px) {
   .badge-rack { padding-inline: 8px; }
-  .staff-badge { padding: 15px 11px 11px; border-width: 5px; }
   header strong { font-size: 14px; }
   dl { grid-template-columns: 1fr; }
   .badge-name { display: flex; align-items: center; justify-content: space-between; padding: 0 12px; }

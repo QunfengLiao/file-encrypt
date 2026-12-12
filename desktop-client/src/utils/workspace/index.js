@@ -8,11 +8,11 @@ export const pageInfo = {
   Musics: { title: '会诊音频' },
   Shares: { title: '发起的共享' },
   SharesToMe: { title: '接收的共享' },
-  Security: { title: '访问控制' },
+  Security: { title: '我的任职与权限' },
   Recycles: { title: '回收站' },
   AdminHome: { title: '管理概览' },
   AdminUser: { title: '协作成员' },
-  AdminAttribute: { title: '身份属性' },
+  AdminAttribute: { title: '属性字典' },
 }
 
 export function workspacePageTitle(name, hospitalAdmin) {

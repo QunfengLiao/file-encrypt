@@ -59,7 +59,7 @@ async function desktopPublish(home,sender,input,files,inspect) {
         await page.waitForURL(u=>u.origin==='http://localhost:3000');
         await app.context().addCookies([{name:'login_token',value:sender.token,url:'http://localhost:3000'}]);
         await page.goto('http://localhost:3000/security',{waitUntil:'networkidle'});
-        await page.getByRole('heading',{name:'访问控制'}).first().waitFor();
+        await page.getByRole('heading',{name:'我的任职与权限'}).first().waitFor();
         // 首次进入该页时 Vite 会优化组件并重载。等依赖和页面都就绪再模拟业务断线。
         await page.waitForLoadState('networkidle');
         const actualHash=await page.evaluate(paths=>window.CPABEAPI.schemeOneReportHash(paths),files);

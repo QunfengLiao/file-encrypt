@@ -1,15 +1,9 @@
 <template>
     <section class="content-panel legacy-panel appointment-history">
         <CollectionToolbar :class="{ 'doctor-toolbar': !admin }">
-            <el-radio-group v-if="!admin" v-model="tab" aria-label="任职信息" @change="refresh">
-                <el-radio-button value="current">我的任职</el-radio-button>
-                <el-radio-button value="history">变更记录</el-radio-button>
-            </el-radio-group>
+            <SegmentedTabs v-if="!admin" v-model="tab" :options="doctorTabs" aria-label="任职信息" @change="refresh" />
             <template #tools>
-                <el-radio-group v-if="admin" v-model="queue" aria-label="审批记录" @change="firstPage">
-                    <el-radio-button value="PENDING">待处理<span v-if="counts">（{{ counts.pending }}）</span></el-radio-button>
-                    <el-radio-button value="HANDLED">已办理<span v-if="counts">（{{ counts.handled }}）</span></el-radio-button>
-                </el-radio-group>
+                <SegmentedTabs v-if="admin" v-model="queue" :options="queues" aria-label="审批记录" @change="firstPage" />
                 <el-button v-else type="primary" @click="formOpen = true">申请任职变更</el-button>
                 <el-button :icon="Refresh" circle :aria-label="showJobs ? '刷新当前任职' : '刷新任职记录'"
                     :loading="!showJobs && loading" @click="refresh" />
@@ -37,7 +31,7 @@
             </el-table-column>
             <el-table-column label="办理状态" :min-width="admin && !handled ? 84 : 145" class-name="status-cell">
                 <template #default="{ row }">
-                    <el-tag :type="statusColor(row)" size="small" effect="light" round>{{ appointmentStatus(row) }}</el-tag>
+                    <StatusBadge :type="statusColor(row)">{{ appointmentStatus(row) }}</StatusBadge>
                     <small v-if="row.reason">{{ row.reason }}</small>
                     <small v-else-if="row.resultKeyNo">密钥 K{{ row.resultKeyNo }}</small>
                     <el-button v-if="handled && row.issuance === 'WAITING'" link type="primary" :disabled="working" @click="decide(row, true)">重新签发</el-button>
@@ -61,11 +55,13 @@
 </template>
 
 <script setup>
+import { RefreshCw as Refresh } from '@lucide/vue'
 import { formatDateTime } from '@/utils/workspace'
 import { computed, ref, onMounted, onBeforeUnmount } from 'vue'
-import { Refresh } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { appointmentKinds, appointmentRequest, appointmentStatus } from '@/api/privacy/appointments'
+import SegmentedTabs from '@/components/segmented-tabs/index.vue'
+import StatusBadge from '@/components/status-badge/index.vue'
 import CollectionToolbar from '@/components/collection-toolbar/index.vue'
 import CollectionTable from '@/components/collection-table/index.vue'
 import FriendlyState from '@/components/friendly-state/index.vue'
@@ -77,6 +73,11 @@ const pageSize = 20
 const tab = ref('current')
 const showJobs = computed(() => !props.admin && tab.value === 'current')
 const rows = ref([]), page = ref(1), queue = ref('PENDING'), counts = ref(null), formOpen = ref(false)
+const doctorTabs = [{ value: 'current', label: '我的任职' }, { value: 'history', label: '变更记录' }]
+const queues = computed(() => [
+    { value: 'PENDING', label: '待处理', count: counts.value?.pending },
+    { value: 'HANDLED', label: '已办理', count: counts.value?.handled }
+])
 const handled = computed(() => props.admin && queue.value === 'HANDLED')
 const total = computed(() => counts.value?.[queue.value === 'PENDING' ? 'pending' : 'handled'] || 0)
 const hasNext = ref(false)
@@ -171,7 +172,6 @@ onBeforeUnmount(() => {
 .appointment-history small, time.secondary { display: block; margin-top: 3px; color: var(--muted); font-size: 12px; }
 time { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .status-cell .el-button { display: block; }
-.el-tag--warning { --el-tag-text-color: #826021; }
 .mobile-label { display: none; }
 @container (max-width: 664px) {
     .appointment-history :deep(.el-table__header-wrapper) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

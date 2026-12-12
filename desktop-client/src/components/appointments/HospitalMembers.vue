@@ -1,7 +1,7 @@
 <template>
     <section class="hospital-members">
         <CollectionToolbar>
-            <el-button type="primary" @click="enroll">新增或关联医生</el-button>
+            <el-button type="primary" :icon="UserPlus" @click="enroll">新增或关联医生</el-button>
             <template #tools><el-input v-model="keyword" clearable maxlength="16" :prefix-icon="Search"
                 placeholder="搜索医生账号" aria-label="搜索协作成员" /></template>
         </CollectionToolbar>
@@ -19,8 +19,8 @@
 </template>
 
 <script setup>
+import { Search, UserPlus } from '@lucide/vue'
 import { ref, watch } from 'vue'
-import { Search } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { appointmentRequest } from '@/api/privacy/appointments'
 import FriendlyState from '@/components/friendly-state/index.vue'

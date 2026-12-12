@@ -1,6 +1,6 @@
 <template>
   <section>
-    <header class="page-heading"><h1>{{ workspacePageTitle('Security') }}</h1></header>
+    <PageHeading :title="workspacePageTitle('Security')" />
     <div class="security-grid">
       <AppointmentHistory v-if="user.userRole === 'user'" ref="requests" @refresh="loadAppointments">
         <FriendlyState v-if="jobError" compact variant="error" :description="jobError" action-label="重新加载" @action="loadAppointments" />
@@ -8,7 +8,11 @@
         <FriendlyState v-else compact variant="loading" />
       </AppointmentHistory>
       <section v-if="desktop && user.userRole === 'user'" class="content-panel">
-        <div class="panel-heading"><div><h2>方案一任职私钥</h2><p aria-live="polite">{{ keyStatus }}</p></div>
+        <div class="panel-heading">
+          <div class="key-state" aria-live="polite">
+            <h2>方案一任职私钥</h2>
+            <StatusBadge v-if="keyStatus" :type="keyStatus.type">{{ keyStatus.text }}</StatusBadge>
+          </div>
           <el-button :loading="syncing" @click="syncKey">同步任职私钥</el-button>
         </div>
       </section>
@@ -21,6 +25,8 @@
 </template>
 <script setup>
 import { workspacePageTitle } from '@/utils/workspace'
+import PageHeading from '@/components/page-heading/index.vue'
+import StatusBadge from '@/components/status-badge/index.vue'
 import AppointmentHistory from '@/components/appointments/AppointmentHistory.vue'
 import AppointmentBadges from '@/components/appointments/AppointmentBadges.vue'
 import FriendlyState from '@/components/friendly-state/index.vue'
@@ -35,12 +41,16 @@ const requests = ref(null)
 const current = ref(null), jobError = ref('')
 const syncedNo = ref(null), syncing = ref(false), syncError = ref('')
 const keyStatus = computed(() => {
-  if (syncError.value || !current.value) return syncError.value
+  if (syncError.value) return { type: 'danger', text: syncError.value }
+  if (!current.value) return
   const { keyNo, status, ready } = current.value
-  const state = { NONE: '尚未登记任职', REVOKED: '当前任职已停用', EXPIRED: '私钥已到期，请联系院端管理员核对任职' }
-  if (status !== 'VALID') return state[status]
-  if (ready && keyNo === syncedNo.value) return '当前版本 K' + keyNo + ' 已同步'
-  return ready ? '当前版本 K' + keyNo + ' 待同步' : '待签发'
+  if (status === 'REVOKED') return { type: 'danger', text: '当前任职已停用' }
+  if (status === 'EXPIRED') return { type: 'warning', text: '私钥已到期，请联系院端管理员核对任职' }
+  if (status !== 'VALID') return { type: 'info', text: '尚未登记任职' }
+  if (!ready) return { type: 'warning', text: '待签发' }
+  return keyNo === syncedNo.value
+    ? { type: 'success', text: '当前版本 K' + keyNo + ' 已同步' }
+    : { type: 'info', text: '当前版本 K' + keyNo + ' 待同步' }
 })
 
 async function loadAppointments() {
@@ -76,7 +86,9 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.security-grid { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+.key-state { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-width: 0; }
+.key-state .status-badge { white-space: normal; overflow-wrap: anywhere; }
+.security-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
 .panel-heading h2 { font-size: 15px; font-weight: 600; }
 .identity-tree-panel { padding: 0 22px 18px; }
 @media (max-width: 680px) {

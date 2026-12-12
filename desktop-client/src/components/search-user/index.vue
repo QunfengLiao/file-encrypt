@@ -11,7 +11,7 @@
         >
             <template #suffix>
                 <el-icon class="el-input__icon">
-                    <Search-User/>
+                    <Search />
                 </el-icon>
             </template>
         </el-autocomplete>
@@ -19,6 +19,7 @@
 </template>
 
 <script setup>
+import { Search } from '@lucide/vue'
 
 import userService from '@/api/user'
 import fileService from '@/api/file'

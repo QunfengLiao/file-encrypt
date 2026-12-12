@@ -15,18 +15,18 @@
 					:label="val.attributeValue" :value="val.attributeValue" />
 			</el-select>
 
-			<el-button-group class="action-buttons">
-				<el-button type="primary" :icon="Plus" @click="addItem" />
-				<el-button v-show="selectedItems.length > 1" type="danger" :icon="Minus" @click="removeItem(index)" />
-			</el-button-group>
+			<div class="action-buttons">
+				<el-button type="primary" aria-label="添加一项属性" circle plain :icon="Plus" @click="addItem" />
+				<el-button v-show="selectedItems.length > 1" type="danger" aria-label="移除此项属性" circle plain :icon="Minus" @click="removeItem(index)" />
+			</div>
 		</div>
 	</div>
 </template>
 
 <script setup>
+import { Plus, Minus } from '@lucide/vue'
 import { ref, computed, watch, onMounted } from 'vue'
-import { ElSelect, ElOption, ElButton, ElButtonGroup } from 'element-plus'
-import { Plus, Minus } from '@element-plus/icons-vue'
+import { ElSelect, ElOption, ElButton } from 'element-plus'
 
 const props = defineProps({
 	attributeList: {
@@ -217,6 +217,7 @@ defineExpose({ reset });
 </script>
 <style scoped>
 .attribute-container {
+	width: 100%;
 	display: flex;
 	flex-direction: column;
 	gap: 10px;
@@ -230,11 +231,19 @@ defineExpose({ reset });
 
 .attribute-select,
 .value-select {
-	width: 180px;
+	min-width: 0;
+	flex: 1;
 }
 
 .action-buttons {
 	display: flex;
 	gap: 5px;
+}
+
+.action-buttons .el-button { margin: 0; }
+
+@media (max-width: 500px) {
+	.attribute-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
+	.action-buttons { grid-area: 1 / 2 / 3 / 3; }
 }
 </style>

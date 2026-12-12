@@ -2,37 +2,49 @@
     <HospitalMembers v-if="userStore.isHospitalAdmin" />
     <div v-else>
         <CollectionToolbar>
-            <div class="pan-main-button-content">
-                <el-button type="primary" icon="Plus" @click="addUser">添加成员</el-button>
-                <el-button v-if="multipleSelection.length" type="danger" plain icon="Delete"
-                    :disabled="tableLoading" @click="doDeleteUsers(multipleSelection)">
-                    删除所选成员
-                </el-button>
-            </div>
+            <el-button type="primary" :icon="UserPlus" @click="addUser">添加成员</el-button>
             <template #tools>
                 <el-input v-model="memberSearch" class="pan-main-search" :prefix-icon="SearchIcon" clearable placeholder="搜索姓名、账号、医院或科室…" aria-label="搜索协作成员" />
             </template>
         </CollectionToolbar>
-        <div class="member-filters"><el-select v-model="hospitalFilter" clearable placeholder="全部医疗机构" aria-label="筛选医疗机构"><el-option v-for="hospital in hospitals" :key="hospital" :label="hospital" :value="hospital"/></el-select><el-select v-model="departmentFilter" clearable placeholder="全部科室" aria-label="筛选科室"><el-option v-for="department in departments" :key="department" :label="department" :value="department"/></el-select><span>{{ hospitals.length }} 家医疗机构</span></div>
+        <div class="member-filters">
+            <el-select v-model="hospitalFilter" clearable placeholder="全部医疗机构" aria-label="筛选医疗机构">
+                <el-option v-for="hospital in hospitals" :key="hospital" :label="hospital" :value="hospital" />
+            </el-select>
+            <el-select v-model="departmentFilter" clearable placeholder="全部科室" aria-label="筛选科室">
+                <el-option v-for="department in departments" :key="department" :label="department" :value="department" />
+            </el-select>
+            <span class="collection-count">{{ hospitals.length }} 家医疗机构</span>
+        </div>
         <div class="share-list-content">
             <FriendlyState v-if="!filteredMembers.length || loadError" :variant="tableLoading ? 'loading' : loadError ? 'error' : hasFilters ? 'search' : 'members'" :description="loadError" :action-label="tableLoading ? '' : loadError ? '重新加载' : hasFilters ? '清空筛选' : ''" @action="handleEmptyAction" />
             <CollectionTable v-else :loading="tableLoading" :data="filteredMembers" row-key="userId" label="成员分页"
                 :filter-key="[memberSearch, hospitalFilter, departmentFilter].join('/')"
                 tooltip-effect="dark" style="width: 100%" @selection-change="handleSelectionChange">
+                <template #selection>
+                    <el-button round type="danger" plain :icon="Delete"
+                        :disabled="tableLoading" @click="doDeleteUsers(multipleSelection)">
+                        删除所选成员
+                    </el-button>
+                </template>
                 <el-table-column type="selection" :selectable="canDeleteMember" width="55" />
-                <el-table-column label="成员 / 协作账号" prop="username" sortable="custom" show-overflow-tooltip min-width="210">
+                <el-table-column label="成员 / 协作账号" prop="username" sortable="custom" show-overflow-tooltip min-width="165">
                     <template #default="{ row }">
-                        <span class="member-name">{{ identity(row, '姓名') || row.username }}<small>{{ row.username }}</small></span>
+                        <span class="member-name">{{ identity(row, '姓名') || row.username }}<small v-if="identity(row, '姓名')">{{ row.username }}</small></span>
                     </template>
                 </el-table-column>
-                <el-table-column label="所属医院" min-width="185" show-overflow-tooltip><template #default="{ row }">{{ identity(row, '医院') || '平台管理' }}</template></el-table-column>
-                <el-table-column label="科室" min-width="170" show-overflow-tooltip><template #default="{ row }">{{ identity(row, '科室') || '—' }}</template></el-table-column>
+                <el-table-column label="所属医院" min-width="168" show-overflow-tooltip><template #default="{ row }">{{ identity(row, '医院') || '平台管理' }}</template></el-table-column>
+                <el-table-column label="科室" min-width="140" show-overflow-tooltip><template #default="{ row }">{{ identity(row, '科室') || '—' }}</template></el-table-column>
                 <el-table-column label="职称" min-width="110"><template #default="{ row }">{{ identity(row, '职称') || '—' }}</template></el-table-column>
                 <el-table-column prop="role" sortable="custom" label="协作角色" min-width="120">
                     <template #default="{ row }">{{ row.role === 'hospital_admin' ? '医院管理员' : identity(row, '协作角色') || (row.role === 'admin' ? '平台管理员' : '协作成员') }}</template>
                 </el-table-column>
-                <el-table-column label="授权状态" min-width="110"><template #default="{ row }"><el-tag size="small" :type="identity(row, '授权状态') === '待审核' ? 'warning' : 'info'">{{ identity(row, '授权状态') || '平台权限' }}</el-tag></template></el-table-column>
-                <el-table-column label="操作" width="94" align="center">
+                <el-table-column label="授权状态" min-width="110">
+                    <template #default="{ row }">
+                        <StatusBadge :type="statusTypes[identity(row, '授权状态')]">{{ identity(row, '授权状态') || (row.role === 'admin' ? '平台权限' : '—') }}</StatusBadge>
+                    </template>
+                </el-table-column>
+                <el-table-column label="操作" width="110" align="center">
                     <template #default="{ row }">
                         <el-dropdown trigger="click" placement="bottom-end">
                             <el-button size="small" :aria-label="`管理成员 ${row.username}`">
@@ -51,8 +63,8 @@
             </CollectionTable>
         </div>
 
-        <el-dialog v-model="editDialogVisible" :title="title" min-width="30%">
-            <el-form ref="formRef" :model="form" label-width="100px" :rules="rules">
+        <el-dialog v-model="editDialogVisible" :title="title" class="form-dialog" width="min(560px, 94vw)" append-to-body align-center>
+            <el-form ref="formRef" :model="form" label-position="top" :rules="rules">
                 <el-form-item label="用户名" prop="username">
                     <el-input v-model="form.username" placeholder="请输入用户名"></el-input>
                 </el-form-item>
@@ -68,36 +80,33 @@
                         <el-option v-for="h in hospitalOptions" :key="h.attributeId" :label="h.attributeValue" :value="h.attributeId" />
                     </el-select>
                 </el-form-item>
-                <el-form-item label="属性" prop="selectedAttributeIds" v-else-if="form.role === 'user'"
-                    style="display: flex; gap: 10px;">
+                <el-form-item label="属性" prop="selectedAttributeIds" v-else-if="form.role === 'user'">
                     <attribute-select ref="attributeSelectRef" v-model="form.selectedAttributeIds"
                         :attributeList="allAttributes" />
                 </el-form-item>
-                <el-form-item>
-                    <el-button @click="resetForm">重置</el-button>
-                    <el-button type="primary" @click="submitForm">提交</el-button>
-                </el-form-item>
             </el-form>
+            <template #footer>
+                <el-button @click="resetForm">重置</el-button>
+                <el-button type="primary" @click="submitForm">提交</el-button>
+            </template>
         </el-dialog>
     </div>
 </template>
 
 <script setup>
-import { ArrowDown, Delete, Edit, Key, Search as SearchIcon } from '@element-plus/icons-vue'
+import { ChevronDown as ArrowDown, Trash2 as Delete, Pencil as Edit, KeyRound as Key, Search as SearchIcon, UserPlus } from '@lucide/vue'
 
 import userService, { loadPages } from '@/api/user'
 import { onMounted, ref, reactive, computed, watch } from 'vue'
 import { useFileStore } from '@/stores/file'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import useClipboard from 'vue-clipboard3'
 import { useUserStore } from '@/stores/user'
 import attributeSelect from '@/components/attribute-select/index.vue'
 import FriendlyState from '@/components/friendly-state/index.vue'
+import StatusBadge from '@/components/status-badge/index.vue'
 import CollectionToolbar from '@/components/collection-toolbar/index.vue'
 import CollectionTable from '@/components/collection-table/index.vue'
 import HospitalMembers from '@/components/appointments/HospitalMembers.vue'
-
-const { toClipboard } = useClipboard()
 
 const userStore = useUserStore()
 const fileStore = useFileStore()
@@ -108,6 +117,7 @@ const tableData = ref([])
 const allAttributes = ref([])
 const memberSearch = ref('')
 const hospitalFilter = ref(''), departmentFilter = ref('')
+const statusTypes = { 待审核: 'warning', 有效授权: 'success', 已停用: 'danger' }
 const identity = (member, name) => member.attributes?.find(item => item.attributeName === name)?.attributeValue || ''
 const hospitals = computed(() => [...new Set(tableData.value.map(row => identity(row, '医院')).filter(Boolean))])
 const departments = computed(() => [...new Set(tableData.value.map(row => identity(row, '科室')).filter(Boolean))])
@@ -301,7 +311,17 @@ watch(() => form.role, (newRole) => {
 </script>
 
 <style scoped>
-.member-filters{display:flex;align-items:center;gap:12px;padding:0 0 12px}.member-filters .el-select{width:210px}.member-filters>span{margin-left:auto;font-size:11px;color:#84937c}.member-name{display:block;line-height:17px;color:#425d49;font-weight:500}.member-name small{display:block;font-size:10px;color:#9ca88e;font-weight:400;margin-top:5px}@media(max-width:700px){.member-filters{flex-wrap:wrap}.member-filters .el-select{width:calc(50% - 6px)}.member-filters>span{margin-left:0}}
+.member-filters { display: flex; gap: 12px; align-items: center; padding-bottom: 16px; }
+.member-filters .el-select { width: 210px; }
+.member-filters .collection-count { margin-left: auto; }
+.member-name { color: var(--ink); font-weight: 550; }
+.member-name small { display: block; font-size: 12px; color: var(--muted); font-weight: 400; line-height: 18px; }
+
+@media (max-width: 700px) {
+    .member-filters { flex-wrap: wrap; }
+    .member-filters .el-select { width: calc(50% - 6px); }
+    .member-filters .collection-count { margin-left: 0; }
+}
 
 .delete-member {
     color: var(--el-color-danger);

@@ -2,27 +2,32 @@
     <div>
         <CollectionToolbar>
             <div class="pan-main-button-content">
-                <el-button type="primary" icon="Plus" @click="addAttribute">添加属性</el-button>
-                <el-button icon="Upload" @click="addBatchAttribute">批量导入</el-button>
-                <el-button v-if="multipleSelection.length" type="danger" plain icon="Delete"
-                    :disabled="tableLoading" @click="delectAttributes">
-                    删除所选属性
-                </el-button>
+                <el-button type="primary" :icon="Plus" @click="addAttribute">添加属性</el-button>
+                <el-button :icon="Upload" @click="addBatchAttribute">批量导入</el-button>
             </div>
             <template #tools>
-                <el-input v-model="attributeSearch" class="pan-main-search" :prefix-icon="SearchIcon" clearable placeholder="搜索身份属性…" aria-label="搜索身份属性" />
+                <el-input v-model="attributeSearch" class="pan-main-search" :prefix-icon="SearchIcon" clearable placeholder="搜索属性名…" aria-label="搜索属性名" />
             </template>
         </CollectionToolbar>
         <div class="share-list-content">
             <FriendlyState v-if="!filteredGroups.length || loadError" :variant="tableLoading ? 'loading' : loadError ? 'error' : attributeSearch.trim() ? 'search' : 'attributes'" :description="loadError" :action-label="tableLoading ? '' : loadError ? '重新加载' : attributeSearch.trim() ? '清空搜索' : ''" @action="handleEmptyAction" />
             <CollectionTable v-else :loading="tableLoading" :data="filteredGroups" :filter-key="attributeSearch" label="属性分页"
                 tooltip-effect="dark" style="width: 100%" row-key="attributeName" @selection-change="handleSelectionChange">
+                <template #selection>
+                    <el-button round type="danger" plain :icon="Delete"
+                        :disabled="tableLoading" @click="delectAttributes">
+                        删除所选属性
+                    </el-button>
+                </template>
                 <el-table-column type="selection" width="55">
                 </el-table-column>
-                <el-table-column label="属性名" prop="attributeName" sortable="custom" show-overflow-tooltip min-width="280">
+                <el-table-column label="属性名" prop="attributeName" sortable="custom" show-overflow-tooltip min-width="155">
                     <template #default="{ row }">
                         <button type="button" class="attribute-name" :title="row.attributeName" @click="showAttributeValues(row)">{{ row.attributeName }}</button>
                     </template>
+                </el-table-column>
+                <el-table-column label="属性值数" width="115" align="center">
+                    <template #default="{ row }">{{ row.values.length }}</template>
                 </el-table-column>
                 <el-table-column prop="createTime" :formatter="formatTimeColumn" sortable="custom" align="center" label="创建时间" min-width="175">
                 </el-table-column>
@@ -35,31 +40,31 @@
         </div>
 
         <!-- 添加/编辑属性对话框 -->
-        <el-dialog v-model="editDialogVisible" title="添加属性" width="30%">
-            <el-form ref="formRef" :model="form" label-width="100px" :rules="rules">
+        <el-dialog v-model="editDialogVisible" title="添加属性" width="min(460px, 94vw)" class="form-dialog" append-to-body align-center>
+            <el-form ref="formRef" :model="form" label-position="top" :rules="rules">
                 <el-form-item label="属性名" prop="attributeName">
                     <el-input v-model="form.attributeName" placeholder="请输入属性名"></el-input>
                 </el-form-item>
                 <el-form-item label="属性值" prop="attributeValue">
                     <el-input v-model="form.attributeValue" placeholder="请输入属性值"></el-input>
                 </el-form-item>
-                <el-form-item>
-                    <el-button @click="resetForm">重置</el-button>
-                    <el-button type="primary" @click="submitForm">提交</el-button>
-                </el-form-item>
             </el-form>
+            <template #footer>
+                <el-button @click="resetForm">重置</el-button>
+                <el-button type="primary" @click="submitForm">提交</el-button>
+            </template>
         </el-dialog>
 
         <!-- 属性值列表对话框 -->
-        <el-dialog v-model="attributeValuesDialogVisible" :title="`属性名: ${currentAttribute.attributeName}`" width="50%">
-            <CollectionTable :data="currentAttribute.values" :filter-key="currentAttribute.attributeName" compact label="属性值分页" empty-variant="attributes" border style="width: 100%">
-                <el-table-column prop="attributeValue" label="属性值" min-width="550">
+        <el-dialog v-model="attributeValuesDialogVisible" :title="`属性名: ${currentAttribute.attributeName}`" width="min(690px, 94vw)" class="form-dialog" append-to-body align-center>
+            <CollectionTable :data="currentAttribute.values" :filter-key="currentAttribute.attributeName" compact label="属性值分页" empty-variant="attributes">
+                <el-table-column prop="attributeValue" label="属性值" min-width="160" show-overflow-tooltip>
                 </el-table-column>
                 <el-table-column prop="createTime" :formatter="formatTimeColumn" label="创建时间" min-width="175" align="center">
                 </el-table-column>
-                <el-table-column label="操作" width="150" align="center">
+                <el-table-column label="操作" width="90" align="center">
                     <template #default="scope">
-                        <el-button type="danger" size="small" @click="deleteAttributeValue(scope.row)" icon="Delete">
+                        <el-button link type="danger" @click="deleteAttributeValue(scope.row)">
                             删除
                         </el-button>
                     </template>
@@ -68,7 +73,7 @@
         </el-dialog>
 
         <!-- 批量导入对话框 -->
-        <el-dialog title="批量导入" v-model="attributeAddBatch" width="min(720px, 94vw)" append-to-body center>
+        <el-dialog title="批量导入" v-model="attributeAddBatch" width="min(720px, 94vw)" class="form-dialog" append-to-body align-center>
             <div>
                 <div class="upload-content">
                     <div v-if="!csvData.length">
@@ -81,7 +86,7 @@
                     <div class="upload-file-list" v-if="uploadedFiles.length > 0">
                         <div class="upload-file-item" v-for="(file, index) in uploadedFiles" :key="index">
                             <span>{{ file.name }}</span>
-                            <el-button type="danger" size="small" circle @click="removeFile(index)">
+                            <el-button type="danger" size="small" circle aria-label="移除文件" @click="removeFile(index)">
                                 <el-icon>
                                     <Delete />
                                 </el-icon>
@@ -89,9 +94,9 @@
                         </div>
                     </div>
                     <div v-if="csvData.length" class="csv-preview">
-                        <h3>CSV 文件预览</h3>
+                        <h3>导入预览</h3>
                         <div class="csv-container">
-                            <CollectionTable :data="csvDataForTable" compact label="导入预览分页" border style="width: 100%">
+                            <CollectionTable :data="csvDataForTable" compact label="导入预览分页">
                                 <el-table-column v-for="(header, index) in csvHeaders" :key="index" :label="header"
                                     :prop="header">
                                 </el-table-column>
@@ -114,20 +119,16 @@
 </template>
 
 <script setup>
+import { Search as SearchIcon, Trash2 as Delete, Upload, Plus } from '@lucide/vue'
 import CollectionTable from '@/components/collection-table/index.vue'
 import { formatTimeColumn } from '@/utils/workspace'
 import FriendlyState from '@/components/friendly-state/index.vue'
 import CollectionToolbar from '@/components/collection-toolbar/index.vue'
 import FileDropPrompt from '@/components/file-drop-prompt/index.vue'
-import { Search as SearchIcon } from '@element-plus/icons-vue'
 import userService, { loadPages } from '@/api/user'
 import { onMounted, ref, reactive, computed } from 'vue'
 import { useFileStore } from '@/stores/file'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import useClipboard from 'vue-clipboard3'
-import { Edit, Delete, Upload } from '@element-plus/icons-vue'
-
-const { toClipboard } = useClipboard()
 
 const fileStore = useFileStore()
 
@@ -147,9 +148,6 @@ const attributeValuesDialogVisible = ref(false) // 属性值对话框显示状�
 const formRef = ref(null)
 const fileInput = ref(null)
 const uploadedFiles = ref([])
-const roundFlag = ref(true)
-const circleFlag = ref(false)
-const size = ref('default')
 const csvData = ref([]) // 存储解析后的CSV数据
 const currentAttribute = ref({ attributeName: '', values: [] }) // 当前选中的属性及其值列表
 
@@ -478,10 +476,13 @@ const cancelUpload = () => {
     border: 0;
     padding: 0;
     background: transparent;
-    color: inherit;
+    color: var(--green-strong);
     font: inherit;
+    font-weight: 550;
     cursor: pointer;
 }
+
+.attribute-name:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 .upload-content {
     width: 100%;
@@ -498,7 +499,7 @@ const cancelUpload = () => {
     justify-content: space-between;
     align-items: center;
     padding: 8px;
-    border-bottom: 1px solid #EBEEF5;
+    border-bottom: 1px solid var(--line);
 }
 
 .upload-actions {
