@@ -23,7 +23,7 @@
   <el-dialog :model-value="!!selected" title="病历编号" width="min(540px, 94vw)" @update:model-value="selected=null">
     <p class="code">{{ selected?.shareCode }}</p><template #footer><el-button @click="copy(selected.shareCode)">复制编号</el-button><el-button type="primary" @click="copy(shareLink(selected.shareCode))">复制链接</el-button></template>
   </el-dialog>
-  <el-dialog v-model="showTree" title="查看策略" width="min(760px, 94vw)"><AccessTree v-if="showTree && tree" :tree-data="tree" :visible="showTree"/></el-dialog>
+  <el-dialog v-model="showTree" title="查看访问策略" width="min(820px, 94vw)" center><AccessTree v-if="showTree && tree" :tree-data="tree" :visible="showTree"/></el-dialog>
 </template>
 <script setup>
 import { formatDateTime } from '@/utils/workspace'

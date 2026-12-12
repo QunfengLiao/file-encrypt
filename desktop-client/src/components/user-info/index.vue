@@ -38,7 +38,7 @@
             </template>
         </el-dialog>
         <!-- 属性详情界面 -->
-        <el-dialog title="我的身份属性" v-model="attributeInfoDialogVisible" width="780px" :append-to-body=true
+        <el-dialog title="我的身份属性" v-model="attributeInfoDialogVisible" width="min(820px, 94vw)" :append-to-body=true
             :modal-append-to-body=false :center=true>
             <div>
                 <identity-tree :attributes="attributes" :name="displayName" :visible="attributeInfoDialogVisible"/>

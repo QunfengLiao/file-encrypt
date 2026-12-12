@@ -1,6 +1,9 @@
-<template><AccessTree v-if="visible && nodes.length" :nodes="nodes" :links="links" :visible="visible"/><div v-else-if="visible" class="strategy-empty">暂无可展示的策略树</div></template>
+<template>
+  <AccessTree v-if="visible && nodes.length" :nodes="nodes" :links="links" :visible="visible" />
+  <FriendlyState v-else-if="visible" compact variant="attributes" title="暂无访问策略" />
+</template>
 <script setup>
 import AccessTree from '@/components/access-tree/index.vue'
+import FriendlyState from '@/components/friendly-state/index.vue'
 defineProps({ nodes: { type: Array, default: () => [] }, links: { type: Array, default: () => [] }, visible: { type: Boolean, default: true } })
 </script>
-<style scoped>.strategy-empty{padding:80px 20px;text-align:center;color:#52645a}</style>

@@ -32,7 +32,7 @@
             </el-table>
         </div>
 
-        <el-dialog title="查看访问策略" v-model="viewStrategyDialogVisible" width="820px" center>
+        <el-dialog title="查看访问策略" v-model="viewStrategyDialogVisible" width="min(820px, 94vw)" center>
             <AccessPolicyPreview :nodes="nodes" :links="links" :visible="viewStrategyDialogVisible" />
         </el-dialog>
     </div>
