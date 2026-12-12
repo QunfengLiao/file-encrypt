@@ -9,6 +9,7 @@ import path from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
+import { createHospitalApprover, createTestDoctor } from './medical-demo/hospital-approver.mjs';
 
 const repo = fileURLToPath(new URL('..',import.meta.url)), local = path.join(repo,'.local');
 const trust = 'http://127.0.0.1:8082', cloud = 'http://127.0.0.1:8083';
@@ -47,7 +48,7 @@ async function upload(header,envelope,ticket,body) {
 }
 
 // 使用正式的 preload、主进程密码/上传接口和 Vue API 适配器。模拟确认响应前的断线。
-async function desktopPublish(home,token,input,files,inspect) {
+async function desktopPublish(home,sender,input,files,inspect) {
     const { _electron }=require(process.env.MEDILINK_PLAYWRIGHT_PATH || 'playwright');
     const client=path.join(repo,'desktop-client');
     const env={...process.env, MEDILINK_CLIENT_HOME: home, MEDILINK_CLIENT_DATA:path.join(home,'config')};
@@ -56,7 +57,7 @@ async function desktopPublish(home,token,input,files,inspect) {
     try {
         const page=await app.firstWindow();
         await page.waitForURL(u=>u.origin==='http://localhost:3000');
-        await app.context().addCookies([{name:'login_token',value:token,url:'http://localhost:3000'}]);
+        await app.context().addCookies([{name:'login_token',value:sender.token,url:'http://localhost:3000'}]);
         await page.goto('http://localhost:3000/security',{waitUntil:'networkidle'});
         await page.getByRole('heading',{name:'访问控制'}).first().waitFor();
         // 首次进入该页时 Vite 会优化组件并重载。等依赖和页面都就绪再模拟业务断线。
@@ -114,12 +115,20 @@ test('T06 真实报告发布、上传重试、发起人策略、撤销与重发'
     const check=(code,hash)=>api(trust+'/privacy/grants?service=CHECK',{phase:'READ',shareCode:code,manifestHash:hash},internal);
     const cloudOp=(op,code)=>api(cloud+'/privacy/packages',{op,shareCode:code},internal);
     const login=async username=>ok(await api(trust+'/user/login',{username,password:demoPassword}));
-    const owner=await login('drchen01'), colleague=await login('drwang01');
-    const who={Authorization:owner}, other={Authorization:colleague};
-    const grant=(input,user=who)=>api(trust+'/privacy/grants',input,user);
-    const attrs=ok(await api(trust+'/user/attribute/list?pageSize=1000',null,who));
+    const platform=await login('medadmin'), colleague=await login('drwang01');
+    const allowed=async (route,token,body)=>ok(await api(trust+route,body,token?{Authorization:token}:{}));
+    const attrs=await allowed('/admin/attribute/list?pageSize=1000',platform);
     const attr=(name,value)=>attrs.find(a=>a.attributeName===name && a.attributeValue===value).attributeId;
     const hosp='海川大学附属第一医院',dept='心血管内科';
+    const a=await createHospitalApprover(t,allowed,platform,attr('医院','云州市中心医院'));
+    const b=await createHospitalApprover(t,allowed,platform,attr('医院',hosp));
+    const sender=await createTestDoctor(t,allowed,platform,a);
+    const jobA=['云州市中心医院',dept,'主治医师'],jobB=[hosp,dept,'主治医师'];
+    await sender.processJob(a,'ENTRY',jobA);
+    await allowed('/privacy/appointment-requests',b.token,{op:'ENROLL',username:sender.username});
+    await sender.processJob(b,'ENTRY',jobB);
+    const who={Authorization:sender.token}, other={Authorization:colleague};
+    const grant=(input,user=who)=>api(trust+'/privacy/grants',input,user);
     const policy={hospitalId:attr('医院',hosp),departmentId:attr('科室',dept),
         titleIds:[attr('职称','主任医师'),attr('职称','主治医师')]};
     const home=await mkdtemp(path.join(tmpdir(),'medilink-t06-'));
@@ -134,7 +143,8 @@ test('T06 真实报告发布、上传重试、发起人策略、撤销与重发'
         const digest=cli('client','reportHash',[paths]);
         assert.equal(digest,sha(json(names.map((name,i)=>json([name,originals[i].length,sha(originals[i])])).sort())));
         assert.equal(cli('client','reportHash',[[paths[0]]]),sha(originals[0]));
-        const register=async no=>ok(await api(trust+'/privacy/records',{op:'IMPORT',sourceRecordNo:no,patientNo:patient,versionNo:1,contentHash:digest},who));
+        const register=async no=>ok(await api(trust+'/privacy/records',{op:'IMPORT',hospitalId:attr('医院',hosp),
+            sourceRecordNo:no,patientNo:patient,versionNo:1,contentHash:digest},who));
         const recordId=await register(source);
         const request={op:'PREPARE',recordId,...policy,days:7,requestRef:randomUUID()};
         const attempts=await Promise.all([grant(request),grant(request)]);
@@ -217,6 +227,14 @@ test('T06 真实报告发布、上传重试、发起人策略、撤销与重发'
         assert.equal(JSON.parse(await readFile(path.join(dest,'record.json'),'utf8')).patientNo,patient);
         t.diagnostic('从云端落盘的密文恢复两份附件，与原件逐字节一致。');
 
+        await sender.processJob(b,'LEAVE',jobB);
+        for(const input of [request,signInput,confirm]) assert.match((await grant(input)).message,/无有效任职/);
+        denied(await upload(header,envelope,signed.uploadTicket,body));
+        await sender.processJob(a,'LEAVE',jobA);
+        assert.match((await grant({...request,requestRef:randomUUID()})).message,/无有效任职/);
+        assert.equal(ok(await grant({op:'MINE',shareCode:code})).status,'PUBLISHED');
+        t.diagnostic('跨院兼任可在第二家医院发布，离开来源医院后预留、签名、上传和确认均被拒绝，离岗后仍可查看和撤销。');
+
         // 只锁本次测试的云端行，让第一次镜像通知实际超时；院端应已撤销。
         const lock=spawn(mysql,['--defaults-extra-file='+path.join(local,'mysql-client.ini'),'-N','-B','--unbuffered'],
             {windowsHide:true,stdio:['pipe','pipe','ignore']});
@@ -237,6 +255,8 @@ test('T06 真实报告发布、上传重试、发起人策略、撤销与重发'
             lines.close();
         }
         assert.equal(ok(await grant({op:'REVOKE',shareCode:code})).mirrorSynced,true);
+        await sender.processJob(a,'ENTRY',jobA);
+        await sender.processJob(b,'ENTRY',jobB);
         t.diagnostic('撤销通知超时时院端已拒绝放行，重试后云端完成撤销。');
         assert.equal(ok(await grant(request)).outcome,'TERMINAL');
         denied(await check(code,signed.manifestHash)); denied(await cloudOp('STATUS',code));
@@ -277,7 +297,7 @@ test('T06 真实报告发布、上传重试、发起人策略、撤销与重发'
         if (process.env.MEDILINK_S1_ELECTRON_CHECK==='1') {
             const secondId=await register(source+'-desk');
             const input={...request,recordId:secondId,requestRef:randomUUID(),contentHash:digest};
-            const published=await desktopPublish(home,owner,input,paths,async cached=>{
+            const published=await desktopPublish(home,sender,input,paths,async cached=>{
                 const ready=ok(await cloudOp('STATUS',cached.shareCode));
                 denied(await check(cached.shareCode,ready.manifestHash));
             });

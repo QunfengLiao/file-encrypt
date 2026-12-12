@@ -10,6 +10,7 @@
       <p>有效期　{{ formatDateTime(published.expiresAt, '永久有效') }}</p>
     </div>
     <ShareProgress v-else-if="busy" :phase="phase" />
+    <el-alert v-else-if="!sources.length" title="当前无有效任职，请联系医院管理员办理入岗或续签后再共享。" type="warning" :closable="false" />
     <el-form v-else label-position="top" @submit.prevent="submit">
       <el-alert v-if="pending" title="上次共享尚未完成。可继续发布已加密的附件，或重新选择原附件。" type="info" :closable="false" />
       <section class="form-section">
@@ -56,7 +57,7 @@
       <template v-else>
         <el-button v-if="pending && !busy" @click="remember(null); error = ''">重新填写</el-button>
         <el-button :disabled="busy" @click="visible = false">关闭</el-button>
-        <el-button type="primary" :loading="busy" @click="submit">{{ busy ? '正在共享' : pending ? '继续发布' : '确认共享' }}</el-button>
+        <el-button type="primary" :loading="busy" :disabled="!sources.length" @click="submit">{{ busy ? '正在共享' : pending ? '继续发布' : '确认共享' }}</el-button>
       </template>
     </template>
   </el-dialog>
@@ -72,6 +73,7 @@ import ShareProgress from '@/components/share-progress/index.vue'
 import userService from '@/api/user'
 import { useUserStore } from '@/stores/user'
 import { publishReport } from '@/api/privacy/grants'
+import { appointmentRequest } from '@/api/privacy/appointments'
 import { desktop, recordRequest, shareLink, message } from '@/api/privacy/referral'
 
 const user = useUserStore(), form = reactive({})
@@ -80,7 +82,7 @@ const phase = ref('prepare')
 const setPhase = value => { phase.value = value }
 const storageKey = computed(() => 'medilink.s1.publish.' + user.username)
 const options = name => dict.value.filter(a => a.attributeName === name)
-const sources = computed(() => options('医院').filter(a => user.attributes.some(h => h.attributeName === '医院' && h.attributeValue === a.attributeValue)))
+const sources = ref([])
 function remember(value) {
     pending.value = value
     if (value) localStorage.setItem(storageKey.value, JSON.stringify(value))
@@ -92,13 +94,19 @@ async function show() {
         files.value = []; error.value = ''; published.value = null
         pending.value = JSON.parse(localStorage.getItem(storageKey.value) || 'null')
         Object.assign(form, { patientNo: '', sourceRecordNo: '', versionNo: 1, hospitalId: '', departmentId: '', source: '', titleIds: [], days: 7 })
-        dict.value = (await userService.attributesList({ pageSize: 1000 })).data
+        const [dictionary, { version, appointments }] = await Promise.all([
+            userService.attributesList({ pageSize: 1000 }), appointmentRequest({ op: 'CONTEXT' })
+        ])
+        dict.value = dictionary.data
+        sources.value = version.status === 'VALID'
+            ? options('医院').filter(h => appointments.some(job => job[0] === h.attributeValue)) : []
+        if (sources.value.length === 1) form.source = sources.value[0].attributeId
         visible.value = true
     } catch (e) { ElMessage.error(message(e)) }
 }
 async function copy(value) { try { await navigator.clipboard.writeText(value); ElMessage.success('已复制') } catch { ElMessage.error('复制失败，请手动复制编号') } }
 async function submit() {
-    if (busy.value) return
+    if (busy.value || !sources.value.length) return
     busy.value = true; error.value = ''; setPhase('prepare')
     try {
         const paths = files.value.map(file => desktop().reportFilePath(file.raw))

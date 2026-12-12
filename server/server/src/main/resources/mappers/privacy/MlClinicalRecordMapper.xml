@@ -11,7 +11,7 @@
         ON DUPLICATE KEY UPDATE id = id
     </insert>
     <select id="lockVersion" resultType="com.medilink.server.modules.privacy.entity.MlClinicalRecord">
-        SELECT id, scheme_type, patient_no, content_hash, available FROM `ml_clinical_record`
+        SELECT id, scheme_type, owner_user_id, patient_no, content_hash, available FROM `ml_clinical_record`
         WHERE <include refid="versionKey"/> ORDER BY scheme_type FOR UPDATE
     </select>
     <update id="invalidateVersion">

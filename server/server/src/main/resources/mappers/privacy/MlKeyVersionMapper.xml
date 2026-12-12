@@ -5,6 +5,14 @@
         SELECT role FROM `ml_user` WHERE user_id = #{userId} FOR UPDATE
     </select>
     <sql id="doctor">scheme_type = 'CPABE_S1' AND scope_ref = 'DOCTOR'</sql>
+    <select id="validHospitals" resultType="string">
+        SELECT h.attribute_id FROM `ml_key_version` k
+        JOIN `ml_user` u ON u.user_id=k.user_id AND u.role='user'
+        JOIN `ml_attribute` h ON h.attribute_name='医院'
+            AND JSON_CONTAINS(JSON_EXTRACT(k.key_meta_json, '$[*][0]'), JSON_QUOTE(h.attribute_value))
+        WHERE k.user_id=#{userId} AND <include refid="doctor"/>
+            AND k.status='VALID' AND k.expires_at &gt; UTC_TIMESTAMP()
+    </select>
     <select id="latest" resultType="com.medilink.server.modules.privacy.entity.MlKeyVersion">
         SELECT id, user_id, subject_ref, key_no, params_id, status, key_meta_json, issued_at
         FROM `ml_key_version` WHERE user_id = #{userId} AND <include refid="doctor"/> ORDER BY key_no DESC LIMIT 1

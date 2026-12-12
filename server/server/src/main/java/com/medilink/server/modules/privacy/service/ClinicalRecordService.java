@@ -4,11 +4,9 @@ import com.medilink.core.exception.MediLinkBusinessException;
 import com.medilink.core.utils.IdUtil;
 import com.medilink.server.modules.privacy.entity.MlClinicalRecord;
 import com.medilink.server.modules.privacy.mapper.MlClinicalRecordMapper;
+import com.medilink.server.modules.privacy.mapper.MlKeyVersionMapper;
 import com.medilink.server.modules.privacy.po.ClinicalRecordPO;
-import com.medilink.server.modules.user.service.IUserAttributeService;
-import com.medilink.server.modules.user.vo.UserAttributeVO;
 import java.util.List;
-import java.util.stream.Collectors;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.dao.DeadlockLoserDataAccessException;
 import org.springframework.stereotype.Service;
@@ -20,12 +18,12 @@ import org.springframework.transaction.support.TransactionTemplate;
 public class ClinicalRecordService {
     private static final String SCHEME = "CPABE_S1";
     private final MlClinicalRecordMapper records;
-    private final IUserAttributeService attributes;
+    private final MlKeyVersionMapper keys;
     private final TransactionTemplate transaction;
 
-    public ClinicalRecordService(MlClinicalRecordMapper records, IUserAttributeService attributes, PlatformTransactionManager manager) {
+    public ClinicalRecordService(MlClinicalRecordMapper records, MlKeyVersionMapper keys, PlatformTransactionManager manager) {
         this.records = records;
-        this.attributes = attributes;
+        this.keys = keys;
         this.transaction = new TransactionTemplate(manager);
         this.transaction.setIsolationLevel(TransactionDefinition.ISOLATION_REPEATABLE_READ);
     }
@@ -35,9 +33,9 @@ public class ClinicalRecordService {
         for (int attempt = 1; ; attempt++) {
             try {
                 Long id = transaction.execute(status -> {
-                    List<String> hospitals = attributes.getAttributeByUserId(userId).stream()
-                            .filter(a -> "医院".equals(a.getAttributeName())).map(UserAttributeVO::getAttributeId)
-                            .map(String::valueOf).distinct().collect(Collectors.toList());
+                    if (!"user".equals(keys.lockUser(userId))) throw new MediLinkBusinessException("需要医生身份");
+                    List<String> hospitals = keys.validHospitals(userId);
+                    if (hospitals.isEmpty()) throw new MediLinkBusinessException("当前无有效任职，无法登记或作废报告");
                     if (input.getOp() == ClinicalRecordPO.Operation.INVALIDATE) return invalidate(input, userId, hospitals);
                     return register(input, userId, hospitals);
                 });
@@ -71,6 +69,7 @@ public class ClinicalRecordService {
         records.insertVersion(draft);
         List<MlClinicalRecord> versions = records.lockVersion(draft);
         for (MlClinicalRecord row : versions) {
+            if (!userId.equals(row.getOwnerUserId())) throw new MediLinkBusinessException("该报告版本已由其他医生登记");
             if (row.getAvailable() == 0) throw new MediLinkBusinessException("这版报告已作废，请登记更正版本");
             if (!draft.getPatientNo().equals(row.getPatientNo()) || !draft.getContentHash().equals(row.getContentHash()))
                 throw new MediLinkBusinessException("患者或原件摘要与已登记版本不一致");

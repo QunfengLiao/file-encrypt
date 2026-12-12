@@ -301,7 +301,9 @@ test('T07–T10 医生同码调阅，医院审批后按新任职核验每次交�
         const attrs = await api('/admin/attribute/list?pageSize=1000', admin);
         const hospitalAttr = attrs.find(a => a.attributeName === '医院' && a.attributeValue === hospital);
         const approver = await createHospitalApprover(t, api, admin, hospitalAttr.attributeId);
-        for (const [prefix, hosp, title] of [['zh', sourceHospital], ['zhao', hospital, selected[0]],
+        const sourceAttr = attrs.find(a => a.attributeName === '医院' && a.attributeValue === sourceHospital);
+        const sourceAdmin = await createHospitalApprover(t, api, admin, sourceAttr.attributeId);
+        for (const [prefix, hosp, title] of [['zh', sourceHospital, selected[0]], ['zhao', hospital, selected[0]],
             ['liu', hospital, selected[1]], ['jun', hospital, '住院医师']]) {
             const name = prefix + suffix;
             const h = attrs.find(a => a.attributeName === '医院' && a.attributeValue === hosp);
@@ -313,12 +315,11 @@ test('T07–T10 医生同码调阅，医院审批后按新任职核验每次交�
             db("UPDATE ml_user u JOIN ml_user demo ON demo.username='drchen01' SET u.password=demo.password,u.salt=demo.salt WHERE u.username='" + name + "'");
             const members = await api('/admin/user/list?pageSize=1000', admin);
             actor.id = members.find(m => m.username === name).userId;
-            if (title) {
-                const row = await appointments(approver.token, { op: 'PROCESS', kind: 'ENTRY', userId: actor.id,
-                    requestRef: 'entry-' + name, expectedStatus: 'NONE', expectedKeyNo: 0, toJob: [hosp, department, title] });
-                assert.equal(row.issuance, 'ISSUED');
-                assert.equal(row.resultKeyNo, 1);
-            }
+            const manager = hosp === sourceHospital ? sourceAdmin : approver;
+            const row = await appointments(manager.token, { op: 'PROCESS', kind: 'ENTRY', userId: actor.id,
+                requestRef: 'entry-' + name, expectedStatus: 'NONE', expectedKeyNo: 0, toJob: [hosp, department, title] });
+            assert.equal(row.issuance, 'ISSUED');
+            assert.equal(row.resultKeyNo, 1);
         }
         for (const [i, file] of fixture.files.entries()) await writeFile(file, fixture.originals[i]);
 

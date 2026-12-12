@@ -62,7 +62,7 @@ public class GrantService {
             case PREPARE:
                 return prepare(input, owner);
             case SIGN:
-                return signPackage(input, owner);
+                return tx.execute(s -> signPackage(input, owner));
             case CONFIRM:
                 return confirm(input, owner);
             case REVOKE:
@@ -131,6 +131,10 @@ public class GrantService {
         return result;
     }
 
+    private void requireAppointment(long owner, String hospital) {
+        require(keys.validHospitals(owner).contains(hospital), "当前在来源医院无有效任职，无法发布共享");
+    }
+
     private ObjectNode reserve(
             GrantPO in,
             long owner,
@@ -143,6 +147,7 @@ public class GrantService {
         require(
                 record != null && record.getOwnerUserId() == owner && record.getAvailable() == 1,
                 "无权发布或报告已作废");
+        requireAppointment(owner, record.getSourceOrgRef());
         MlPrivacyGrant replay = grants.byRequest(owner, in.getRequestRef());
         if (replay != null) {
             require(requestHash.equals(replay.getRequestHash()), "该发布请求号已用于其他内容");
@@ -196,7 +201,9 @@ public class GrantService {
     }
 
     private ObjectNode signPackage(GrantPO in, long owner) {
+        require("user".equals(keys.lockUser(owner)), "需要医生身份");
         MlPrivacyGrant g = owned(in.getShareCode(), owner);
+        requireAppointment(owner, g.getSourceOrgRef());
         require(g.getRequestRef().equals(in.getRequestRef()) && usable(g), "本次上传已失效或属于另一发布请求");
         require(g.getContentHash().equals(in.getContentHash()), "所选原件与登记报告的摘要不一致");
         int titles =
@@ -240,6 +247,7 @@ public class GrantService {
 
     private ObjectNode confirm(GrantPO in, long owner) {
         MlPrivacyGrant g = owned(in.getShareCode(), owner);
+        requireAppointment(owner, g.getSourceOrgRef());
         require(g.getRequestRef().equals(in.getRequestRef()) && usable(g), "发布请求已失效");
         if (g.getPublishedAt() != null) {
             require(g.getManifestHash().equals(in.getManifestHash()), "已发布的密文清单不符");
@@ -265,8 +273,10 @@ public class GrantService {
                 "云端包与本次发布不符");
         return tx.execute(
                 s -> {
+                    require("user".equals(keys.lockUser(owner)), "需要医生身份");
                     grants.lockRecord(g.getRecordId());
                     MlPrivacyGrant current = owned(g.getShareCode(), owner);
+                    requireAppointment(owner, current.getSourceOrgRef());
                     require(
                             usable(current)
                                     && (current.getManifestHash() == null
@@ -309,7 +319,9 @@ public class GrantService {
         String phase = request.path("phase").asText(),
                 digest = request.path("manifestHash").asText();
         boolean upload = "UPLOAD".equals(phase);
-        if (!upload) {
+        if (upload) {
+            requireAppointment(g.getOwnerUserId(), g.getSourceOrgRef());
+        } else {
             require(
                     "READ".equals(phase)
                             && g.getPublishedAt() != null
