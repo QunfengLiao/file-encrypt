@@ -191,12 +191,15 @@ test('成员管理与改密', async t => {
         await admin.route('**/admin/user/list?*', route => route.fulfill({ json: { code: 0, data: rows } }));
         await admin.reload();
         const pager = admin.getByRole('navigation', { name: '成员分页' });
+        await admin.locator('.collection-footer .el-select').click();
+        await admin.getByRole('option', { name: '10 条/页', exact: true }).click();
         await pager.getByText('3', { exact: true }).click();
         await admin.getByText('member021', { exact: true }).first().waitFor();
         await pager.getByRole('button', { name: '上一页' }).click();
         await pager.getByText('第 2 页').waitFor();
         await platformSearch.fill('member001');
-        await pager.waitFor({ state: 'hidden' });
+        await pager.getByText('第 1 页').waitFor();
+        assert.ok(await pager.getByRole('button', { name: '下一页' }).isDisabled());
         assert.equal(await admin.locator('.el-table__body tr').count(), 1);
         await platformSearch.fill('');
         await pager.getByText('第 1 页').waitFor();
@@ -227,7 +230,8 @@ test('成员管理与改密', async t => {
         const search = hospitalPage.getByRole('textbox', { name: '搜索协作成员' });
         await search.fill('member001');
         await hospitalPage.getByRole('cell', { name: 'member001', exact: true }).waitFor();
-        await hospitalPager.waitFor({ state: 'hidden' });
+        await hospitalPager.getByText('第 1 页').waitFor();
+        assert.ok(await back.isDisabled() && await forward.isDisabled());
         await search.fill('');
         await hospitalPager.getByText('第 1 页').waitFor();
 

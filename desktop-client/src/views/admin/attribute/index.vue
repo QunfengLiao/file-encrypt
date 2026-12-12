@@ -15,23 +15,23 @@
         </CollectionToolbar>
         <div class="share-list-content">
             <FriendlyState v-if="!filteredGroups.length || loadError" :variant="tableLoading ? 'loading' : loadError ? 'error' : attributeSearch.trim() ? 'search' : 'attributes'" :description="loadError" :action-label="tableLoading ? '' : loadError ? '重新加载' : attributeSearch.trim() ? '清空搜索' : ''" @action="handleEmptyAction" />
-            <el-table v-else ref="shareTable" v-loading="tableLoading" :data="filteredGroups" :max-height="560"
+            <CollectionTable v-else :loading="tableLoading" :data="filteredGroups" :filter-key="attributeSearch" label="属性分页"
                 tooltip-effect="dark" style="width: 100%" row-key="attributeName" @selection-change="handleSelectionChange">
                 <el-table-column type="selection" width="55">
                 </el-table-column>
-                <el-table-column label="属性名" prop="attributeName" sortable show-overflow-tooltip min-width="280">
+                <el-table-column label="属性名" prop="attributeName" sortable="custom" show-overflow-tooltip min-width="280">
                     <template #default="{ row }">
                         <button type="button" class="attribute-name" :title="row.attributeName" @click="showAttributeValues(row)">{{ row.attributeName }}</button>
                     </template>
                 </el-table-column>
-                <el-table-column prop="createTime" :formatter="formatTimeColumn" sortable align="center" label="创建时间" min-width="175">
+                <el-table-column prop="createTime" :formatter="formatTimeColumn" sortable="custom" align="center" label="创建时间" min-width="175">
                 </el-table-column>
                 <el-table-column label="操作" width="108" align="center">
                     <template #default="{ row }">
                         <el-button link type="danger" @click="deleteAttribute(row)">删除属性</el-button>
                     </template>
                 </el-table-column>
-            </el-table>
+            </CollectionTable>
         </div>
 
         <!-- 添加/编辑属性对话框 -->
@@ -52,7 +52,7 @@
 
         <!-- 属性值列表对话框 -->
         <el-dialog v-model="attributeValuesDialogVisible" :title="`属性名: ${currentAttribute.attributeName}`" width="50%">
-            <el-table :data="currentAttribute.values" border style="width: 100%">
+            <CollectionTable :data="currentAttribute.values" :filter-key="currentAttribute.attributeName" compact label="属性值分页" empty-variant="attributes" border style="width: 100%">
                 <el-table-column prop="attributeValue" label="属性值" min-width="550">
                 </el-table-column>
                 <el-table-column prop="createTime" :formatter="formatTimeColumn" label="创建时间" min-width="175" align="center">
@@ -64,7 +64,7 @@
                         </el-button>
                     </template>
                 </el-table-column>
-            </el-table>
+            </CollectionTable>
         </el-dialog>
 
         <!-- 批量导入对话框 -->
@@ -91,11 +91,11 @@
                     <div v-if="csvData.length" class="csv-preview">
                         <h3>CSV 文件预览</h3>
                         <div class="csv-container">
-                            <el-table :data="csvDataForTable" border style="width: 100%">
+                            <CollectionTable :data="csvDataForTable" compact label="导入预览分页" border style="width: 100%">
                                 <el-table-column v-for="(header, index) in csvHeaders" :key="index" :label="header"
                                     :prop="header">
                                 </el-table-column>
-                            </el-table>
+                            </CollectionTable>
                         </div>
                         <div class="csv-data-actions">
                             <el-button type="primary" @click="importCsvDataToAttributes">确认导入数据</el-button>
@@ -114,13 +114,14 @@
 </template>
 
 <script setup>
+import CollectionTable from '@/components/collection-table/index.vue'
 import { formatTimeColumn } from '@/utils/workspace'
 import FriendlyState from '@/components/friendly-state/index.vue'
 import CollectionToolbar from '@/components/collection-toolbar/index.vue'
 import FileDropPrompt from '@/components/file-drop-prompt/index.vue'
 import { Search as SearchIcon } from '@element-plus/icons-vue'
-import userService from '@/api/user'
-import { onMounted, ref, reactive, onBeforeUnmount, computed } from 'vue'
+import userService, { loadPages } from '@/api/user'
+import { onMounted, ref, reactive, computed } from 'vue'
 import { useFileStore } from '@/stores/file'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import useClipboard from 'vue-clipboard3'
@@ -130,11 +131,9 @@ const { toClipboard } = useClipboard()
 
 const fileStore = useFileStore()
 
-const tableData = ref([])
 const attributeGroups = ref([]) // 按属性名分组的数据
 const attributeSearch = ref('')
 const filteredGroups = computed(() => attributeGroups.value.filter(group => (group.attributeName || '').toLowerCase().includes(attributeSearch.value.trim().toLowerCase())))
-const tableHeight = ref(window.innerHeight - 200)
 const multipleSelection = ref([])
 const tableLoading = ref(true)
 const loadError = ref('')
@@ -183,61 +182,30 @@ const form = reactive({
     attributeValue: ''
 });
 
-const loadTableData = () => {
+const loadTableData = async () => {
     tableLoading.value = true
     loadError.value = ''
     multipleSelection.value = []
-    const failed = error => {
-        tableLoading.value = false
+    try {
+        const items = await loadPages(userService.attributeList, '身份属性暂时未能加载，请检查网络后重试。')
+        const groups = new Map()
+        for (const item of items) {
+            const name = item.attributeName
+            if (!groups.has(name)) groups.set(name, { ...item, values: [] })
+            groups.get(name).values.push(item)
+        }
+        attributeGroups.value = [...groups.values()]
+    } catch (error) {
         loadError.value = error?.message || '身份属性暂时未能加载，请检查网络后重试。'
-    }
-    userService.attributeList({
-        // page: 1,
-        // pageSize: 10
-    }, res => {
-        if (!Array.isArray(res?.data)) return failed()
+    } finally {
         tableLoading.value = false
-        tableData.value = res.data
-        
-        // 按属性名分组数据
-        const groups = {};
-        tableData.value.forEach(item => {
-            if (!groups[item.attributeName]) {
-                groups[item.attributeName] = {
-                    attributeName: item.attributeName,
-                    attributeId: item.attributeId, // 保留第一个ID用于删除整个属性
-                    createTime: item.createTime, // 使用第一条记录的创建时间
-                    values: []
-                };
-            }
-            groups[item.attributeName].values.push({
-                attributeId: item.attributeId,
-                attributeValue: item.attributeValue,
-                createTime: item.createTime
-            });
-        });
-        
-        attributeGroups.value = Object.values(groups);
-        console.log('按属性名分组的数据:', attributeGroups.value);
-    }, failed)
+    }
 }
 
 onMounted(() => {
     fileStore.setSearchFlag(false)
     loadTableData()
-
-
-    window.addEventListener('resize', handleResize)
 })
-
-onBeforeUnmount(() => {
-
-    window.removeEventListener('resize', handleResize)
-})
-
-const handleResize = () => {
-    tableHeight.value = window.innerHeight - 200
-}
 
 // 显示属性值对话框
 const showAttributeValues = (attribute) => {
@@ -358,7 +326,6 @@ const submitForm = () => {
 const resetForm = () => {
     formRef.value.resetFields();
 };
-
 
 const handleFileChange = (e) => {
     const files = e.target.files
@@ -501,14 +468,6 @@ const cancelUpload = () => {
 </script>
 
 <style scoped>
-
-
-
-.share-list-content {
-    width: 100%;
-    height: 100%;
-    margin-top: 20px;
-}
 
 .attribute-name {
     max-width: 100%;

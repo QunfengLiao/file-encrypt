@@ -7,13 +7,13 @@
         </CollectionToolbar>
         <FriendlyState v-if="error" variant="error" :description="error" action-label="重新加载" @action="load" />
         <FriendlyState v-else-if="!rows.length" :variant="busy ? 'loading' : keyword ? 'search' : 'members'" />
-        <el-table v-else :data="rows.slice(0, pageSize)" row-key="userId" v-loading="busy">
+        <CollectionTable v-else :data="rows.slice(0, pageSize)" row-key="userId" :loading="busy"
+            v-model:page="page" :has-next="rows.length > pageSize" label="成员分页">
             <el-table-column prop="username" label="医生账号" min-width="160" show-overflow-tooltip />
             <el-table-column label="操作" width="112">
                 <template #default="{ row }"><el-button link type="primary" :aria-label="`办理任职 ${row.username}`" @click="member = row">办理任职</el-button></template>
             </el-table-column>
-        </el-table>
-        <MemberPagination v-model="page" :has-next="!error && rows.length > pageSize" :disabled="busy" />
+        </CollectionTable>
         <AppointmentDialog v-if="member" :member="member" @close="member = null" @saved="load" />
     </section>
 </template>
@@ -25,7 +25,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { appointmentRequest } from '@/api/privacy/appointments'
 import FriendlyState from '@/components/friendly-state/index.vue'
 import CollectionToolbar from '@/components/collection-toolbar/index.vue'
-import MemberPagination from '@/components/member-pagination/index.vue'
+import CollectionTable from '@/components/collection-table/index.vue'
 import AppointmentDialog from './AppointmentDialog.vue'
 
 const pageSize = 20
@@ -65,6 +65,5 @@ watch([keyword, page], load, { immediate: true })
 </script>
 
 <style scoped>
-.hospital-members { padding-bottom: 12px; }
 .collection-toolbar .el-input { width: 220px; }
 </style>

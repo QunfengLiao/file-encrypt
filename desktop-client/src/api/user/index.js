@@ -1,6 +1,17 @@
 import http from '@/utils/http'
 import simpleHttp from '@/utils/simple-http'
 
+// 账号筛选和同名属性分组都要跨接口页，先按服务端的分页上限分批读取。
+export async function loadPages(request, errorMessage) {
+    const rows = []
+    for (let pageNum = 1; ; pageNum++) {
+        const res = await new Promise((resolve, reject) => request({ pageNum, pageSize: 100 }, resolve, reject))
+        if (!Array.isArray(res?.data)) throw new Error(errorMessage)
+        rows.push(...res.data)
+        if (res.data.length < 100) return rows
+    }
+}
+
 let userService = {
     login: function (data, resolve, reject) {
         http({
