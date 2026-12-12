@@ -9,6 +9,10 @@ cd D:\04_code\file-encrypt
 
 脚本依次启动独立 MySQL、Redis、RocketMQ、云端密文服务、院端 Spring Boot、Vite 和 Electron。后端冷启动约需 1–2 分钟。重复执行会复用本脚本已启动的进程，端口冲突时会报告错误。
 
+在 OpenIDEA 的运行配置中，展开 **npm**，选择 **desktop-client: npm run medilink:local**，即可运行同一个启动脚本并打开桌面客户端。也可以在仓库根目录执行 `npm.cmd --prefix .\desktop-client run medilink:local`。
+
+`PrivacyCloudApplication` 是云端密文服务的 Java 入口。启动脚本为它传入云端数据库密码、院端与云端之间的服务令牌及加密工具路径。直接运行这个主类时，缺少 `MEDILINK_S1_SERVICE_TOKEN` 会导致 Spring 创建 `cloudPackages` 失败。
+
 | 入口 | 地址 |
 | --- | --- |
 | 桌面客户端 | 脚本自动打开的 MediLink 窗口 |
@@ -23,6 +27,8 @@ cd D:\04_code\file-encrypt
 
 ## 测试账号
 
+已配置「发起方医院」和「接收方医院」的本机实例，可在 `.local/medical-demo/referral-example/测试账号.md` 查看两院转诊测试账号和示例病历编号。
+
 首次启动自动创建 27 个医疗协作账号，初始密码为 `MediLinkLocal123!`（以 `.local/local-secrets.json` 的 `demoPassword` 为准）。以下账号适合演示：
 
 | 账号 | 角色 | 属性 |
@@ -35,7 +41,9 @@ cd D:\04_code\file-encrypt
 
 账号密码使用项目的盐值和哈希算法生成。FAME 私钥使用同一密码加密，并在登录时按当前属性重新签发。初始化器只在 `local` profile 下运行。旧演示账号 `testuser / testuser1` 分别迁移为 `drchen01 / drwang01`，保留原 ID、密码、文件和共享；已迁移账号不因重启重置。旧教育属性迁移为科室及职称，新建姓名、医院、协作角色及授权状态等属性。
 
-方案一使用独立的 JDK 11 或更高版本运行签发程序。启动脚本从当前 `javac` 查找 JDK，也可以在运行 `start-local.ps1 -Build` 前设置 `MEDILINK_S1_JAVA_HOME`。本地演示中，`medadmin` 在「协作成员 → 管理 → 办理任职」办理云州市中心医院的入岗或离岗，在「协作成员 → 任职审批」处理医生提交的转岗、离岗申请。医生在 Electron 登录时领取方案一私钥，也可以在「访问控制」点击「同步任职私钥」。其他部署通过 `medilink.s1.admin-hospitals` 把管理员的数值账号 ID 映射到医院列表，通过 `medilink.s1.jar` 指定签发程序。受信目录 `.local/crypto/scheme-one/` 保存本地 TA 参数和已签发版本，随现有密钥资料备份。
+方案一使用独立的 JDK 11 或更高版本运行签发程序。启动脚本从当前 `javac` 查找 JDK，也可以在运行 `start-local.ps1 -Build` 前设置 `MEDILINK_S1_JAVA_HOME`。平台账号（`medadmin` 或本机两院演示的 `yilianta`）管理账号与身份字典。在「协作成员 → 添加成员」选择「医院管理员」并绑定一家医院。医院管理员登录后在「任职审批 → 待处理」审批本院申请，可在「已办理」查看结果，在「本院成员 → 办理任职」办理入岗或离岗。医院批准后 TA 服务自动签发，医生在 Electron 登录或调阅时同步，也可在「访问控制」手动同步。签发程序可通过 `medilink.s1.jar` 指定。受信目录 `.local/crypto/scheme-one/` 保存本地 TA 参数和已签发版本，随现有密钥资料备份。
+
+本机两院演示中，`yilianfaqi` 负责发起方医院，`yilianjieshou` 负责接收方医院。例如，`yilianzhao` 提交的接收方医院转岗申请，由 `yilianjieshou` 办理。
 
 方案一发布由本机 Electron 加密，院端签名，再把密文传给云端。演示的两个服务各用自己的 JVM 和数据库账号。云端账号的查询、插入和更新权限限于 `medilink_cloud`。院端按来源医院保存签名凭据，备份时同时保留 `.local/crypto/scheme-one/`、两库和云端密文目录。
 

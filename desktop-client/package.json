@@ -5,6 +5,7 @@
   "type": "module",
   "main": "electron/main.js",
   "scripts": {
+    "medilink:local": "powershell.exe -NoProfile -File ../scripts/start-local.ps1",
     "dev": "vite",
     "build": "vite build",
     "sync:icon": "electron scripts/sync-icon.cjs",

@@ -2,6 +2,7 @@
 /.local/
 /data/
 /server/data/
+/server/config/application-local.yml
 /crypto-cli/src/main/resources/static/
 /crypto-cli/src/sk_encrypted.txt
 .env

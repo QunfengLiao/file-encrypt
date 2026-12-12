@@ -247,5 +247,5 @@ if (!$NoDesktop) {
     Start-ManagedProcess 'desktop' (Join-Path $clientDir 'node_modules/electron/dist/electron.exe') @($clientDir) $clientDir -Interactive
 }
 Write-Host 'MediLink: http://localhost:3000   API docs: http://127.0.0.1:8082/doc.html'
-Write-Host 'Medical demo: medadmin / drchen01 / drwang01 / drli01 (27 accounts). See .local/local-secrets.json for the demo password.'
+Write-Host 'Test accounts: see LOCAL-RUN.md.'
 if ($ForIdea) { Write-Host 'Ready for IDEA: run or debug "MediLink Backend Local". Port 8082 must be free before starting it.' }
