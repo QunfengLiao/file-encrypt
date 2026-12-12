@@ -18,7 +18,7 @@ jobs:
           - { platform: win-x64, runner: windows-latest, ext: exe }
           - { platform: mac-arm64, runner: macos-15, ext: dmg }
           - { platform: mac-x64, runner: macos-15-intel, ext: dmg }
-          - { platform: linux-x64, runner: ubuntu-22.04, ext: AppImage }
+          - { platform: linux-x86_64, runner: ubuntu-22.04, ext: AppImage }
     defaults:
       run:
         working-directory: desktop-client
