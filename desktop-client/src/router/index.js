@@ -157,6 +157,17 @@ const router = createRouter({
 const toIndexPageList = ['Login'],
     whiteList = ['Login', 'Share', 'Error404', 'Error500']
 
+function workspaceRedirect(to, user) {
+    if (user.isHospitalAdmin) {
+        if (!['AdminHome', 'AdminUser'].includes(to.name)) return { name: 'AdminHome' }
+    } else if (user.isManager && !to.path.startsWith('/admin')) {
+        return { name: 'AdminHome' }
+    } else if (!user.isManager && to.path.startsWith('/admin')) {
+        ElMessage.error('无访问权限')
+        return { name: 'Index' }
+    }
+}
+
 router.beforeEach(async (to, from, next) => {
     NProgress.start();
     const hasToken = getToken();
@@ -193,14 +204,7 @@ router.beforeEach(async (to, from, next) => {
                     userStore.setUserRole(res.data.role);
                     userStore.setAttributes(res.data.attributes);
 
-                    if (to.path.startsWith('/admin') && res.data.role !== 'admin') {
-                        ElMessage.error('无访问权限');
-                        next({ name: 'Index' });
-                    } else if (!to.path.startsWith('/admin') && res.data.role === 'admin') {
-                        next({ name: 'Admin' });
-                    } else {
-                        next();
-                    }
+                    next(workspaceRedirect(to, userStore));
                 } catch (err) {
                     ElMessage.error(err.message);
                     if (err.code === 4) {
@@ -221,14 +225,7 @@ router.beforeEach(async (to, from, next) => {
                     }
                 }
             } else {
-                if (to.path.startsWith('/admin') && userStore.userRole !== 'admin') {
-                    ElMessage.error('无访问权限');
-                    next({ name: 'Index' });
-                } else if (!to.path.startsWith('/admin') && userStore.userRole === 'admin') {
-                    next({ name: 'Admin' });
-                } else {
-                    next();
-                }
+                next(workspaceRedirect(to, userStore));
             }
         } else {
             next({ path: redirect });

@@ -155,7 +155,7 @@ onMounted(async () => {
 })
 
 function enterWorkspace() {
-    if (userStore.userRole === 'admin') return router.push({ name: 'Admin' })
+    if (userStore.isManager) return router.push({ name: 'Admin' })
     const target = router.currentRoute.value.query.redirect
     if (typeof target === 'string' && target.startsWith('/sharesToMe?')) {
         const { name, query } = router.resolve(target)
@@ -181,7 +181,7 @@ const doLogin = () => {
                 setUserRole(res.data.role)
                 setAttributes(res.data.attributes)
                 try {
-                    if (isDesktop) await initializeSystem(userStore.username, attempt.password)
+                    if (isDesktop && !userStore.isHospitalAdmin) await initializeSystem(userStore.username, attempt.password)
                 } catch (error) {
                     loading.value = false
                     clearToken()

@@ -6,6 +6,8 @@ export const useUserStore = defineStore('user', () => {
     const username = ref('')
 
     const userRole = ref('')
+    const isHospitalAdmin = computed(() => userRole.value === 'hospital_admin')
+    const isManager = computed(() => isHospitalAdmin.value || userRole.value === 'admin')
 
     const attributes = ref([])
     const identity = name => attributes.value.find(item => item.attributeName === name)?.attributeValue || ''
@@ -32,5 +34,5 @@ export const useUserStore = defineStore('user', () => {
         attributes.value = []
     }
 
-    return {username, userRole, attributes, displayName, hospital, department, medicalTitle, setUsername, setUserRole, setAttributes, clear}
+    return {username, userRole, isHospitalAdmin, isManager, attributes, displayName, hospital, department, medicalTitle, setUsername, setUserRole, setAttributes, clear}
 })

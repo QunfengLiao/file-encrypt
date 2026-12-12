@@ -1,19 +1,20 @@
 <template>
-    <div>
+    <HospitalMembers v-if="userStore.isHospitalAdmin" />
+    <div v-else>
         <el-tabs v-model="tab">
             <el-tab-pane label="协作成员" name="members">
-                <div class="share-button-content">
-                    <div class="cancel-button-content">
-                        <el-button type="primary" size="default" round icon="Plus" @click="addUser">添加成员</el-button>
-                        <el-button v-if="multipleSelection.length" type="danger" plain size="default" round icon="Delete"
+                <CollectionToolbar>
+                    <div class="pan-main-button-content">
+                        <el-button type="primary" icon="Plus" @click="addUser">添加成员</el-button>
+                        <el-button v-if="multipleSelection.length" type="danger" plain icon="Delete"
                             :disabled="tableLoading" @click="doDeleteUsers(multipleSelection)">
                             删除所选成员
                         </el-button>
                     </div>
-                    <div class="search-content">
-                        <el-input v-model="memberSearch" clearable placeholder="搜索姓名、账号、医院或科室…" aria-label="搜索协作成员"><template #prefix><el-icon><SearchIcon /></el-icon></template></el-input>
-                    </div>
-                </div>
+                    <template #tools>
+                        <el-input v-model="memberSearch" class="pan-main-search" :prefix-icon="SearchIcon" clearable placeholder="搜索姓名、账号、医院或科室…" aria-label="搜索协作成员" />
+                    </template>
+                </CollectionToolbar>
                 <div class="member-filters"><el-select v-model="hospitalFilter" clearable placeholder="全部医疗机构" aria-label="筛选医疗机构"><el-option v-for="hospital in hospitals" :key="hospital" :label="hospital" :value="hospital"/></el-select><el-select v-model="departmentFilter" clearable placeholder="全部科室" aria-label="筛选科室"><el-option v-for="department in departments" :key="department" :label="department" :value="department"/></el-select><span>{{ filteredMembers.length }} 位成员 / {{ hospitals.length }} 家医疗机构</span></div>
                 <div class="share-list-content">
                     <FriendlyState v-if="!filteredMembers.length || loadError" :variant="tableLoading ? 'loading' : loadError ? 'error' : hasFilters ? 'search' : 'members'" :description="loadError" :action-label="tableLoading ? '' : loadError ? '重新加载' : hasFilters ? '清空筛选' : ''" @action="handleEmptyAction" />
@@ -29,7 +30,7 @@
                         <el-table-column label="科室" min-width="170" show-overflow-tooltip><template #default="{ row }">{{ identity(row, '科室') || '—' }}</template></el-table-column>
                         <el-table-column label="职称" min-width="110"><template #default="{ row }">{{ identity(row, '职称') || '—' }}</template></el-table-column>
                         <el-table-column prop="role" sortable label="协作角色" min-width="120">
-                            <template #default="{ row }">{{ identity(row, '协作角色') || (row.role === 'admin' ? '平台管理员' : '协作成员') }}</template>
+                            <template #default="{ row }">{{ row.role === 'hospital_admin' ? '医院管理员' : identity(row, '协作角色') || (row.role === 'admin' ? '平台管理员' : '协作成员') }}</template>
                         </el-table-column>
                         <el-table-column label="授权状态" min-width="110"><template #default="{ row }"><el-tag size="small" :type="identity(row, '授权状态') === '待审核' ? 'warning' : 'info'">{{ identity(row, '授权状态') || '平台权限' }}</el-tag></template></el-table-column>
                         <el-table-column label="操作" width="94" align="center">
@@ -41,7 +42,6 @@
                                     <template #dropdown>
                                         <el-dropdown-menu>
                                             <el-dropdown-item :icon="Edit" @click="editUser(row)">编辑成员</el-dropdown-item>
-                                            <el-dropdown-item v-if="row.role === 'user'" :icon="Key" @click="appointmentMember = row">办理任职</el-dropdown-item>
                                             <el-dropdown-item :icon="Key" @click="reSetUserPassword(row)">重置密码</el-dropdown-item>
                                             <el-dropdown-item :icon="Delete" divided class="delete-member" :disabled="!canDeleteMember(row)" @click="doDeleteUsers([row])">删除成员</el-dropdown-item>
                                         </el-dropdown-menu>
@@ -50,15 +50,11 @@
                             </template>
                         </el-table-column>
                     </el-table>
-                    <el-pagination v-if="filteredMembers.length && !loadError" v-model:current-page="currentPage" :page-size="10" :total="filteredMembers.length" layout="total, prev, pager, next" class="member-pagination"/>
+                    <MemberPagination v-if="!loadError" v-model="currentPage" :page-count="pageCount" :disabled="tableLoading" />
                 </div>
 
             </el-tab-pane>
-            <el-tab-pane label="任职审批" name="appointments" lazy>
-                <AppointmentHistory v-if="tab === 'appointments'" admin />
-            </el-tab-pane>
         </el-tabs>
-        <AppointmentDialog v-if="appointmentMember" :member="appointmentMember" @close="appointmentMember = null" />
         <el-dialog v-model="editDialogVisible" :title="title" min-width="30%">
             <el-form ref="formRef" :model="form" label-width="100px" :rules="rules">
                 <el-form-item label="用户名" prop="username">
@@ -66,11 +62,17 @@
                 </el-form-item>
                 <el-form-item label="角色" prop="role">
                     <el-radio-group v-model="form.role">
-                        <el-radio value="admin">机构管理员</el-radio>
+                        <el-radio value="admin">平台管理员</el-radio>
+                        <el-radio value="hospital_admin">医院管理员</el-radio>
                         <el-radio value="user">协作成员</el-radio>
                     </el-radio-group>
                 </el-form-item>
-                <el-form-item label="属性" prop="selectedAttributeIds" v-if="form.role !== 'admin'"
+                <el-form-item v-if="form.role === 'hospital_admin'" label="所属医院" prop="selectedAttributeIds">
+                    <el-select v-model="hospitalId" filterable placeholder="选择一家医院" aria-label="所属医院">
+                        <el-option v-for="h in hospitalOptions" :key="h.attributeId" :label="h.attributeValue" :value="h.attributeId" />
+                    </el-select>
+                </el-form-item>
+                <el-form-item label="属性" prop="selectedAttributeIds" v-else-if="form.role === 'user'"
                     style="display: flex; gap: 10px;">
                     <attribute-select ref="attributeSelectRef" v-model="form.selectedAttributeIds"
                         :attributeList="allAttributes" />
@@ -95,8 +97,9 @@ import useClipboard from 'vue-clipboard3'
 import { useUserStore } from '@/stores/user'
 import attributeSelect from '@/components/attribute-select/index.vue'
 import FriendlyState from '@/components/friendly-state/index.vue'
-import AppointmentDialog from '@/components/appointments/AppointmentDialog.vue'
-import AppointmentHistory from '@/components/appointments/AppointmentHistory.vue'
+import CollectionToolbar from '@/components/collection-toolbar/index.vue'
+import MemberPagination from '@/components/member-pagination/index.vue'
+import HospitalMembers from '@/components/appointments/HospitalMembers.vue'
 
 const { toClipboard } = useClipboard()
 
@@ -107,7 +110,6 @@ const title = ref('添加用户')
 
 const tableData = ref([])
 const allAttributes = ref([])
-const appointmentMember = ref(null)
 const tab = ref('members')
 const memberSearch = ref('')
 const hospitalFilter = ref(''), departmentFilter = ref(''), currentPage = ref(1)
@@ -118,7 +120,9 @@ const filteredMembers = computed(() => tableData.value.filter(member => {
     const searchable = [member.username, ...(member.attributes || []).map(a => a.attributeValue)].join(' ').toLowerCase()
     return searchable.includes(memberSearch.value.trim().toLowerCase()) && (!hospitalFilter.value || identity(member, '医院') === hospitalFilter.value) && (!departmentFilter.value || identity(member, '科室') === departmentFilter.value)
 }))
-const pagedMembers = computed(() => filteredMembers.value.slice((currentPage.value - 1) * 10, currentPage.value * 10))
+const pageSize = 10
+const pageCount = computed(() => Math.max(1, Math.ceil(filteredMembers.value.length / pageSize)))
+const pagedMembers = computed(() => filteredMembers.value.slice((currentPage.value - 1) * pageSize, currentPage.value * pageSize))
 watch([memberSearch, hospitalFilter, departmentFilter], () => { currentPage.value = 1 })
 const tableHeight = ref(window.innerHeight - 200)
 const multipleSelection = ref([])
@@ -140,6 +144,15 @@ const form = reactive({
     selectedAttributeIds: [],
 });
 
+const hospitalOptions = computed(() => allAttributes.value.filter(a => a.attributeName === '医院'))
+const hospitalId = computed({
+    get: () => hospitalOptions.value.find(h => form.selectedAttributeIds.includes(h.attributeId))?.attributeId,
+    set: id => {
+        const others = form.selectedAttributeIds.filter(value => !hospitalOptions.value.some(h => h.attributeId === value))
+        form.selectedAttributeIds = [...others, id]
+    }
+})
+
 async function loadPages(request, errorMessage) {
     const rows = []
     for (let pageNum = 1; ; pageNum++) {
@@ -156,7 +169,7 @@ const loadTableData = async () => {
     multipleSelection.value = []
     try {
         tableData.value = await loadPages(userService.userList, '成员信息暂时未能加载，请检查网络后重试。')
-        currentPage.value = Math.min(currentPage.value, Math.max(1, Math.ceil(filteredMembers.value.length / 10)))
+        currentPage.value = Math.min(currentPage.value, pageCount.value)
         allAttributes.value = await loadPages(userService.attributeList, '身份属性暂时未能加载，请检查网络后重试。')
     } catch (error) {
         loadError.value = error?.message || '成员信息暂时未能加载，请检查网络后重试。'
@@ -167,7 +180,7 @@ const loadTableData = async () => {
 
 onMounted(() => {
     fileStore.setSearchFlag(false)
-    loadTableData()
+    if (!userStore.isHospitalAdmin) loadTableData()
 })
 
 const doDeleteUsers = (members) => {
@@ -235,7 +248,9 @@ const rules = {
         message: '请选择属性',
         trigger: 'change',
         validator: (rule, value, callback) => {
-            if (form.role === 'admin' || (Array.isArray(value) && value.length > 0)) {
+            if (form.role === 'hospital_admin' && allAttributes.value.filter(a => a.attributeName === '医院' && value.includes(a.attributeId)).length !== 1) {
+                callback(new Error('医院管理员须绑定一家医院'));
+            } else if (form.role === 'admin' || (Array.isArray(value) && value.length > 0)) {
                 callback();
             } else {
                 callback(new Error('请至少选择一个属性'));
@@ -307,14 +322,8 @@ watch(() => form.role, (newRole) => {
 </script>
 
 <style scoped>
-.member-filters{display:flex;align-items:center;gap:12px;padding:20px 22px 0}.member-filters .el-select{width:210px}.member-filters>span{margin-left:auto;font-size:11px;color:#84937c}.member-name{display:block;color:#425d49;font-weight:500}.member-name small{display:block;font-size:10px;color:#9ca88e;font-weight:400;margin-top:5px}.member-pagination{justify-content:flex-end;padding:20px 24px}.member-filters+.share-list-content{margin-top:16px}@media(max-width:700px){.member-filters{flex-wrap:wrap}.member-filters .el-select{width:calc(50% - 6px)}.member-filters>span{margin-left:0}}
-.share-button-content {
-    display: flex;
-}
+.member-filters{display:flex;align-items:center;gap:12px;padding:0 0 12px}.member-filters .el-select{width:210px}.member-filters>span{margin-left:auto;font-size:11px;color:#84937c}.member-name{display:block;color:#425d49;font-weight:500}.member-name small{display:block;font-size:10px;color:#9ca88e;font-weight:400;margin-top:5px}.member-filters+.share-list-content{margin-top:16px}@media(max-width:700px){.member-filters{flex-wrap:wrap}.member-filters .el-select{width:calc(50% - 6px)}.member-filters>span{margin-left:0}}
 
-.share-button-content .cancel-button-content {
-    margin: 20px 0 0 30px;
-}
 
 .share-list-content {
     width: 100%;

@@ -1,11 +1,11 @@
 <template>
     <div>
         <el-dropdown trigger="click" @command="handleCommand">
-            <button class="pan-user-info"><span class="user-avatar">{{ (displayName || 'M').slice(0, 1).toUpperCase() }}</span><span class="user-display">{{ displayName }}<small>{{ medicalTitle || (userRole === 'admin' ? '平台管理员' : '协作成员') }}</small></span><el-icon class="el-icon--right"><arrow-down /></el-icon></button>
+            <button class="pan-user-info"><span class="user-avatar">{{ (displayName || 'M').slice(0, 1).toUpperCase() }}</span><span class="user-display">{{ displayName }}<small>{{ userStore.isHospitalAdmin ? '医院管理员' : userRole === 'admin' ? '平台管理员' : medicalTitle || '协作成员' }}</small></span><el-icon class="el-icon--right"><arrow-down /></el-icon></button>
             <template #dropdown>
                 <el-dropdown-menu>
-                    <el-dropdown-item command="attributeInfo" v-if="userRole !== 'admin'">身份属性</el-dropdown-item>
-                    <el-dropdown-item command="systemInfo" v-if="isDesktop && userRole !== 'admin'">下载设置</el-dropdown-item>
+                    <el-dropdown-item command="attributeInfo" v-if="!userStore.isManager">身份属性</el-dropdown-item>
+                    <el-dropdown-item command="systemInfo" v-if="isDesktop && !userStore.isManager">下载设置</el-dropdown-item>
                     <el-dropdown-item command="changePassword">修改密码</el-dropdown-item>
                     <el-dropdown-item command="exit">退出登录</el-dropdown-item>
                 </el-dropdown-menu>
