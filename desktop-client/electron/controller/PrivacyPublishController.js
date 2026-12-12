@@ -64,8 +64,9 @@ async function upload(ref, signed) {
 }
 async function discard(ref, code) {
     const dir = location(ref)
-    const draft = await load(dir)
-    if (draft && draft.shareCode === code) await fs.rm(dir, { recursive: true })
+    // 主动放弃时本地只保存了请求号，正常发布完成后仍核对共享编号。
+    if (code !== undefined && (await load(dir))?.shareCode !== code) return
+    await fs.rm(dir, { recursive: true, force: true })
 }
 
 export function registerPrivacyPublish() {

@@ -307,7 +307,7 @@ test('T05 院端按完整任职签发，本人同步，调岗后用新钥调阅'
             assert.match(stale.reason, /版本已变更/);
             assert.notEqual((await appointment(otherAdmin, { op: 'APPROVE', requestId: stale.requestId })).code, 0);
             if (desktop) {
-                await desktop.page.getByRole('button', { name: '刷新任职记录' }).click();
+                await desktop.page.getByText('变更记录', { exact: true }).click();
                 await desktop.page.getByText('已通过 · 待签发', { exact: true }).waitFor();
             }
         } finally { await rmdir(blockedIssue); }
@@ -370,6 +370,10 @@ test('T05 院端按完整任职签发，本人同步，调岗后用新钥调阅'
         ok(await change(20, 'VALID', [job]));
         assert.equal((await state(oldChange)).status, 'REJECTED');
         assert.match((await removeDept()).message, /有效任职/);
+        const history = ok(await appointment(doctor, { op: 'LIST' }));
+        assert.equal(history.length, 21);
+        assert.equal(history[20].requestId, ok(await appointment(doctor, { op: 'LIST', page: 2 }))[0].requestId);
+        assert.equal((await inbox('HANDLED')).rows.length, 20);
 
         const edit = async role => ok(await api('/admin/user/edit', platform, {
             userid: userId, username, role, attributeID: [memberHospital.attributeId]

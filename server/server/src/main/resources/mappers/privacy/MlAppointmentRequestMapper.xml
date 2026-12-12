@@ -60,7 +60,7 @@
             <when test="queue == 'PENDING'">AND a.status='PENDING'</when>
             <when test="queue == 'HANDLED'">AND a.status IN ('APPROVED','REJECTED')</when>
         </choose>
-        ORDER BY <if test="queue == 'HANDLED'">a.decided_at DESC,</if> a.id DESC LIMIT 20 OFFSET #{offset}
+        ORDER BY <if test="queue == 'HANDLED'">a.decided_at DESC,</if> a.id DESC LIMIT 21 OFFSET #{offset}
     </select>
     <update id="decide">
         UPDATE `ml_appointment_request` SET status=#{status}, reviewer_user_id=#{actor}, reason=#{reason},

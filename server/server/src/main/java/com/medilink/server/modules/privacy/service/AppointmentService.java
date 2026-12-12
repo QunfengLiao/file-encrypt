@@ -61,7 +61,8 @@ public class AppointmentService {
                 List<String> hospitals = versions.adminHospitals(actor);
                 String queue = input.getQueue() == AppointmentRequestPO.Queue.HANDLED ? "HANDLED" : "PENDING";
                 Map<String,Object> inbox = requests.inboxCounts(hospitals);
-                inbox.put("rows", requests.list(null, hospitals, queue, offset));
+                List<MlAppointmentRequest> rows = requests.list(null, hospitals, queue, offset);
+                inbox.put("rows", rows.subList(0, Math.min(20, rows.size())));
                 return inbox;
             case SUBMIT: return tx.execute(s -> create(input, actor, false));
             case PROCESS: return issue(tx.execute(s -> create(input, actor, true)));

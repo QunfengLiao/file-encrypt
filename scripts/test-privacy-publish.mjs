@@ -89,6 +89,20 @@ async function desktopPublish(home,sender,input,files,inspect) {
         const dir=path.join(home,'.medilink/scheme-one/publish',input.requestRef);
         const cached=JSON.parse(await readFile(path.join(dir,'package.json'),'utf8'));
         await inspect(cached);
+        // 放弃另一份未完成的草稿，只清理该请求的目录，不影响断线重试。
+        const abandoned=randomUUID(), other=path.join(home,'.medilink/scheme-one/publish',abandoned);
+        await mkdir(other);
+        await writeFile(path.join(other,'package.json'),json({shareCode:cached.shareCode}));
+        await writeFile(path.join(other,'body.ct'),Buffer.from([1,2,3]));
+        const storage='medilink.s1.publish.'+sender.username;
+        await page.evaluate(({storage,abandoned})=>localStorage.setItem(storage,JSON.stringify({requestRef:abandoned})),{storage,abandoned});
+        await page.goto('http://localhost:3000/files');
+        await page.getByRole('button',{name:'共享转诊病历'}).click();
+        await page.getByRole('button',{name:'重新填写'}).click();
+        await page.getByLabel('来源医院',{exact:true}).waitFor();
+        await assert.rejects(readFile(path.join(other,'body.ct')), {code:'ENOENT'});
+        assert.equal(await page.evaluate(key=>localStorage.getItem(key),storage),null);
+        await page.getByRole('button',{name:'关闭',exact:true}).last().click();
         const restored=await publish([]);
         assert.equal(restored.shareCode,cached.shareCode);
         assert.equal(restored.outcome,'PUBLISHED');

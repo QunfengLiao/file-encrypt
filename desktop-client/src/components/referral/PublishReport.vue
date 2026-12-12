@@ -27,6 +27,7 @@
           <el-upload v-model:file-list="files" class="report-picker" drag multiple action="#" :auto-upload="false" aria-label="选择报告附件">
             <FileDropPrompt action="选择附件" />
           </el-upload>
+          <el-alert v-if="largeReport" title="附件合计超过 256 MiB，打包和加密会占用较多内存，建议分批共享。" type="warning" :closable="false" />
         </el-form-item>
       </section>
       <section v-if="!pending" class="form-section">
@@ -55,7 +56,7 @@
         <el-button type="primary" @click="visible = false">完成</el-button>
       </template>
       <template v-else>
-        <el-button v-if="pending && !busy" @click="remember(null); error = ''">重新填写</el-button>
+        <el-button v-if="pending && !busy" @click="resetDraft">重新填写</el-button>
         <el-button :disabled="busy" @click="visible = false">关闭</el-button>
         <el-button type="primary" :loading="busy" :disabled="!sources.length" @click="submit">{{ busy ? '正在共享' : pending ? '继续发布' : '确认共享' }}</el-button>
       </template>
@@ -83,6 +84,7 @@ const setPhase = value => { phase.value = value }
 const storageKey = computed(() => 'medilink.s1.publish.' + user.username)
 const options = name => dict.value.filter(a => a.attributeName === name)
 const sources = ref([])
+const largeReport = computed(() => files.value.reduce((sum, file) => sum + file.size, 0) > 256 * 1024 * 1024)
 function remember(value) {
     pending.value = value
     if (value) localStorage.setItem(storageKey.value, JSON.stringify(value))
@@ -103,6 +105,16 @@ async function show() {
         if (sources.value.length === 1) form.source = sources.value[0].attributeId
         visible.value = true
     } catch (e) { ElMessage.error(message(e)) }
+}
+async function resetDraft() {
+    busy.value = true
+    try {
+        await desktop().discardSchemeOneReport(pending.value.requestRef)
+        remember(null)
+        files.value = []
+        error.value = ''
+    } catch (e) { ElMessage.error(message(e)) }
+    finally { busy.value = false }
 }
 async function copy(value) { try { await navigator.clipboard.writeText(value); ElMessage.success('已复制') } catch { ElMessage.error('复制失败，请手动复制编号') } }
 async function submit() {
