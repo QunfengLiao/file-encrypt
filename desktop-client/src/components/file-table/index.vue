@@ -30,7 +30,7 @@
             </el-table-column>
             <el-table-column prop="fileSizeDesc" sortable label="大小" min-width="120" align="center">
             </el-table-column>
-            <el-table-column prop="updateTime" sortable align="center" label="修改日期" min-width="175">
+            <el-table-column prop="updateTime" :formatter="formatTimeColumn" sortable align="center" label="修改日期" min-width="175">
             </el-table-column>
             <el-table-column label="操作" width="224" align="center">
                 <template #default="scope">
@@ -49,6 +49,7 @@
 </template>
 
 <script setup>
+import { formatTimeColumn } from '@/utils/workspace'
 
 import DownloadButton from '@/components/buttons/download-button/index.vue'
 import DeleteButton from '@/components/buttons/delete-button/index.vue'

@@ -6,13 +6,14 @@
       <el-table-column type="selection" width="45" />
       <el-table-column label="会诊资料" prop="fileName" min-width="240" show-overflow-tooltip><template #default="{ row }"><span class="incoming-file"><el-icon><Document /></el-icon>{{ row.fileName }}</span></template></el-table-column>
       <el-table-column label="共享发起人" prop="createUser" min-width="130" />
-      <el-table-column label="共享时间" prop="createTime" min-width="170" sortable />
-      <el-table-column label="有效期限" min-width="160"><template #default="{ row }"><span class="share-status" :class="{ expired: row.shareStatus === 1 }">{{ formatStatus(row) }}</span></template></el-table-column>
+      <el-table-column label="共享时间" prop="createTime" :formatter="formatTimeColumn" min-width="170" sortable />
+      <el-table-column label="有效期限" min-width="160"><template #default="{ row }"><span class="share-status" :class="{ expired: row.shareStatus === 1 }">{{ shareValidity(row) }}</span></template></el-table-column>
       <el-table-column label="操作" width="100"><template #default="{ row }"><download-share-button size="small" circle-flag :item="row" /></template></el-table-column>
     </el-table>
   </div>
 </template>
 <script setup>
+import { formatTimeColumn, shareValidity } from '@/utils/workspace'
 import FriendlyState from '@/components/friendly-state/index.vue'
 import CollectionToolbar from '@/components/collection-toolbar/index.vue'
 import { Search as SearchIcon } from '@element-plus/icons-vue'
@@ -37,7 +38,6 @@ const loadTableData = () => {
 }
 let requested = false
 const handleSelectionChange = rows => fileStore.setMultipleSelection(rows)
-const formatStatus = row => row.shareStatus === 1 ? '包含已删除文件' : row.shareDayType === 0 ? '长期有效' : (row.shareEndTime || '—') + ' 到期'
 onMounted(() => { fileStore.setSearchFlag(false); loadTableData() })
 onUnmounted(() => fileStore.setMultipleSelection([]))
 </script>

@@ -11,8 +11,8 @@
                 <el-table-column label="共享资料" prop="fileName" sortable show-overflow-tooltip min-width="280">
                     <template #default="scope">
                         <div class="share-name-content">
-                            <i class="fa fa-share-alt" style="margin-right: 15px; font-size: 20px; cursor: pointer;" />
-                            <span style="cursor:pointer;">{{ scope.row.fileName }}</span>
+                            <el-icon :size="20" aria-hidden="true"><Share /></el-icon>
+                            <span>{{ scope.row.fileName }}</span>
                         </div>
                     </template>
                 </el-table-column>
@@ -23,10 +23,10 @@
                         </el-link>
                     </template>
                 </el-table-column> -->
-                <el-table-column prop="createTime" sortable align="center" label="共享时间" min-width="175">
+                <el-table-column prop="createTime" :formatter="formatTimeColumn" sortable align="center" label="共享时间" min-width="175">
                 </el-table-column>
                 <el-table-column prop="shareStatus" sortable label="有效期限" min-width="175" align="center"
-                    :formatter="formatShareStatus">
+                    :formatter="shareValidity">
                 </el-table-column>
                 <el-table-column label="操作" width="160"><template #default="{ row }"><el-button link type="primary" @click="ToViewStrategy(row.shareId)">查看策略</el-button><el-button link type="danger" @click="cancelShare(row)">撤销</el-button></template></el-table-column>
             </el-table>
@@ -39,6 +39,7 @@
 </template>
 
 <script setup>
+import { formatTimeColumn, shareValidity } from '@/utils/workspace'
 import FriendlyState from '@/components/friendly-state/index.vue'
 import CollectionToolbar from '@/components/collection-toolbar/index.vue'
 
@@ -121,16 +122,6 @@ const handleSelectionChange = (newMultipleSelection) => {
     multipleSelection.value = newMultipleSelection
 }
 
-const formatShareStatus = (row, column, cellValue, index) => {
-    if (row.shareStatus === 1) {
-        return '有分享文件被删除'
-    } else if (row.shareDayType === 0) {
-        return '永久有效'
-    } else {
-        return row.shareEndTime + '到期'
-    }
-}
-
 const getTreemap = async (shareId) => {
     return new Promise((resolve, reject) => {
         shareService.getTreemap({
@@ -159,4 +150,4 @@ const ToViewStrategy = async (shareId) => {
 
 </script>
 
-<style scoped>.share-list-content{width:100%;margin-top:0!important}</style>
+<style scoped>.share-name-content { display: flex; align-items: center; gap: 12px; }.share-list-content{width:100%;margin-top:0!important}</style>

@@ -12,7 +12,7 @@
   <el-table v-else :data="rows" v-loading="loading">
     <el-table-column prop="shareCode" label="病历编号" min-width="230"/>
     <el-table-column label="版本" width="75"><template #default="{row}">v{{ row.versionNo }}</template></el-table-column>
-    <el-table-column label="最近调阅" min-width="155"><template #default="{row}">{{ dateText(row.lastOpenedAt) }}</template></el-table-column>
+    <el-table-column label="最近调阅" min-width="155"><template #default="{row}">{{ formatDateTime(row.lastOpenedAt) }}</template></el-table-column>
     <el-table-column label="操作" width="100"><template #default="{row}"><el-button link type="primary" :disabled="opening" @click="open(row.shareCode)">查看病历</el-button></template></el-table-column>
   </el-table>
   <el-button v-if="more && !historyError && !opening" link @click="load(true)" :loading="loading">加载更多</el-button>
@@ -30,13 +30,14 @@
   </el-dialog>
 </template>
 <script setup>
+import { formatDateTime } from '@/utils/workspace'
 import { ref, nextTick, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Refresh, Search } from '@element-plus/icons-vue'
 import FriendlyState from '@/components/friendly-state/index.vue'
 import CollectionToolbar from '@/components/collection-toolbar/index.vue'
-import { desktop, openReport, openedHistory, dateText, message } from '@/api/privacy/referral'
+import { desktop, openReport, openedHistory, message } from '@/api/privacy/referral'
 
 const route = useRoute()
 const input = ref(''), rows = ref([]), query = ref(''), more = ref(false)

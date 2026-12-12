@@ -1,7 +1,7 @@
 <template>
   <section class="clinical-dashboard" :aria-busy="loading">
     <header class="console-heading">
-      <h1>会诊工作台</h1>
+      <h1>{{ workspacePageTitle('Dashboard') }}</h1>
       <div class="console-tools">
         <span>{{ today }}</span>
         <button class="console-button" :disabled="loading" @click="loadOverview">
@@ -98,7 +98,7 @@
       <ul v-else>
         <li v-for="file in recentFiles" :key="file.fileId">
           <span class="recent-file-icon"><el-icon><Document /></el-icon></span>
-          <div><strong :title="file.filename">{{ file.filename }}</strong><small>{{ file.fileSizeDesc || '—' }} · {{ file.updateTime || '—' }}</small></div>
+          <div><strong :title="file.filename">{{ file.filename }}</strong><small>{{ file.fileSizeDesc || '—' }} · {{ formatDateTime(file.updateTime) }}</small></div>
           <span class="file-format">{{ extension(file.filename) }}</span>
         </li>
       </ul>
@@ -106,6 +106,7 @@
   </section>
 </template>
 <script setup>
+import { formatDateTime, workspacePageTitle } from '@/utils/workspace'
 import { computed, onMounted, ref } from 'vue'
 import { useUserStore } from '@/stores/user'
 import fileService from '@/api/file'

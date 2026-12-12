@@ -10,7 +10,7 @@
   <el-table v-else :data="rows" v-loading="loading">
     <el-table-column label="病历编号" prop="shareCode" min-width="240"/>
     <el-table-column label="版本" width="70"><template #default="{row}">v{{ row.versionNo }}</template></el-table-column>
-    <el-table-column label="共享时间" min-width="160"><template #default="{row}">{{ dateText(row.publishedAt || row.createdAt) }}<br><small>{{ dateText(row.expiresAt) }}</small></template></el-table-column>
+    <el-table-column label="共享时间" min-width="160"><template #default="{row}">{{ formatDateTime(row.publishedAt || row.createdAt) }}<br><small>{{ formatDateTime(row.expiresAt, '永久有效') }}</small></template></el-table-column>
     <el-table-column label="状态" min-width="95"><template #default="{row}">{{ state(row) }}</template></el-table-column>
     <el-table-column label="操作" min-width="240"><template #default="{row}">
       <el-button v-if="row.status==='PUBLISHED'" link type="primary" @click="selected=row">查看编号</el-button>
@@ -26,6 +26,7 @@
   <el-dialog v-model="showTree" title="查看策略" width="min(760px, 94vw)"><AccessTree v-if="showTree && tree" :tree-data="tree" :visible="showTree"/></el-dialog>
 </template>
 <script setup>
+import { formatDateTime } from '@/utils/workspace'
 import { ref, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Refresh, Search } from '@element-plus/icons-vue'
@@ -33,7 +34,7 @@ import FriendlyState from '@/components/friendly-state/index.vue'
 import CollectionToolbar from '@/components/collection-toolbar/index.vue'
 import AccessTree from '@/components/access-tree/index.vue'
 import { grantRequest } from '@/api/privacy/grants'
-import { recordRequest, dateText, message, shareLink } from '@/api/privacy/referral'
+import { recordRequest, message, shareLink } from '@/api/privacy/referral'
 
 const query=ref(''), rows=ref([]), more=ref(false), loading=ref(false), error=ref(''), selected=ref(null), tree=ref(null), showTree=ref(false)
 const lastQuery=ref('')

@@ -22,7 +22,7 @@
                                  :default-active="activeIndex"
                                  @select="selectMusic">
                             <el-menu-item v-for="item in musicList" :key="item.fileId" :index="item.fileId" :title="item.filename">
-                                <i class="fa fa-music" aria-hidden="true"></i>
+                                <el-icon aria-hidden="true"><Headset /></el-icon>
                                 <span class="playlist-name">{{ item.filename }}</span>
                             </el-menu-item>
                         </el-menu>

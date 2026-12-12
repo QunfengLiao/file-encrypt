@@ -19,7 +19,7 @@
                                  :default-active="activeIndex"
                                  @select="selectVideo">
                             <el-menu-item v-for="item in videoList" :key="item.fileId" :index="item.fileId" :title="item.filename">
-                                <i class="fa fa-video-camera" aria-hidden="true"></i>
+                                <el-icon aria-hidden="true"><VideoCamera /></el-icon>
                                 <span class="playlist-name">{{ item.filename }}</span>
                             </el-menu-item>
                         </el-menu>

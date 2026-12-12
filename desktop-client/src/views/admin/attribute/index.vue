@@ -1,18 +1,18 @@
 <template>
     <div>
-        <div class="share-button-content">
-            <div class="cancel-button-content">
-                <el-button type="primary" size="default" round icon="Plus" @click="addAttribute">添加属性</el-button>
-                <el-button size="default" round icon="Upload" @click="addBatchAttribute">批量导入</el-button>
-                <el-button v-if="multipleSelection.length" type="danger" plain size="default" round icon="Delete"
+        <CollectionToolbar>
+            <div class="pan-main-button-content">
+                <el-button type="primary" icon="Plus" @click="addAttribute">添加属性</el-button>
+                <el-button icon="Upload" @click="addBatchAttribute">批量导入</el-button>
+                <el-button v-if="multipleSelection.length" type="danger" plain icon="Delete"
                     :disabled="tableLoading" @click="delectAttributes">
                     删除所选属性
                 </el-button>
             </div>
-            <div class="search-content">
-                <el-input v-model="attributeSearch" clearable placeholder="搜索身份属性…" aria-label="搜索身份属性"><template #prefix><el-icon><SearchIcon /></el-icon></template></el-input>
-            </div>
-        </div>
+            <template #tools>
+                <el-input v-model="attributeSearch" class="pan-main-search" :prefix-icon="SearchIcon" clearable placeholder="搜索身份属性…" aria-label="搜索身份属性" />
+            </template>
+        </CollectionToolbar>
         <div class="share-list-content">
             <FriendlyState v-if="!filteredGroups.length || loadError" :variant="tableLoading ? 'loading' : loadError ? 'error' : attributeSearch.trim() ? 'search' : 'attributes'" :description="loadError" :action-label="tableLoading ? '' : loadError ? '重新加载' : attributeSearch.trim() ? '清空搜索' : ''" @action="handleEmptyAction" />
             <el-table v-else ref="shareTable" v-loading="tableLoading" :data="filteredGroups" :max-height="560"
@@ -24,7 +24,7 @@
                         <button type="button" class="attribute-name" :title="row.attributeName" @click="showAttributeValues(row)">{{ row.attributeName }}</button>
                     </template>
                 </el-table-column>
-                <el-table-column prop="createTime" sortable align="center" label="创建时间" min-width="175">
+                <el-table-column prop="createTime" :formatter="formatTimeColumn" sortable align="center" label="创建时间" min-width="175">
                 </el-table-column>
                 <el-table-column label="操作" width="108" align="center">
                     <template #default="{ row }">
@@ -55,7 +55,7 @@
             <el-table :data="currentAttribute.values" border style="width: 100%">
                 <el-table-column prop="attributeValue" label="属性值" min-width="550">
                 </el-table-column>
-                <el-table-column prop="createTime" label="创建时间" min-width="175" align="center">
+                <el-table-column prop="createTime" :formatter="formatTimeColumn" label="创建时间" min-width="175" align="center">
                 </el-table-column>
                 <el-table-column label="操作" width="150" align="center">
                     <template #default="scope">
@@ -114,7 +114,9 @@
 </template>
 
 <script setup>
+import { formatTimeColumn } from '@/utils/workspace'
 import FriendlyState from '@/components/friendly-state/index.vue'
+import CollectionToolbar from '@/components/collection-toolbar/index.vue'
 import FileDropPrompt from '@/components/file-drop-prompt/index.vue'
 import { Search as SearchIcon } from '@element-plus/icons-vue'
 import userService from '@/api/user'
@@ -499,18 +501,8 @@ const cancelUpload = () => {
 </script>
 
 <style scoped>
-.share-button-content {
-    display: flex;
-}
 
-.share-button-content .cancel-button-content {
-    margin: 20px 0 0 30px;
-}
 
-.search-content {
-    margin: 20px 0 0 auto;
-    padding-right: 30px;
-}
 
 .share-list-content {
     width: 100%;

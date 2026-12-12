@@ -7,7 +7,7 @@
       <el-icon aria-hidden="true"><CircleCheckFilled /></el-icon>
       <h3>{{ published.outcome === 'REUSED' ? '已按相同条件共享过' : '病历已共享' }}</h3>
       <p class="share-code">{{ published.shareCode }}</p>
-      <p>有效期　{{ dateText(published.expiresAt) }}</p>
+      <p>有效期　{{ formatDateTime(published.expiresAt, '永久有效') }}</p>
     </div>
     <ShareProgress v-else-if="busy" :phase="phase" />
     <el-form v-else label-position="top" @submit.prevent="submit">
@@ -63,6 +63,7 @@
 </template>
 
 <script setup>
+import { formatDateTime } from '@/utils/workspace'
 import { computed, reactive, ref, shallowRef } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { CircleCheckFilled, Share } from '@element-plus/icons-vue'
@@ -71,7 +72,7 @@ import ShareProgress from '@/components/share-progress/index.vue'
 import userService from '@/api/user'
 import { useUserStore } from '@/stores/user'
 import { publishReport } from '@/api/privacy/grants'
-import { desktop, recordRequest, shareLink, dateText, message } from '@/api/privacy/referral'
+import { desktop, recordRequest, shareLink, message } from '@/api/privacy/referral'
 
 const user = useUserStore(), form = reactive({})
 const visible = ref(false), busy = ref(false), files = shallowRef([]), dict = ref([]), error = ref(''), pending = ref(null), published = ref(null)

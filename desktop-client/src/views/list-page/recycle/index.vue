@@ -46,7 +46,7 @@
                     align="center">
                 </el-table-column>
                 <el-table-column
-                    prop="updateTime"
+                    prop="updateTime" :formatter="formatTimeColumn"
                     sortable
                     align="center"
                     label="删除日期"
@@ -64,6 +64,7 @@
 </template>
 
 <script setup>
+import { formatTimeColumn } from '@/utils/workspace'
 
 import recycleService from '@/api/recycle'
 import CollectionToolbar from '@/components/collection-toolbar/index.vue'

@@ -30,7 +30,6 @@ export function shareCode(value) {
 
 export const shareLink = code => new URL('/sharesToMe?code=' + encodeURIComponent(code), location.origin).href
 export const message = e => (e?.message || '操作未完成，请重试').replace(/^Error invoking remote method '[^']+': (?:Error: )?/, '')
-export const dateText = value => value ? new Date(value).toLocaleString('zh-CN', { hour12: false }) : '永久有效'
 
 export async function openReport(input) {
     const bridge = desktop(), code = shareCode(input)

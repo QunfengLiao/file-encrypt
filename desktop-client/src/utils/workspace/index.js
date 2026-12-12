@@ -14,3 +14,26 @@ export const pageInfo = {
   AdminUser: { title: '协作成员' },
   AdminAttribute: { title: '身份属性' },
 }
+
+export function workspacePageTitle(name, hospitalAdmin) {
+  if (hospitalAdmin && name === 'AdminHome') return '任职审批'
+  if (hospitalAdmin && name === 'AdminUser') return '本院成员'
+  return (pageInfo[name] || pageInfo.Dashboard).title
+}
+
+export function formatDateTime(value, empty = '—') {
+  if (value == null || value === '') return empty
+  const date = new Date(typeof value === 'string' ? value.replace(/^(\d{4}-\d{2}-\d{2}) /, '$1T') : value)
+  if (Number.isNaN(date.getTime())) return '—'
+  const pad = n => String(n).padStart(2, '0')
+  const day = [date.getFullYear(), pad(date.getMonth() + 1), pad(date.getDate())].join('-')
+  return day + ' ' + [date.getHours(), date.getMinutes(), date.getSeconds()].map(pad).join(':')
+}
+
+export const formatTimeColumn = (_row, _column, value) => formatDateTime(value)
+
+export function shareValidity(row) {
+  if (row.shareStatus === 1) return '包含已删除文件'
+  if (row.shareDayType === 0) return '永久有效'
+  return row.shareEndTime ? formatDateTime(row.shareEndTime) + ' 到期' : '—'
+}
