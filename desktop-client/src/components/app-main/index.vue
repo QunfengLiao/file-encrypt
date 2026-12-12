@@ -33,7 +33,7 @@ const shares = computed(() => ['Shares','SharesToMe'].includes(route.name))
 const tab = computed({ get: () => route.query.tab === 'file' ? 'file' : 'report',
   set: value => router.replace({ path:route.path, query:value==='file'?{tab:'file'}:{} }) })
 const pageTitle = computed(() => workspacePageTitle(route.name, user.isHospitalAdmin))
-const customPage = computed(() => ['Dashboard', 'Security', 'AdminHome'].includes(route.name))
+const customPage = computed(() => ['Dashboard', 'AdminDashboard', 'Security', 'AdminHome'].includes(route.name))
 </script>
 
 <style scoped>

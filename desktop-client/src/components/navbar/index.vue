@@ -65,11 +65,11 @@ function openDialog(dialog) {
   emit('navigate')
   dialog.value = true
 }
-const home = computed(() => ({ name: userStore.isManager ? 'AdminHome' : 'Dashboard' }))
+const home = computed(() => ({ name: userStore.isManager ? 'AdminDashboard' : 'Dashboard' }))
 const groups = computed(() => userStore.isHospitalAdmin ? [
-  { label: '医院管理', items: [{ name: 'AdminHome', icon: ClipboardCheck }, { name: 'AdminUser', icon: User }] },
+  { label: '医院管理', items: [{ name: 'AdminDashboard', icon: Grid }, { name: 'AdminHome', icon: ClipboardCheck }, { name: 'AdminUser', icon: User }] },
 ] : userStore.isManager ? [
-  { label: '管理空间', items: [{ name: 'AdminHome', icon: Grid }, { name: 'AdminUser', icon: User }, { name: 'AdminAttribute', icon: Setting }] },
+  { label: '管理空间', items: [{ name: 'AdminDashboard', icon: Grid }, { name: 'AdminUser', icon: User }, { name: 'AdminAttribute', icon: Setting }] },
 ] : [
   { label: '工作空间', items: [{ name: 'Dashboard', icon: Grid }, { name: 'Files', icon: FolderOpened }, { name: 'SharesToMe', icon: MessageBox }, { name: 'Shares', icon: Share }] },
   { label: '资料管理', items: [{ name: 'Docs', icon: Document }, { name: 'Imgs', icon: Picture }, { name: 'Videos', icon: VideoCamera }, { name: 'Musics', icon: Headset }, { name: 'Recycles', icon: Delete }] },

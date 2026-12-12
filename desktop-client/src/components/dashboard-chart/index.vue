@@ -9,8 +9,9 @@ use([LineChart, PieChart, GridComponent, TooltipComponent, AriaComponent, SVGRen
 const props = defineProps({ option: { type: Object, required: true }, description: { type: String, required: true } })
 const container = ref(null)
 let chart, observer
-function render() {
-  chart?.setOption({ ...props.option, animation: !window.matchMedia('(prefers-reduced-motion: reduce)').matches, animationDuration: 300, aria: { enabled: true, label: { description: props.description } } }, { notMerge: true })
+function render(option, previous) {
+  const recoloring = previous && option.color !== previous.color
+  chart?.setOption({ ...props.option, animation: !recoloring && !window.matchMedia('(prefers-reduced-motion: reduce)').matches, animationDuration: 300, aria: { enabled: true, label: { description: props.description } } }, { notMerge: true })
 }
 watch(() => props.option, render, { deep: true })
 onMounted(() => {

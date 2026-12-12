@@ -81,9 +81,13 @@ const router = createRouter({
     {
         path: '/admin',
         name: 'Admin',
-        redirect: '/admin/home',
+        redirect: '/admin/dashboard',
         component: () => import('@/layout/index.vue'),
         children: [{
+            path: '/admin/dashboard',
+            name: 'AdminDashboard',
+            component: () => import('@/views/dashboard/index.vue')
+        }, {
             path: '/admin/home',
             name: 'AdminHome',
             component: () => import('@/views/admin/home-page/index.vue')
@@ -159,9 +163,10 @@ const toIndexPageList = ['Login'],
 
 function workspaceRedirect(to, user) {
     if (user.isHospitalAdmin) {
-        if (!['AdminHome', 'AdminUser'].includes(to.name)) return { name: 'AdminHome' }
-    } else if (user.isManager && !to.path.startsWith('/admin')) {
-        return { name: 'AdminHome' }
+        if (!['AdminDashboard', 'AdminHome', 'AdminUser'].includes(to.name)) return { name: 'AdminDashboard' }
+    } else if (user.isManager) {
+        if (to.name === 'AdminHome') return { name: 'AdminUser' }
+        if (!to.path.startsWith('/admin')) return { name: 'AdminDashboard' }
     } else if (!user.isManager && to.path.startsWith('/admin')) {
         ElMessage.error('无访问权限')
         return { name: 'Index' }

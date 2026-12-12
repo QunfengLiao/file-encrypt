@@ -1,6 +1,7 @@
 export const projectTitle = '面向跨机构远程会诊的访问策略隐藏文件共享系统'
 export const pageInfo = {
   Dashboard: { title: '会诊工作台' },
+  AdminDashboard: { title: '平台工作台' },
   Files: { title: '会诊资料库' },
   Docs: { title: '病历与报告' },
   Imgs: { title: '医学图片' },
@@ -10,13 +11,13 @@ export const pageInfo = {
   SharesToMe: { title: '接收的共享' },
   Security: { title: '我的任职与权限' },
   Recycles: { title: '回收站' },
-  AdminHome: { title: '管理概览' },
+  AdminHome: { title: '任职审批' },
   AdminUser: { title: '协作成员' },
   AdminAttribute: { title: '属性字典' },
 }
 
 export function workspacePageTitle(name, hospitalAdmin) {
-  if (hospitalAdmin && name === 'AdminHome') return '任职审批'
+  if (hospitalAdmin && name === 'AdminDashboard') return '医院工作台'
   if (hospitalAdmin && name === 'AdminUser') return '本院成员'
   return (pageInfo[name] || pageInfo.Dashboard).title
 }

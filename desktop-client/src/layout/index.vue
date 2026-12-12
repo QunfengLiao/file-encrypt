@@ -1,5 +1,5 @@
 <template>
-  <div class="workspace" :class="{ 'nav-open': navOpen, 'workspace-calm': route.name === 'Dashboard' }">
+  <div class="workspace" :class="{ 'nav-open': navOpen, 'workspace-calm': ['Dashboard', 'AdminDashboard'].includes(route.name) }">
     <button v-if="navOpen" class="nav-scrim" aria-label="关闭导航" @click="navOpen = false" />
     <pan-navbar @navigate="navOpen = false" />
     <div class="workspace-body">

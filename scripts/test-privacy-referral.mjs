@@ -335,7 +335,11 @@ test('T07–T10 医生同码调阅，医院审批后按新任职核验每次交�
         const duplicate = await publish(owner.page, fixture);
         assert.equal(duplicate.code, code); assert.equal(duplicate.reused, true);
         assert.equal(history(code), '0');
-        await owner.page.getByRole('link', { name: '发起的共享', exact: true }).click();
+        await owner.page.getByRole('link', { name: '会诊工作台', exact: true }).click();
+        const published = owner.page.getByRole('link', { name: /发起的转诊共享/ });
+        assert.equal(await published.locator('strong').textContent(), '1项', '复用原码只计一次');
+        assert.equal(await owner.page.getByRole('link', { name: /已调阅病历/ }).locator('strong').textContent(), '0份');
+        await published.click();
         const row = owner.page.getByRole('row').filter({ hasText: code });
         await row.waitFor();
         await checkSearchOrder(owner.page, code);
@@ -412,6 +416,12 @@ test('T07–T10 医生同码调阅，医院审批后按新任职核验每次交�
         }));
         assert.equal(history(code), '2');
         t.diagnostic('两个独立客户端同时发起调阅，均收到正确原文，每人保留一条历史。');
+        await zhao.page.getByRole('link', { name: '会诊工作台', exact: true }).click();
+        const readStat = zhao.page.getByRole('link', { name: /已调阅病历/ });
+        await readStat.waitFor();
+        assert.equal(await readStat.locator('strong').textContent(), '1份', '多次调阅及同事复核不重复计算');
+        assert.equal(await zhao.page.getByRole('link', { name: /发起的转诊共享/ }).locator('strong').textContent(), '0项');
+        assert.equal(await zhao.page.getByText('医院协作分布').count(), 0);
 
         step = '两轮中途调岗、即时换钥';
         const { chromium } = require(process.env.MEDILINK_PLAYWRIGHT_PATH || 'playwright');
@@ -421,6 +431,8 @@ test('T07–T10 医生同码调阅，医院审批后按新任职核验每次交�
         await adminContext.addCookies([{ name: 'login_token', value: approver.token, url: site }]);
         const review = await adminContext.newPage();
         await review.goto(site + '/');
+        await review.getByRole('heading', { name: '医院工作台' }).waitFor();
+        await review.getByRole('link', { name: '任职审批', exact: true }).click();
         await review.waitForURL(url => url.pathname === '/admin/home');
         const todoTab = review.getByRole('radio', { name: /^待处理/ });
         const doneTab = review.getByRole('radio', { name: /^已办理/ });
@@ -529,6 +541,9 @@ test('T07–T10 医生同码调阅，医院审批后按新任职核验每次交�
         await refused(liu.page, last.code, /已失效/);
         assert.equal(seen.beforeDelivery, null);
         assert.equal(history(fresh.code), '0'); assert.equal(history(last.code), '0');
+        await owner.page.getByRole('link', { name: '会诊工作台', exact: true }).click();
+        assert.equal(await published.locator('strong').textContent(), '3项', '撤销或到期后用新码发布分别计数');
+        assert.deepEqual(await owner.page.locator('.sharing-health dd').allTextContents(), ['0', '1', '1', '1']);
 
         step = '核对云端实际请求、存储和日志';
         const storage = db('SELECT CONCAT_WS(CHAR(9),object_key,manifest_json,CONVERT(ct_header USING utf8mb4)) FROM medilink_cloud.ml_cloud_package WHERE share_code IN ' + codes);
@@ -622,9 +637,9 @@ test('工作台文件共享、资料上传和属性导入沿用原有入口', as
         const admin = await api('/user/login', null, { username: 'medadmin', password: demoPassword });
         await context.addCookies([{ name: 'login_token', value: admin, url: site }]);
         await page.goto(site + '/admin/home');
-        await page.getByRole('heading', { name: '管理概览' }).waitFor();
+        await page.getByRole('heading', { name: '协作成员' }).waitFor();
         assert.equal(await page.getByRole('heading', { name: '任职审批' }).count(), 0);
-        await cleanPages(['/admin/home', '/admin/user', '/admin/attribute']);
+        await cleanPages(['/admin/user', '/admin/attribute']);
         await page.getByRole('button', { name: '批量导入' }).click();
         const dialog = page.getByRole('dialog', { name: '批量导入' });
         const picker = dialog.getByRole('button', { name: /选择属性文件/ });
@@ -643,4 +658,3 @@ test('工作台文件共享、资料上传和属性导入沿用原有入口', as
         await browser.close();
     }
 });
-
