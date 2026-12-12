@@ -200,6 +200,8 @@ test('T06 真实报告发布、上传重试、发起人策略、撤销与重发'
         const second=cli('client','sealReport',[first.publicKey,first.values,paths,first.report,digest,secondFile]);
         const secondSign=ok(await grant({...signInput,...second}));
         denied(await upload(second.header,secondSign.envelope,secondSign.uploadTicket,await readFile(secondFile)));
+        const conflict=sha(code+'\n'+second.cipherHash);
+        await assert.rejects(readFile(path.join(local,'privacy-cloud/objects',conflict)), {code:'ENOENT'});
         denied(await grant({...confirm,manifestHash:secondSign.manifestHash})); denied(await grant(confirm,other));
         for(let i=0;i<2;i++) assert.equal(ok(await grant(confirm)).status,'PUBLISHED');
         denied(await grant({...confirm,manifestHash:secondSign.manifestHash}));

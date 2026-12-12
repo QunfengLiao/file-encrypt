@@ -3,6 +3,7 @@ package com.medilink.cloud;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.google.common.hash.Hashing;
+import com.google.common.util.concurrent.Striped;
 import com.medilink.core.exception.MediLinkBusinessException;
 import com.medilink.web.privacy.PrivacyPeer;
 import org.springframework.beans.factory.annotation.Value;
@@ -17,6 +18,7 @@ import java.nio.file.*;
 import java.security.*;
 import java.security.spec.X509EncodedKeySpec;
 import java.util.*;
+import java.util.concurrent.locks.Lock;
 import static com.medilink.web.privacy.SignedPackage.*;
 
 @Service
@@ -25,6 +27,7 @@ public class CloudPackages {
     private final TransactionTemplate tx;
     private final PrivacyPeer trust;
     private final Path objects;
+    private final Striped<Lock> packageLocks = Striped.lock(256);
 
     public CloudPackages(
             JdbcTemplate db,
@@ -84,43 +87,48 @@ public class CloudPackages {
             cipher.transferTo(temp.toFile());
             require(matches(temp, size, cipherHash), "上传的密文字节与签名摘要不符");
             String objectKey = hash((code + "\n" + cipherHash).getBytes(StandardCharsets.US_ASCII));
-            tx.execute(
-                    s -> {
-                        db.update(
-                                "INSERT INTO `ml_cloud_package` (scheme_type,share_code,version_no,params_id,object_key,cipher_bytes,cipher_hash,"
-                                        + "ct_header,manifest_json,manifest_hash,status,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,'READY',UTC_TIMESTAMP()) "
-                                        + "ON DUPLICATE KEY UPDATE id=id",
-                                SCHEME,
-                                code,
-                                m.get("versionNo").intValue(),
-                                m.get("paramsId").asText(),
-                                objectKey,
-                                size,
-                                cipherHash,
-                                bytes(header),
-                                envelope.toString(),
-                                digest);
-                        List<String> rows =
-                                db.queryForList(
-                                        "SELECT manifest_hash FROM `ml_cloud_package` WHERE share_code=? AND status='READY' FOR UPDATE",
-                                        String.class,
-                                        code);
-                        require(rows.size() == 1 && digest.equals(rows.get(0)), "此共享编号的密文不可替换");
-                        trust.post("/privacy/grants?service=CHECK", check);
-                        Path target = objects.resolve(objectKey);
-                        try {
-                            if (Files.exists(target))
-                                require(matches(target, size, cipherHash), "已存密文校验失败");
-                            else Files.move(temp, target);
-                        } catch (IOException e) {
-                            throw new MediLinkBusinessException("保存密文失败，可重传原包");
-                        }
-                        return null;
-                    });
+            Path target = objects.resolve(objectKey);
+            // 同一编号的落盘、回滚清理和撤销串行，院端复核与文件操作不占用数据库行锁。
+            Lock lock = packageLocks.get(code);
+            lock.lock();
+            try {
+                trust.post("/privacy/grants?service=CHECK", check);
+                boolean stored = false;
+                if (!matches(target, size, cipherHash)) {
+                    Files.move(temp, target, StandardCopyOption.REPLACE_EXISTING);
+                    stored = true;
+                }
+                try {
+                    save(code, objectKey, header, envelope, digest);
+                } catch (RuntimeException ex) {
+                    if (stored && !db.queryForObject("SELECT EXISTS(SELECT 1 FROM `ml_cloud_package` WHERE object_key=?)",
+                            Boolean.class, objectKey)) Files.deleteIfExists(target);
+                    throw ex;
+                }
+            } finally {
+                lock.unlock();
+            }
         } finally {
             Files.deleteIfExists(temp);
         }
         return JSON.createObjectNode().put("status", "READY").put("manifestHash", digest);
+    }
+
+    private void save(String code, String objectKey, JsonNode header, JsonNode envelope, String digest) {
+        JsonNode m = envelope.get("manifest");
+        tx.execute(s -> {
+            db.update(
+                    "INSERT INTO `ml_cloud_package` (scheme_type,share_code,version_no,params_id,object_key,cipher_bytes,cipher_hash,"
+                            + "ct_header,manifest_json,manifest_hash,status,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,'READY',UTC_TIMESTAMP()) "
+                            + "ON DUPLICATE KEY UPDATE id=id",
+                    SCHEME, code, m.get("versionNo").intValue(), m.get("paramsId").asText(), objectKey,
+                    m.get("cipherBytes").longValue(), m.get("cipherHash").asText(), bytes(header), envelope.toString(), digest);
+            List<String> rows = db.queryForList(
+                    "SELECT manifest_hash FROM `ml_cloud_package` WHERE share_code=? AND status='READY' FOR UPDATE",
+                    String.class, code);
+            require(rows.size() == 1 && digest.equals(rows.get(0)), "此共享编号的密文不可替换");
+            return null;
+        });
     }
 
     public JsonNode internal(String credential, JsonNode in) {
@@ -137,10 +145,14 @@ public class CloudPackages {
         }
         require(isCode(code), "共享编号无效");
         if ("REVOKE".equals(op)) {
-            db.update(
-                    "UPDATE `ml_cloud_package` SET status='REVOKED' WHERE share_code=? AND status='READY'",
-                    code);
-            return JSON.createObjectNode().put("status", "REVOKED");
+            Lock lock = packageLocks.get(code);
+            lock.lock();
+            try {
+                db.update("UPDATE `ml_cloud_package` SET status='REVOKED' WHERE share_code=? AND status='READY'", code);
+                return JSON.createObjectNode().put("status", "REVOKED");
+            } finally {
+                lock.unlock();
+            }
         }
         require("STATUS".equals(op), "未知的密文包操作");
         return ready(code);
