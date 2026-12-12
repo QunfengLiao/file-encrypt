@@ -6,7 +6,7 @@ const require = createRequire(new URL('../desktop-client/package.json', import.m
 const { chromium } = require(process.env.MEDILINK_PLAYWRIGHT_PATH || 'playwright');
 const site = 'http://localhost:3000';
 
-test('我的任职和变更记录分开显示', async t => {
+test('我的任职和变更记录分开显示，复制仅包含身份树的属性', async t => {
     const browser = await chromium.launch({ executablePath: process.env.MEDILINK_CHROME_PATH });
     t.after(() => browser.close());
     const page = await browser.newPage();
@@ -14,9 +14,10 @@ test('我的任职和变更记录分开显示', async t => {
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     await page.context().addCookies([{ name: 'login_token', value: 'security-test', url: site }]);
-    // 隔离桌面私钥，测试只使用虚构数据。
+    // 隔离桌面私钥和系统剪贴板，测试只使用虚构数据。
     await page.addInitScript(() => {
         window.CPABEAPI = { storeSchemeOneKey: async () => 'demo.s1.sk' };
+        Object.defineProperty(navigator, 'clipboard', { value: { writeText: async text => { window.copied = text; } } });
     });
     const attributes = [['姓名', '陈医生'], ['医院', '发起方医院'], ['科室', '心内科'], ['职称', '主治医师']]
         .map(([attributeName, attributeValue], attributeId) => ({ attributeId, attributeName, attributeValue }));
@@ -41,6 +42,9 @@ test('我的任职和变更记录分开显示', async t => {
             }
             if (body.op === 'INBOX') data = { pending: 0, handled: 0, rows: [] };
         }
+        if (path === '/privacy/grants') data = body.shareCode
+            ? { policyTree: { name: '科室', value: '心内科' } }
+            : [{ id: '1', shareCode: 'EMR-DEMO', status: 'PUBLISHED', versionNo: 1 }];
         return route.fulfill({ json: { code: 0, data } });
     });
     await page.goto(site + '/security');
@@ -104,6 +108,9 @@ test('我的任职和变更记录分开显示', async t => {
     await page.locator('.appointment-history .btn-prev').click();
     await page.getByText('已通过 · 待签发', { exact: true }).waitFor();
     await currentTab.click();
+    await page.getByRole('button', { name: '复制身份属性' }).click();
+    assert.equal(await page.evaluate(() => window.copied), '姓名：陈医生\n医院：发起方医院\n科室：心内科\n职称：主治医师');
+    assert.equal(await page.getByRole('button', { name: '重置视图' }).count(), 0);
     await page.setViewportSize({ width: 390, height: 844 });
     assert.ok(await badges.evaluateAll(items => items.every(item => item.getBoundingClientRect().right <= innerWidth)));
     await historyTab.click();
@@ -123,6 +130,10 @@ test('我的任职和变更记录分开显示', async t => {
     await publish.getByText(/当前无有效任职/).waitFor();
     assert.ok(await publish.getByRole('button', { name: '确认共享' }).isDisabled());
 
+    await page.goto(site + '/shares');
+    await page.getByRole('button', { name: '查看策略' }).click();
+    await page.getByRole('button', { name: '重置视图' }).click();
+    assert.equal(await page.getByRole('button', { name: '复制身份属性' }).count(), 0);
     role = 'hospital_admin';
     await page.goto(site + '/admin/home');
     await page.getByText('暂无待处理申请').waitFor();

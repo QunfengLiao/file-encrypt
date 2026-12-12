@@ -2,7 +2,7 @@
   <div class="access-tree">
     <div class="access-tree-tools">
       <span>{{ heading }}</span>
-      <button type="button" @click="draw">重置视图</button>
+      <slot name="action"><button type="button" @click="draw">重置视图</button></slot>
     </div>
     <div ref="scroll" class="access-tree-scroll"><div ref="container" class="access-tree-stage" role="img" :aria-label="description" :style="{ minWidth: minimumWidth + 'px' }"/></div>
   </div>
