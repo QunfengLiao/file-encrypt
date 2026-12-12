@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHospitalApprover } from './medical-demo/hospital-approver.mjs';
 import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { existsSync } from 'node:fs';
@@ -86,8 +87,7 @@ async function removeJobInAdmin(playwright, admin, username) {
         const page = await context.newPage();
         await page.goto('http://localhost:3000/admin/user');
         await page.getByRole('textbox', { name: '搜索协作成员' }).fill(username);
-        await page.getByRole('button', { name: '管理成员 ' + username }).click();
-        await page.getByText('办理任职', { exact: true }).click();
+        await page.getByRole('button', { name: '办理任职 ' + username }).click();
         const form = page.getByRole('dialog', { name: '办理任职' });
         await form.getByText('离岗', { exact: true }).click();
         await form.locator('.el-select').filter({ has: page.getByRole('combobox', { name: '原任职' }) }).click();
@@ -97,7 +97,7 @@ async function removeJobInAdmin(playwright, admin, username) {
     } finally { await browser.close(); }
 }
 
-test('T05 院端按完整任职签发，本人同步，调岗后用新钥调阅', async () => {
+test('T05 院端按完整任职签发，本人同步，调岗后用新钥调阅', async t => {
     const tools = JSON.parse(await readFile(path.join(local, 'tools.json'), 'utf8'));
     const { demoPassword } = JSON.parse(await readFile(path.join(local, 'local-secrets.json'), 'utf8'));
     const username = 's1z' + randomBytes(5).toString('hex');
@@ -109,11 +109,12 @@ test('T05 院端按完整任职签发，本人同步，调岗后用新钥调阅'
         return run.stdout.trim();
     };
     const login = async who => ok(await api('/user/login', null, { username: who, password: demoPassword }));
-    const admin = await login('medadmin');
+    const platform = await login('medadmin');
+    let admin, otherAdmin;
     const testHome = await mkdtemp(path.join(tmpdir(), 'medilink-s1-keys-'));
     const added = [];
     let userId, nativeId, subject, doctor, desktop, originalFame;
-    const attrs = async () => ok(await api('/admin/attribute/list?pageSize=1000', admin));
+    const attrs = async () => ok(await api('/admin/attribute/list?pageSize=1000', platform));
     const rawUser = '(SELECT user_id FROM ml_user WHERE username=\'' + username + '\')';
     const ownKeys = " WHERE scheme_type='CPABE_S1' AND user_id=" + rawUser;
     const dbKeys = ' FROM ml_key_version' + ownKeys;
@@ -128,14 +129,26 @@ test('T05 院端按完整任职签发，本人同步，调岗后用新钥调阅'
         let dict = await attrs();
         for (const department of [psychiatry[1], sleep[1]]) {
             if (dict.some(a => a.attributeName === '科室' && a.attributeValue === department)) continue;
-            ok(await api('/admin/attribute/add', admin, { attributeName: '科室', attributeValue: department }));
+            ok(await api('/admin/attribute/add', platform, { attributeName: '科室', attributeValue: department }));
             dict = await attrs();
             added.push(dict.find(a => a.attributeName === '科室' && a.attributeValue === department).attributeId);
         }
         const memberHospital = dict.find(a => a.attributeName === '医院' && a.attributeValue === hospital);
-        ok(await api('/admin/register', admin, { username, role: 'user', attributeID: [memberHospital.attributeId] }));
-        const members = ok(await api('/admin/user/list?pageSize=1000', admin));
+        const allowed = async (...args) => ok(await api(...args));
+        const secondHospital = dict.find(a => a.attributeName === '医院' && a.attributeValue === '海川大学附属第一医院');
+        const invalidAdmin = await api('/admin/register', platform, { username, role: 'hospital_admin',
+            attributeID: [memberHospital.attributeId, secondHospital.attributeId] });
+        assert.notEqual(invalidAdmin.code, 0, '同一医院管理员账号只绑定一家医院');
+        admin = (await createHospitalApprover(t, allowed, platform, memberHospital.attributeId)).token;
+        otherAdmin = (await createHospitalApprover(t, allowed, platform, secondHospital.attributeId)).token;
+        const enrolled = ok(await api('/privacy/appointment-requests', admin, { op: 'ENROLL', username }));
+        const members = ok(await api('/admin/user/list?pageSize=1000', platform));
         userId = members.find(m => m.username === username).userId;
+        assert.equal(enrolled.userId, userId);
+        assert.equal(ok(await api('/privacy/appointment-requests', admin, { op: 'ENROLL', username })).userId, userId);
+        assert.equal(ok(await api('/privacy/appointment-requests', admin, { op: 'MEMBERS', keyword: username }))[0].userId, userId);
+        assert.deepEqual(ok(await api('/privacy/appointment-requests', otherAdmin, { op: 'MEMBERS', keyword: username })), []);
+        assert.notEqual((await api('/admin/user/list', admin)).code, 0);
         nativeId = sql('SELECT user_id FROM ml_user WHERE username=\'' + username + '\'');
         assert.match(nativeId, /^\d+$/);
         // 测试账号复用本机演示登录口令，单向复制到随机创建的账号。
@@ -257,12 +270,32 @@ test('T05 院端按完整任职签发，本人同步，调岗后用新钥调阅'
         assert.notEqual((await appointment(admin, { op: 'APPROVE', requestId: outsideRequest.requestId })).code, 0);
         assert.notEqual((await appointment(doctor, { op: 'APPROVE', requestId: ownRequest.requestId })).code, 0);
         assert.ok(!ok(await appointment(admin, { op: 'LIST', pendingOnly: true })).some(r => r.requestId === outsideRequest.requestId));
+        for (const [actor, id] of [[platform, ownRequest.requestId], [otherAdmin, ownRequest.requestId]]) {
+            assert.notEqual((await appointment(actor, { op: 'APPROVE', requestId: id })).code, 0);
+        }
+        assert.notEqual((await appointment(platform, { op: 'INBOX' })).code, 0);
+        assert.notEqual((await keys(platform, { op: 'VIEW', userId })).code, 0);
+        const otherInbox = ok(await appointment(otherAdmin, { op: 'INBOX', queue: 'PENDING' }));
+        assert.ok(otherInbox.rows.some(row => row.requestId === outsideRequest.requestId));
+        assert.ok(otherInbox.rows.every(row => row.hospital === outside[0]));
+        const inbox = async queue => ok(await appointment(admin, { op: 'INBOX', queue }));
+        const pending = await inbox('PENDING');
+        const pendingCount = sql("SELECT COUNT(*) FROM ml_appointment_request WHERE hospital='" + hospital + "' AND status='PENDING'");
+        assert.equal(pending.pending, Number(pendingCount));
+        assert.ok(pending.rows.some(row => row.requestId === ownRequest.requestId));
+        assert.ok(pending.rows.every(row => row.hospital === hospital && row.status === 'PENDING'));
+        assert.notEqual((await appointment(doctor, { op: 'INBOX' })).code, 0);
 
         const blockedIssue = path.join(authority, 'keys', subject, '11.s1.sk');
         await mkdir(blockedIssue);
         try {
             const accepted = ok(await appointment(admin, { op: 'APPROVE', requestId: ownRequest.requestId }));
             assert.equal(accepted.issuance, 'WAITING');
+            const done = await inbox('HANDLED');
+            assert.equal(done.pending, pending.pending - 1);
+            assert.equal(done.handled, pending.handled + 1);
+            assert.ok(done.rows.every(row => row.hospital === hospital && row.status !== 'PENDING'));
+            assert.ok(done.rows.some(row => row.requestId === ownRequest.requestId && row.issuance === 'WAITING'));
             assert.equal(versionStatus(10), 'REVOKED');
             if (desktop) {
                 await desktop.page.getByRole('button', { name: '刷新任职记录' }).click();
@@ -295,7 +328,7 @@ test('T05 院端按完整任职签发，本人同步，调岗后用新钥调阅'
                 + " AND username='" + username + "'; COMMIT;");
             await rm(path.join(local, 'crypto', 'SK', nativeId + '.properties'), { force: true });
         }
-        for (const id of added) ok(await api('/admin/attribute/delete?' + new URLSearchParams({ attributeIds: id }), admin));
+        for (const id of added) ok(await api('/admin/attribute/delete?' + new URLSearchParams({ attributeIds: id }), platform));
         if (subject && /^[0-9a-f-]{36}$/.test(subject)) await rm(path.join(authority, 'keys', subject), { recursive: true, force: true });
         await rm(testHome, { recursive: true, force: true, maxRetries: 3 });
     }

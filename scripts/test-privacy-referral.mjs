@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHospitalApprover } from './medical-demo/hospital-approver.mjs';
 import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { once } from 'node:events';
@@ -298,6 +299,8 @@ test('T07–T10 医生同码调阅，医院审批后按新任职核验每次交�
     let step = '准备测试成员';
     try {
         const attrs = await api('/admin/attribute/list?pageSize=1000', admin);
+        const hospitalAttr = attrs.find(a => a.attributeName === '医院' && a.attributeValue === hospital);
+        const approver = await createHospitalApprover(t, api, admin, hospitalAttr.attributeId);
         for (const [prefix, hosp, title] of [['zh', sourceHospital], ['zhao', hospital, selected[0]],
             ['liu', hospital, selected[1]], ['jun', hospital, '住院医师']]) {
             const name = prefix + suffix;
@@ -311,7 +314,7 @@ test('T07–T10 医生同码调阅，医院审批后按新任职核验每次交�
             const members = await api('/admin/user/list?pageSize=1000', admin);
             actor.id = members.find(m => m.username === name).userId;
             if (title) {
-                const row = await appointments(admin, { op: 'PROCESS', kind: 'ENTRY', userId: actor.id,
+                const row = await appointments(approver.token, { op: 'PROCESS', kind: 'ENTRY', userId: actor.id,
                     requestRef: 'entry-' + name, expectedStatus: 'NONE', expectedKeyNo: 0, toJob: [hosp, department, title] });
                 assert.equal(row.issuance, 'ISSUED');
                 assert.equal(row.resultKeyNo, 1);
@@ -335,10 +338,14 @@ test('T07–T10 医生同码调阅，医院审批后按新任职核验每次交�
         const row = owner.page.getByRole('row').filter({ hasText: code });
         await row.waitFor();
         await checkSearchOrder(owner.page, code);
+        await owner.page.emulateMedia({ reducedMotion: 'reduce' });
         await row.getByRole('button', { name: '查看策略' }).click();
-        const treeDialog = owner.page.getByRole('dialog', { name: '查看策略' });
+        const treeDialog = owner.page.getByRole('dialog', { name: '查看访问策略' });
         const treeLabel = await treeDialog.locator('.access-tree-stage').getAttribute('aria-label');
         for (const text of ['AND', 'OR', hospital, department, ...selected]) assert.ok(treeLabel.includes(text));
+        const circleNodes = scope => scope.locator('svg path[fill="#30946d"]');
+        await circleNodes(treeDialog).first().waitFor();
+        const referenceMarker = await circleNodes(treeDialog).first().boundingBox();
         await treeDialog.locator('.el-dialog__headerbtn').click();
         await row.getByRole('button', { name: '查看编号' }).click();
         const codeDialog = owner.page.getByRole('dialog', { name: '病历编号' });
@@ -410,17 +417,44 @@ test('T07–T10 医生同码调阅，医院审批后按新任职核验每次交�
         hospitalBrowser = await chromium.launch(process.env.MEDILINK_CHROME_PATH
             ? { executablePath: process.env.MEDILINK_CHROME_PATH } : { channel: 'chrome' });
         const adminContext = await hospitalBrowser.newContext();
-        await adminContext.addCookies([{ name: 'login_token', value: admin, url: site }]);
+        await adminContext.addCookies([{ name: 'login_token', value: approver.token, url: site }]);
         const review = await adminContext.newPage();
-        await review.goto(site + '/admin/user');
-        await review.getByRole('tab', { name: '任职审批' }).click();
+        await review.goto(site + '/');
+        await review.waitForURL(url => url.pathname === '/admin/home');
+        const todoTab = review.getByRole('radio', { name: /^待处理/ });
+        const doneTab = review.getByRole('radio', { name: /^已办理/ });
+        const chooseQueue = radio => review.locator('.el-radio-button').filter({ has: radio }).click();
+        await review.getByRole('heading', { name: '任职审批' }).waitFor();
+        assert.ok(await todoTab.isChecked());
+        assert.equal(await review.getByRole('button', { name: /申请任职变更|调岗|转岗/ }).count(), 0);
         const pending = review.getByRole('row').filter({ hasText: doctors[1].name }).filter({ hasText: '待审批' });
+        const handled = review.getByRole('row').filter({ hasText: doctors[1].name }).filter({ hasText: '转岗' });
+        await zhao.page.emulateMedia({ reducedMotion: 'reduce' });
         await requestTransfer(zhao.page);
+        const identityTree = zhao.page.locator('.identity-tree-panel .access-tree-stage');
+        await identityTree.locator('svg').getByText(doctors[1].name, { exact: true }).waitFor();
+        const spine = await circleNodes(identityTree).evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().toJSON()));
+        assert.equal(spine.length, 3);
+        for (const point of spine) {
+            assert.ok(Math.abs(point.width - referenceMarker.width) < 1 && Math.abs(point.height - point.width) < 1, '身份树和策略树的绿色圆节点等大');
+            assert.ok(Math.abs(point.x - spine[0].x) < 1, '单项身份属性沿纵向排列');
+        }
+        assert.ok(spine[0].y < spine[1].y && spine[1].y < spine[2].y);
         await review.getByRole('button', { name: '刷新任职记录' }).click();
+        await pending.waitFor();
+        const reviewSize = review.viewportSize();
+        await review.setViewportSize({ width: 390, height: 844 });
+        const rejectButton = await pending.getByRole('button', { name: '驳回' }).boundingBox();
+        assert.ok(rejectButton.x >= 0 && rejectButton.x + rejectButton.width <= 390, '窄窗口直接显示审批操作');
+        await review.setViewportSize(reviewSize);
         await pending.getByRole('button', { name: '驳回' }).click();
         await review.getByRole('dialog', { name: '驳回任职申请' }).getByRole('textbox').fill('请核实科室');
         await review.getByRole('button', { name: '确认驳回' }).click();
         await pending.waitFor({ state: 'hidden' });
+        await chooseQueue(doneTab);
+        await handled.filter({ hasText: '已驳回' }).filter({ hasText: '请核实科室' }).waitFor();
+        assert.equal(await review.getByRole('button', { name: '批准', exact: true }).count(), 0);
+        await chooseQueue(todoTab);
         await zhao.page.getByRole('button', { name: '刷新任职记录' }).click();
         await zhao.page.getByRole('row').filter({ hasText: '已驳回' }).filter({ hasText: '请核实科室' }).waitFor();
         await requestTransfer(zhao.page);
@@ -434,6 +468,8 @@ test('T07–T10 医生同码调阅，医院审批后按新任职核验每次交�
             await pending.waitFor({ state: 'hidden' });
         };
         await refused(zhao.page, code, /已失效|重新调阅/);
+        await chooseQueue(doneTab);
+        await handled.filter({ hasText: '已通过' }).filter({ hasText: approver.username }).waitFor();
         assert.ok(seen.pre > pre && seen.transforms === transforms + 1 && !seen.beforeDelivery);
         await refused(zhao.page, code, /任职不满足/);
         assert.equal(seen.transforms, transforms + 1);
@@ -445,15 +481,15 @@ test('T07–T10 医生同码调阅，医院审批后按新任职核验每次交�
 
         step = '最后任职离岗与返岗';
         const neuro = [hospital, '神经内科', selected[0]];
-        const departure = await appointments(admin, { op: 'PROCESS', kind: 'LEAVE', userId: doctors[1].id,
+        const departure = await appointments(approver.token, { op: 'PROCESS', kind: 'LEAVE', userId: doctors[1].id,
             fromJob: neuro, expectedKeyNo: 2, expectedStatus: 'VALID', requestRef: 'leave-' + suffix });
         assert.equal(departure.issuance, 'DISABLED');
         const returning = await api('/user/login', null, { username: doctors[1].name, password: demoPassword });
         assert.equal((await api('/privacy/keys', returning, { op: 'SYNC' })).status, 'REVOKED');
-        await review.getByRole('tab', { name: '协作成员' }).click();
+        await review.getByRole('link', { name: '本院成员', exact: true }).click();
         await review.getByRole('textbox', { name: '搜索协作成员' }).fill(doctors[1].name);
-        await review.getByRole('button', { name: '管理成员 ' + doctors[1].name }).click();
-        await review.getByText('办理任职', { exact: true }).click();
+        assert.deepEqual(await review.locator('main h1').allTextContents(), ['本院成员']);
+        await review.getByRole('button', { name: '办理任职 ' + doctors[1].name }).click();
         const onboard = review.getByRole('dialog', { name: '办理任职' });
         for (const [field, value] of [['医院', neuro[0]], ['新科室', neuro[1]], ['新职称', neuro[2]]]) {
             await onboard.locator('.el-select').filter({ has: review.getByRole('combobox', { name: field, exact: true }) }).click();
@@ -584,6 +620,9 @@ test('工作台文件共享、资料上传和属性导入沿用原有入口', as
 
         const admin = await api('/user/login', null, { username: 'medadmin', password: demoPassword });
         await context.addCookies([{ name: 'login_token', value: admin, url: site }]);
+        await page.goto(site + '/admin/home');
+        await page.getByRole('heading', { name: '管理概览' }).waitFor();
+        assert.equal(await page.getByRole('heading', { name: '任职审批' }).count(), 0);
         await cleanPages(['/admin/home', '/admin/user', '/admin/attribute']);
         await page.getByRole('button', { name: '批量导入' }).click();
         const dialog = page.getByRole('dialog', { name: '批量导入' });
