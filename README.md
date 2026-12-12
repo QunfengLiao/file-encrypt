@@ -194,7 +194,7 @@ npm install
 npm run dev        # Vite 开发服务器，端口 3000
 ```
 
-桌面端（Electron，加载 `http://localhost:3000`）：
+开发模式的 Electron 加载 `http://localhost:3000`。
 
 ```bash
 # 终端 1
@@ -203,7 +203,7 @@ npm run dev
 npm start
 ```
 
-构建安装包：`npm run dist`（electron-builder）。
+从 [GitHub Releases](https://github.com/QunfengLiao/file-encrypt/releases) 下载 Windows、macOS 或 Linux 客户端。安装版内置页面和 Java 运行时，仍需启动[院端和云端服务](LOCAL-RUN.md)。构建步骤见[桌面端说明](desktop-client/README.md#desktop-release)。
 
 ---
 
