@@ -43,8 +43,9 @@
         <el-dialog v-model="editDialogVisible" title="添加属性" width="min(460px, 94vw)" class="form-dialog" append-to-body align-center>
             <el-form ref="formRef" :model="form" label-position="top" :rules="rules">
                 <el-form-item label="属性名" prop="attributeName">
-                    <el-input v-model="form.attributeName" placeholder="请输入属性名"></el-input>
+                    <el-input v-model="form.attributeName" placeholder="如科室、检查项目、敏感级别或医学·分期"></el-input>
                 </el-form-item>
+                <p class="medical-hint">病历归档可用科室、病种、检查项目、资料类别、病历类型、敏感级别、合并症和临床特征。自定义医学属性以「医学·」开头。</p>
                 <el-form-item label="属性值" prop="attributeValue">
                     <el-input v-model="form.attributeValue" placeholder="请输入属性值"></el-input>
                 </el-form-item>
@@ -466,6 +467,7 @@ const cancelUpload = () => {
 </script>
 
 <style scoped>
+.medical-hint { margin: 0 0 14px; color: var(--muted); font-size: 12px; line-height: 1.7; }
 
 .attribute-name {
     max-width: 100%;

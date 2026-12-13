@@ -2,7 +2,11 @@ export const projectTitle = '面向跨机构远程会诊的访问策略隐藏文
 export const pageInfo = {
   Dashboard: { title: '会诊工作台' },
   AdminDashboard: { title: '平台工作台' },
-  Files: { title: '会诊资料库' },
+  Files: { title: '病例资料库' },
+  Records: { title: '病例资料库' },
+  Authorized: { title: '授权调阅' },
+  PatientRecords: { title: '我的病历' },
+  PatientGrants: { title: '授权管理' },
   Docs: { title: '病历与报告' },
   Imgs: { title: '医学图片' },
   Videos: { title: '会诊视频' },

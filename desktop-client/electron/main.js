@@ -7,6 +7,7 @@ import { ConfigController} from './controller/configController.js';
 import { FileController } from './controller/fileController.js';
 import { CPABEController } from './controller/CPABEController.js';
 import { registerPrivacyPublish } from './controller/PrivacyPublishController.js';
+import { registerArchive } from './controller/ArchiveController.js';
 import { registerPrivacyRead } from './controller/PrivacyReadController.js';
 import { RememberedLoginController } from './controller/rememberedLoginController.js';
 import { packagedOrigin } from './controller/rememberedLoginVault.js';
@@ -77,6 +78,7 @@ app.whenReady().then(() => {
     CPABEController.registerIpcHandlers();
     registerPrivacyPublish();
     registerPrivacyRead();
+    registerArchive();
     RememberedLoginController.registerIpcHandlers();
     createWindow();
 });

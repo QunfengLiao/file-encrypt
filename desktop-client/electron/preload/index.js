@@ -23,6 +23,14 @@ contextBridge.exposeInMainWorld('fileAPI', {
     getFile: async (filename) => ipcRenderer.invoke('get-file-by-name', filename)
 });
 
+contextBridge.exposeInMainWorld('archiveAPI', {
+    store: (login, form) => ipcRenderer.invoke('archive-store', login, form),
+    authorize: (login, form) => ipcRenderer.invoke('archive-authorize', login, form),
+    read: (login, ref) => ipcRenderer.invoke('archive-read', login, ref),
+    save: (login, id) => ipcRenderer.invoke('archive-save', login, id),
+    close: (login, id) => ipcRenderer.invoke('archive-close', login, id)
+})
+
 contextBridge.exposeInMainWorld('CPABEAPI', {
     reportFilePath: file => webUtils.getPathForFile(file),
     openSchemeOneReport: (permit, code) => ipcRenderer.invoke('s1-open-report', permit, code),

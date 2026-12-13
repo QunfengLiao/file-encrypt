@@ -14,7 +14,7 @@ const clearSearch = async () => {
   fileStore.setSearchFlag(false)
   fileStore.refreshParentId()
   fileStore.setFileTypes('-1')
-  breadcrumbStore.reset([{ id: fileStore.defaultParentId, name: '会诊资料库' }])
+  breadcrumbStore.reset([{ id: fileStore.defaultParentId, name: '病例资料库' }])
   await router.push({ name: 'Files' })
   fileStore.loadFileList()
 }
@@ -24,7 +24,7 @@ const doSearch = async () => {
   fileStore.setSearchKey(searchKey.value.trim())
   fileStore.setFileTypes('-1')
   fileStore.setMultipleSelection([])
-  breadcrumbStore.reset([{ id: fileStore.defaultParentId, name: '会诊资料库' }, { id: '-1', name: '搜索：' + searchKey.value.trim() }])
+  breadcrumbStore.reset([{ id: fileStore.defaultParentId, name: '病例资料库' }, { id: '-1', name: '搜索：' + searchKey.value.trim() }])
   await router.push({ name: 'Files' })
   fileStore.loadFileList()
 }

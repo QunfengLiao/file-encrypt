@@ -139,6 +139,7 @@ onMounted(async () => {
 })
 
 function enterWorkspace() {
+    if (userStore.isPatient) return router.push({ name: 'PatientRecords' })
     if (userStore.isManager) return router.push({ name: 'Admin' })
     const target = router.currentRoute.value.query.redirect
     if (typeof target === 'string' && target.startsWith('/sharesToMe?')) {
@@ -165,7 +166,7 @@ const doLogin = () => {
                 setUserRole(res.data.role)
                 setAttributes(res.data.attributes)
                 try {
-                    if (isDesktop && !userStore.isHospitalAdmin) await initializeSystem(userStore.username, attempt.password)
+                    if (isDesktop && !userStore.isHospitalAdmin && !userStore.isPatient) await initializeSystem(userStore.username, attempt.password)
                 } catch (error) {
                     loading.value = false
                     clearToken()
@@ -211,7 +212,7 @@ const doLogin = () => {
 
 async function onDefaultPasswordChanged(newPassword) {
     loading.value = true
-    if (isDesktop && !userStore.isHospitalAdmin) {
+    if (isDesktop && !userStore.isHospitalAdmin && !userStore.isPatient) {
         try {
             await reEncryptSK(userStore.username, panUtil.getDefultPassword(), newPassword)
             await window.configAPI.updateConfig('secretPassword', newPassword)

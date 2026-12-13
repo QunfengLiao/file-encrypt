@@ -33,6 +33,22 @@ const router = createRouter({
             name: 'Dashboard',
             component: () => import('@/views/dashboard/index.vue')
         }, {
+            path: '/records',
+            name: 'Records',
+            component: () => import('@/views/archive/index.vue')
+        }, {
+            path: '/authorized',
+            name: 'Authorized',
+            component: () => import('@/views/archive/index.vue')
+        }, {
+            path: '/patient/records',
+            name: 'PatientRecords',
+            component: () => import('@/views/archive/index.vue')
+        }, {
+            path: '/patient/grants',
+            name: 'PatientGrants',
+            component: () => import('@/views/archive/index.vue')
+        }, {
             path: '/security',
             name: 'Security',
             component: () => import('@/views/security/index.vue')
@@ -162,6 +178,9 @@ const toIndexPageList = ['Login'],
     whiteList = ['Login', 'Share', 'Error404', 'Error500']
 
 function workspaceRedirect(to, user) {
+    const patientPage = ['PatientRecords', 'PatientGrants'].includes(to.name)
+    if (user.isPatient) return patientPage ? undefined : { name: 'PatientRecords' }
+    if (patientPage) return { name: user.isManager ? 'AdminDashboard' : 'Dashboard' }
     if (user.isHospitalAdmin) {
         if (!['AdminDashboard', 'AdminHome', 'AdminUser'].includes(to.name)) return { name: 'AdminDashboard' }
     } else if (user.isManager) {
@@ -201,7 +220,6 @@ router.beforeEach(async (to, from, next) => {
 
                 try {
                     const res = await userService.promiseInfo();
-                    console.log(res);
                     fileStore.setParentId(res.data.rootFileId);
                     fileStore.setDefaultParentId(res.data.rootFileId);
                     fileStore.setDefaultParentFilename(res.data.rootFilename);

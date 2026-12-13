@@ -137,7 +137,7 @@ async function requestTransfer(page) {
 }
 
 async function publish(page, fixture, { reissue = false, inspectForm = false } = {}) {
-    await page.getByRole('link', { name: '会诊资料库', exact: true }).click();
+    await page.getByRole('link', { name: '病例资料库', exact: true }).click();
     await page.getByRole('button', { name: '共享转诊病历' }).click();
     const dialog = page.getByRole('dialog', { name: '共享转诊病历' });
     if (inspectForm) {

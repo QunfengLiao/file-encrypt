@@ -30,7 +30,7 @@ test('资料与共享列表分页', async t => {
         if (url.pathname === '/user/') data = { username: 'doctor', role: 'user', rootFileId: 'root', attributes: [] };
         if (url.pathname === '/files' && url.searchParams.get('parentId') === 'root'
             && url.searchParams.get('fileTypes') === '-1') data = files;
-        if (url.pathname === '/file/breadcrumbs') data = [{ id: 'root', name: '会诊资料库' }, { id: '1', name: '空文件夹' }];
+        if (url.pathname === '/file/breadcrumbs') data = [{ id: 'root', name: '病例资料库' }, { id: '1', name: '空文件夹' }];
         if (url.pathname === '/file/search') data = files.filter(row => row.filename.includes(url.searchParams.get('keyword')));
         if (url.pathname === '/privacy/grants') {
             const input = req.postDataJSON();
@@ -205,6 +205,7 @@ async function samplePage(t, { checkUpdate = false } = {}) {
     });
     const context = { version: { status: 'VALID' }, appointments: [['云州市中心医院', '心血管内科', '主治医师']] };
     const responses = { '/user/': { username: 'doctor', role: 'user', rootFileId: 'root', attributes: attributes.slice(0, 4) },
+        '/privacy/archive': { records: [], grants: [], dictionary: [], hospitals: [] },
         '/files': files, '/user/attribute/list': attributes, '/privacy/appointment-requests': context,
         '/privacy/keys': context.version, '/privacy/grants?reader': { empty: true } };
     await page.route('http://127.0.0.1:8082/**', route => {
@@ -540,7 +541,9 @@ test('导航与分段切换、改密和删除确认，减少动态效果时不�
     await page.waitForURL('**/shares?tab=file');
     await page.locator('.share-tabs .is-active .tab-indicator').waitFor();
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.getByRole('link', { name: '会诊资料库' }).click();
+    await page.getByRole('link', { name: '病例资料库' }).click();
+    await page.getByRole('button', { name: '上传病历' }).waitFor();
+    await page.getByText('普通文件', { exact: true }).click();
     await page.locator('tbody tr').first().locator('.el-checkbox').click();
     await frame(page);
     const batch = page.locator('.selection-actions');

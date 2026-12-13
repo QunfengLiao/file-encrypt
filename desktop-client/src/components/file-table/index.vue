@@ -91,7 +91,7 @@ const handleEmptyAction = () => {
         fileStore.setSearchFlag(false)
         fileStore.refreshParentId()
         fileStore.setFileTypes('-1')
-        breadcrumbStore.reset([{ id: fileStore.defaultParentId, name: '会诊资料库' }])
+        breadcrumbStore.reset([{ id: fileStore.defaultParentId, name: '病例资料库' }])
         return fileStore.loadFileList()
     }
 }

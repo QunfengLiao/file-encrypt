@@ -37,7 +37,7 @@
                 <el-table-column label="科室" min-width="140" show-overflow-tooltip><template #default="{ row }">{{ identity(row, '科室') || '—' }}</template></el-table-column>
                 <el-table-column label="职称" min-width="110"><template #default="{ row }">{{ identity(row, '职称') || '—' }}</template></el-table-column>
                 <el-table-column prop="role" sortable="custom" label="协作角色" min-width="120">
-                    <template #default="{ row }">{{ row.role === 'hospital_admin' ? '医院管理员' : identity(row, '协作角色') || (row.role === 'admin' ? '平台管理员' : '协作成员') }}</template>
+                    <template #default="{ row }">{{ row.role === 'patient' ? '患者' : row.role === 'hospital_admin' ? '医院管理员' : identity(row, '协作角色') || (row.role === 'admin' ? '平台管理员' : '协作成员') }}</template>
                 </el-table-column>
                 <el-table-column label="授权状态" min-width="110">
                     <template #default="{ row }">
@@ -73,6 +73,7 @@
                         <el-radio value="admin">平台管理员</el-radio>
                         <el-radio value="hospital_admin">医院管理员</el-radio>
                         <el-radio value="user">协作成员</el-radio>
+                        <el-radio value="patient">患者</el-radio>
                     </el-radio-group>
                 </el-form-item>
                 <el-form-item v-if="form.role === 'hospital_admin'" label="所属医院" prop="selectedAttributeIds">
@@ -239,7 +240,7 @@ const rules = {
         validator: (rule, value, callback) => {
             if (form.role === 'hospital_admin' && allAttributes.value.filter(a => a.attributeName === '医院' && value.includes(a.attributeId)).length !== 1) {
                 callback(new Error('医院管理员须绑定一家医院'));
-            } else if (form.role === 'admin' || (Array.isArray(value) && value.length > 0)) {
+            } else if (['admin', 'patient'].includes(form.role) || (Array.isArray(value) && value.length > 0)) {
                 callback();
             } else {
                 callback(new Error('请至少选择一个属性'));
@@ -304,7 +305,7 @@ const resetForm = () => {
 }
 
 watch(() => form.role, (newRole) => {
-    if (newRole === 'admin') {
+    if (['admin', 'patient'].includes(newRole)) {
         form.selectedAttributeIds = [];
     }
 });

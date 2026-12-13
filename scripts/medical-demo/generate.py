@@ -134,7 +134,7 @@ for username, user in users.items():
     file = dest / f"{user['name']}_会诊工作空间导览_演示.txt"
     owned = [case for case in catalog['cases'] if case['owner'] == username]
     invited = [case for case in catalog['cases'] if case['receiver'] == username]
-    file.write_text(f"{NOTICE}\n\n姓名：{user['name']}\n账号：{username}\n机构：{user['hospital']}\n科室：{user['department']}\n职称：{user.get('title', '不适用')}\n\n本资料集：54 组模拟会诊，216 份病例配套文件。\n该账号发起案例：{len(owned)}\n该账号受邀案例：{len(invited)}（实际接收范围由文件策略决定）\n\n会诊资料库：按会诊编号打开文件夹。\n接收的共享：查看符合当前身份属性的资料。\n发起的共享：管理文件访问条件及有效期。\n访问控制：核对医院、科室、职称及授权状态。\n\n浏览器可管理和浏览文件；加密共享与解密下载请使用桌面客户端。\n资料中的患者、医院、医生和临床背景均为虚构。\n", encoding='utf-8')
+    file.write_text(f"{NOTICE}\n\n姓名：{user['name']}\n账号：{username}\n机构：{user['hospital']}\n科室：{user['department']}\n职称：{user.get('title', '不适用')}\n\n本资料集：54 组模拟会诊，216 份病例配套文件。\n该账号发起案例：{len(owned)}\n该账号受邀案例：{len(invited)}（实际接收范围由文件策略决定）\n\n病例资料库：在“普通文件”页签按会诊编号打开文件夹。\n接收的共享：查看符合当前身份属性的资料。\n发起的共享：管理文件访问条件及有效期。\n访问控制：核对医院、科室、职称及授权状态。\n\n浏览器可管理和浏览文件；加密共享与解密下载请使用桌面客户端。\n资料中的患者、医院、医生和临床背景均为虚构。\n", encoding='utf-8')
     add(file, username, kind='guide')
 
 (OUT / 'assets.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2), 'utf-8')

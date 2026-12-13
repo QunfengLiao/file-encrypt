@@ -5,12 +5,12 @@
       @click="$emit('navigate')">
       <BrandMark seal-only />
     </router-link>
-    <div class="workspace-switch"><span class="workspace-avatar"><el-icon><OfficeBuilding /></el-icon></span><div class="workspace-identity"><strong :title="userStore.hospital">{{ userStore.hospital || (userStore.isManager ? '机构管理空间' : '医疗协作空间') }}</strong><small v-if="userStore.department">{{ userStore.department }}</small></div><el-icon class="workspace-lock"><Lock /></el-icon></div>
+    <div class="workspace-switch"><span class="workspace-avatar"><el-icon><OfficeBuilding /></el-icon></span><div class="workspace-identity"><strong :title="userStore.hospital">{{ userStore.hospital || (userStore.isPatient ? '个人健康档案' : userStore.isManager ? '机构管理空间' : '医疗协作空间') }}</strong><small v-if="userStore.department">{{ userStore.department }}</small></div><el-icon class="workspace-lock"><Lock /></el-icon></div>
     <nav aria-label="主导航">
       <template v-for="group in groups" :key="group.label">
         <p class="nav-label">{{ group.label }}</p>
-        <router-link v-for="item in group.items" :key="item.name" :to="{ name: item.name }" class="nav-item" :class="{ active: route.name === item.name }" @click="$emit('navigate')">
-          <motion.span v-if="route.name === item.name" class="nav-indicator" layoutId="workspace-menu"
+        <router-link v-for="item in group.items" :key="item.name" :to="{ name: item.name }" class="nav-item" :class="{ active: (route.name === 'Files' ? 'Records' : route.name) === item.name }" @click="$emit('navigate')">
+          <motion.span v-if="(route.name === 'Files' ? 'Records' : route.name) === item.name" class="nav-indicator" layoutId="workspace-menu"
             :transition="slide" aria-hidden="true" />
           <el-icon><component :is="item.icon" /></el-icon><span>{{ workspacePageTitle(item.name, userStore.isHospitalAdmin) }}</span>
         </router-link>
@@ -56,7 +56,7 @@ const showNotices = ref(false)
 const showUpdate = ref(false)
 const tools = computed(() => [
   { id: 'update', label: '检查更新', icon: Download, open: () => openDialog(showUpdate) },
-  ...(userStore.userRole === 'admin' ? [] : [
+  ...(userStore.isPatient || userStore.userRole === 'admin' ? [] : [
     { id: 'notices', label: '本院任职变更公告', icon: Megaphone, open: () => openDialog(showNotices) }
   ]),
   { id: 'appearance', label: dark.value ? '切换到浅色模式' : '切换到深色模式', icon: dark.value ? MoonStar : Sun, open: toggleMode }
@@ -65,13 +65,15 @@ function openDialog(dialog) {
   emit('navigate')
   dialog.value = true
 }
-const home = computed(() => ({ name: userStore.isManager ? 'AdminDashboard' : 'Dashboard' }))
-const groups = computed(() => userStore.isHospitalAdmin ? [
+const home = computed(() => ({ name: userStore.isPatient ? 'PatientRecords' : userStore.isManager ? 'AdminDashboard' : 'Dashboard' }))
+const groups = computed(() => userStore.isPatient ? [
+  { label: '患者工作台', items: [{ name: 'PatientRecords', icon: FolderOpened }, { name: 'PatientGrants', icon: ClipboardCheck }] },
+] : userStore.isHospitalAdmin ? [
   { label: '医院管理', items: [{ name: 'AdminDashboard', icon: Grid }, { name: 'AdminHome', icon: ClipboardCheck }, { name: 'AdminUser', icon: User }] },
 ] : userStore.isManager ? [
   { label: '管理空间', items: [{ name: 'AdminDashboard', icon: Grid }, { name: 'AdminUser', icon: User }, { name: 'AdminAttribute', icon: Setting }] },
 ] : [
-  { label: '工作空间', items: [{ name: 'Dashboard', icon: Grid }, { name: 'Files', icon: FolderOpened }, { name: 'SharesToMe', icon: MessageBox }, { name: 'Shares', icon: Share }] },
+  { label: '工作空间', items: [{ name: 'Dashboard', icon: Grid }, { name: 'Records', icon: FolderOpened }, { name: 'Authorized', icon: ClipboardCheck }, { name: 'SharesToMe', icon: MessageBox }, { name: 'Shares', icon: Share }] },
   { label: '资料管理', items: [{ name: 'Docs', icon: Document }, { name: 'Imgs', icon: Picture }, { name: 'Videos', icon: VideoCamera }, { name: 'Musics', icon: Headset }, { name: 'Recycles', icon: Delete }] },
   { label: '访问管理', items: [{ name: 'Security', icon: Lock }] },
 ])

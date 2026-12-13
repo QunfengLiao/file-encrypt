@@ -1,5 +1,5 @@
 <template>
-  <el-button type="primary" :icon="Share" @click="show">共享转诊病历</el-button>
+  <el-button :type="secondary ? 'default' : 'primary'" :icon="Share" @click="show">共享转诊病历</el-button>
   <el-dialog v-model="visible" class="referral-publish" append-to-body destroy-on-close
              title="共享转诊病历" width="min(680px, 94vw)" top="5vh"
              :close-on-click-modal="!busy" :show-close="!busy" :close-on-press-escape="!busy">
@@ -66,6 +66,7 @@
 </template>
 
 <script setup>
+defineProps({ secondary: Boolean })
 import { CircleCheck as CircleCheckFilled, Share2 as Share } from '@lucide/vue'
 import { formatDateTime } from '@/utils/workspace'
 import { computed, reactive, ref, shallowRef, watch } from 'vue'

@@ -1,7 +1,7 @@
 <template>
     <div>
         <el-dropdown trigger="click" @command="handleCommand">
-            <button class="pan-user-info"><span class="user-avatar">{{ (displayName || 'M').slice(0, 1).toUpperCase() }}</span><span class="user-display">{{ displayName }}<small>{{ userStore.isHospitalAdmin ? '医院管理员' : userRole === 'admin' ? '平台管理员' : medicalTitle || '协作成员' }}</small></span><el-icon class="el-icon--right"><ArrowDown /></el-icon></button>
+            <button class="pan-user-info"><span class="user-avatar">{{ (displayName || 'M').slice(0, 1).toUpperCase() }}</span><span class="user-display">{{ displayName }}<small>{{ userStore.isPatient ? '患者' : userStore.isHospitalAdmin ? '医院管理员' : userRole === 'admin' ? '平台管理员' : medicalTitle || '协作成员' }}</small></span><el-icon class="el-icon--right"><ArrowDown /></el-icon></button>
             <template #dropdown>
                 <el-dropdown-menu>
                     <el-dropdown-item command="settings" :icon="Settings">系统设置</el-dropdown-item>
