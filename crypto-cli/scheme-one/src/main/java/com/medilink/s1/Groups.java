@@ -11,7 +11,7 @@ import org.miracl.core.RAND;
 import org.miracl.core.SHA3;
 
 /** 论文核验程序的 BLS12-381 编码、属性哈希、密钥派生和配对。 */
-final class Groups {
+public final class Groups {
     static final ECP G = ECP.generator();
     static final ECP2 H = ECP2.generator();
     static final BIG ORDER = new BIG(ROM.CURVE_Order);
@@ -45,16 +45,26 @@ final class Groups {
         return PAIR.fexp(PAIR.ate(h, g));
     }
 
+    /** 三个配对项只做一次最终幂。 */
+    public static FP12 triple(ECP a, ECP2 x, ECP b, ECP2 y, ECP c, ECP2 z) {
+        FP12[] mp = PAIR.initmp();
+        PAIR.another(mp, x, a);
+        PAIR.another(mp, y, b);
+        PAIR.another(mp, z, c);
+        pairings += 3;
+        return PAIR.fexp(PAIR.miller(mp));
+    }
+
     static int pairingCount() { return pairings; }
 
-    static FP12 multiply(FP12 left, FP12 right) {
+    public static FP12 multiply(FP12 left, FP12 right) {
         FP12 result = new FP12(left);
         result.mul(right);
         result.reduce();
         return result;
     }
 
-    static FP12 divide(FP12 left, FP12 right) {
+    public static FP12 divide(FP12 left, FP12 right) {
         FP12 inverse = new FP12(right);
         inverse.inverse();
         return multiply(left, inverse);
@@ -64,10 +74,10 @@ final class Groups {
         return BLS.bls_hash_to_point((branch + "|" + attribute).getBytes(StandardCharsets.UTF_8));
     }
 
-    static String encode(byte[] value) { return Base64.getEncoder().encodeToString(value); }
-    static byte[] decode(String value) { return Base64.getDecoder().decode(value); }
+    public static String encode(byte[] value) { return Base64.getEncoder().encodeToString(value); }
+    public static byte[] decode(String value) { return Base64.getDecoder().decode(value); }
 
-    static String encode(BIG value) {
+    public static String encode(BIG value) {
         byte[] bytes = new byte[FIELD];
         value.toBytes(bytes);
         return encode(Arrays.copyOfRange(bytes, FIELD - 32, FIELD));
@@ -83,19 +93,19 @@ final class Groups {
         return value;
     }
 
-    static String encode(ECP value) {
+    public static String encode(ECP value) {
         byte[] bytes = new byte[FIELD + 1];
         value.toBytes(bytes, true);
         return encode(bytes);
     }
 
-    static String encode(ECP2 value) {
+    public static String encode(ECP2 value) {
         byte[] bytes = new byte[2 * FIELD + 1];
         value.toBytes(bytes, true);
         return encode(bytes);
     }
 
-    static byte[] bytes(FP12 value) {
+    public static byte[] bytes(FP12 value) {
         byte[] bytes = new byte[12 * FIELD];
         value.toBytes(bytes);
         return bytes;
@@ -108,19 +118,19 @@ final class Groups {
         return bytes;
     }
 
-    static ECP g1(String encoded) {
+    public static ECP g1(String encoded) {
         ECP point = ECP.fromBytes(compressed(encoded, FIELD + 1));
         if (!PAIR.G1member(point) || !encoded.equals(encode(point))) throw new IllegalArgumentException("无效的 G1 元素");
         return point;
     }
 
-    static ECP2 g2(String encoded) {
+    public static ECP2 g2(String encoded) {
         ECP2 point = ECP2.fromBytes(compressed(encoded, 2 * FIELD + 1));
         if (!PAIR.G2member(point) || !encoded.equals(encode(point))) throw new IllegalArgumentException("无效的 G2 元素");
         return point;
     }
 
-    static FP12 gt(String encoded) {
+    public static FP12 gt(String encoded) {
         byte[] raw = decode(encoded);
         if (raw.length != 12 * FIELD) throw new IllegalArgumentException("GT 元素长度错误");
         FP12 value = FP12.fromBytes(raw);

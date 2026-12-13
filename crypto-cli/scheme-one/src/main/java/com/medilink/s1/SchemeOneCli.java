@@ -36,6 +36,13 @@ public final class SchemeOneCli {
 
     private static Object dispatch(String role, Request request) throws IOException {
         JsonArray a = request.params;
+        if (request.method.startsWith("s2.")) {
+            try {
+                return com.medilink.s2.ArchiveCrypto.run(role, request.method.substring(3), a);
+            } catch (RuntimeException e) {
+                throw new IllegalArgumentException("归档核验失败，请核对病历版本、授权条件和密钥");
+            }
+        }
         switch (role + "/" + request.method) {
             case "ta/setup":
                 return SchemeOne.setup(arg(a, 0, String[].class));
