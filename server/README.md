@@ -2,6 +2,8 @@
 
 基于 **Spring Boot 2.2.5** 的网盘服务端（工程名 `medilink`）。负责用户/属性管理、文件存储与分片上传、分享链接与访问策略、回收站、异步事件流，以及 CP-ABE 的系统初始化和用户密钥签发。服务端只存储与分发密文，**不解密任何用户文件**。
 
+方案二的[院端服务](server/src/main/java/com/medilink/server/modules/privacy/service/ArchiveService.java)和[医疗云服务](privacy-cloud/src/main/java/com/medilink/cloud/ArchiveCloudController.java)各自提供 `POST /privacy/archive`。院端负责账号、有效任职、医学字典、授权和签发，云端只接收内部服务调用。部署需同时更新两库结构和 Java 11 密码工具。参见[接口与数据流](../specs/002-kpabe-archive/c_plan.md)及[本机启动](../LOCAL-RUN.md#archive)。
+
 启动入口：`com.medilink.server.MediLinkServerLauncher`（`server/src/main/java`）。
 
 ---

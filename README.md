@@ -1,14 +1,16 @@
 # 面向跨机构远程会诊的访问策略隐藏文件共享系统设计与实现
 
-前端品牌为 **医联 MediLink**，围绕跨机构远程会诊重新组织为会诊工作台、会诊资料库、接收与发起的共享、访问控制和机构管理空间。界面参考 Linear 的导航层级与工作台布局，采用医疗青绿色、浅色背景和统一表格样式。设计与运行说明见 [前端设计说明](desktop-client/DESIGN.md)。
+前端品牌为 **医联 MediLink**，围绕跨机构远程会诊重新组织为会诊工作台、病例资料库、接收与发起的共享、访问控制和机构管理空间。界面参考 Linear 的导航层级与工作台布局，采用医疗青绿色、浅色背景和统一表格样式。设计与运行说明见 [前端设计说明](desktop-client/DESIGN.md)。
 
-医联提供两种医生共享入口。「文件共享」使用原有 FAME 模块，服务端保存该模块的明文策略。「转诊病历」使用方案一的部分策略隐藏 CP-ABE，接诊医生凭码调阅，云端只处理公开策略结构、密文和盲化令牌。下文的网盘架构及 FAME 算法章节描述「文件共享」链路。[转诊需求](specs/001-cpabe-referral/b_spec.md) · [任务与验收](specs/001-cpabe-referral/d_tasks.md#tasks)
+「病例资料库」默认打开「归档病历」。医生先按 TA 维护的医学属性加密归档。患者可以自阅、主动授权给医生，或审核医生提出的调阅申请。每份方案二 KP-ABE 授权只覆盖指定接收人、病历版本、医学条件和期限。参见[本机操作说明](LOCAL-RUN.md#archive)、[需求规格](specs/002-kpabe-archive/b_spec.md)和[端到端验收](specs/002-kpabe-archive/e_test-report.md)。
+
+原有两种共享入口继续保留。「文件共享」使用原有 FAME 模块，服务端保存该模块的明文策略。「转诊病历」使用方案一的部分策略隐藏 CP-ABE，接诊医生凭码调阅，云端只处理公开策略结构、密文和盲化令牌。下文的网盘架构及 FAME 算法章节描述「文件共享」链路。[转诊需求](specs/001-cpabe-referral/b_spec.md) · [任务与验收](specs/001-cpabe-referral/d_tasks.md#tasks)
 
 [功能文档索引与编写约定](specs/README.md) · [双轨界定](specs/002-kpabe-archive/a_research.md#tracks) · [前端重构](specs/003-ui-redesign/c_plan.md) · [分角色工作台](specs/004-role-dashboard/b_spec.md) · [转诊交互原型](docs/directed-referral-prd.html)
 
 > Windows 本地启动、测试账号和旧数据迁移步骤见 [LOCAL-RUN.md](LOCAL-RUN.md)。
 
-MediLink 是一个以 **CP-ABE（基于属性的加密）** 为核心的私有网盘系统。文件在客户端本地完成加密后上传到服务器，服务器只负责密文的存储与分享分发。文件的访问权限由一条 **属性访问策略（Access Policy）** 决定——只有属性满足该策略的用户才能解密，**服务器自身也无法解密任何文件内容**，从而实现"数据防泄露、权限细粒度、存储侧不可信"的安全模型。
+「普通文件」保留原有网盘功能。用户创建加密分享时在客户端加密文件，接收方依据属性策略解密。各模块的信任边界分别见对应方案说明。
 
 网盘文件共享基于 **FAME (Fast Attribute-based Message Encryption)** 算法实现，采用"**对称加密 + 属性加密**"的混合加密方案，兼顾了大型文件的加密效率与细粒度的访问控制。
 

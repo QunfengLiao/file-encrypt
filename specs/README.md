@@ -5,7 +5,7 @@
 | 功能 | 当前进展 | 调研 | 需求 | 方案 | 任务 | 测试 | 审查 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `001-cpabe-referral`<br>方案一 · 跨院转诊与会诊 | T01–T10 已在本机双服务验收，跨主机待验 | [现状调研](001-cpabe-referral/a_research.md) | [需求规格](001-cpabe-referral/b_spec.md) | [实施方案](001-cpabe-referral/c_plan.md) | [任务清单](001-cpabe-referral/d_tasks.md) | [测试报告](001-cpabe-referral/e_test-report.md) | [审查报告](001-cpabe-referral/f_review.md) |
-| `002-kpabe-archive`<br>方案二 · 病历归档与授权调阅 | 设计阶段，尚未接入医联 | [现状调研](002-kpabe-archive/a_research.md) | [需求规格](002-kpabe-archive/b_spec.md) | [实施方案](002-kpabe-archive/c_plan.md) | [任务清单](002-kpabe-archive/d_tasks.md) | [测试报告](002-kpabe-archive/e_test-report.md) | [审查报告](002-kpabe-archive/f_review.md) |
+| `002-kpabe-archive`<br>方案二 · 病历归档与授权调阅 | 已接入双服务和桌面端，患者自阅与两种授权路径本机通过 | [现状调研](002-kpabe-archive/a_research.md) | [需求规格](002-kpabe-archive/b_spec.md) | [实施方案](002-kpabe-archive/c_plan.md) | [任务清单](002-kpabe-archive/d_tasks.md) | [测试报告](002-kpabe-archive/e_test-report.md) | [审查报告](002-kpabe-archive/f_review.md) |
 | `003-ui-redesign`<br>桌面端 · 界面重构 | 已有样板和多角色验收记录，UI-08 暂缓 | [现状调研](003-ui-redesign/a_research.md) | [需求规格](003-ui-redesign/b_spec.md) | [实施方案](003-ui-redesign/c_plan.md) | [任务清单](003-ui-redesign/d_tasks.md) | [测试报告](003-ui-redesign/e_test-report.md) | [审查报告](003-ui-redesign/f_review.md) |
 | `004-role-dashboard`<br>工作台 · 分角色统计 | 医生、医院管理员和 TA 已通过本机双服务及界面验证 | [现状调研](004-role-dashboard/a_research.md) | [需求规格](004-role-dashboard/b_spec.md) | [实施方案](004-role-dashboard/c_plan.md) | [任务清单](004-role-dashboard/d_tasks.md) | [测试报告](004-role-dashboard/e_test-report.md) | [审查报告](004-role-dashboard/f_review.md) |
 
