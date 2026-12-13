@@ -69,7 +69,7 @@ public final class SchemeOneProcess implements AutoCloseable {
         try {
             worker = borrow();
         } catch (IOException e) {
-            throw new MediLinkBusinessException("无法启动方案一密码程序");
+            throw new MediLinkBusinessException("无法启动密码程序");
         }
         boolean replied = false;
         try {
@@ -77,13 +77,14 @@ public final class SchemeOneProcess implements AutoCloseable {
             JsonNode reply = exchange.get(60, TimeUnit.SECONDS);
             replied = true;
             if (!"success".equals(reply.path("status").asText()))
-                throw new MediLinkBusinessException("方案一密码运算失败，请核对参数和密钥版本");
+                throw new MediLinkBusinessException(method.startsWith("s2.")
+                        ? "未通过病历核验，请检查授权条件、版本和密钥" : "方案一密码运算失败，请核对参数和密钥版本");
             return reply.get("result");
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new MediLinkBusinessException("密码运算已中断，可重新调阅");
         } catch (ExecutionException | TimeoutException | RejectedExecutionException e) {
-            throw new MediLinkBusinessException("方案一密码程序未完成，请重试");
+            throw new MediLinkBusinessException("密码程序未完成，请重试");
         } finally {
             if (replied) release(worker);
             else worker.stop();

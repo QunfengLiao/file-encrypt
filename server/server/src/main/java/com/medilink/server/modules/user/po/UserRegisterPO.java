@@ -6,7 +6,7 @@ import lombok.Data;
 import org.hibernate.validator.constraints.Length;
 
 import javax.validation.constraints.NotBlank;
-import javax.validation.constraints.NotEmpty;
+import javax.validation.constraints.AssertTrue;
 import javax.validation.constraints.Pattern;
 import java.io.Serializable;
 import java.util.List;
@@ -34,6 +34,10 @@ public class UserRegisterPO implements Serializable {
     private String role;
 
     @ApiModelProperty(value = "属性id", required = true)
-    @NotEmpty(message = "至少包含一个属性")
     private List<String> attributeID;
+
+    @AssertTrue(message = "患者不分配任职属性，其他成员至少选择一个属性")
+    public boolean isValidAttributes() {
+        return attributeID != null && ("patient".equals(role) == attributeID.isEmpty());
+    }
 }

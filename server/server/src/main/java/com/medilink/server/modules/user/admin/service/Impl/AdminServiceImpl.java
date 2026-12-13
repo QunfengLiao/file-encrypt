@@ -135,6 +135,8 @@ public class AdminServiceImpl implements AdminService {
     }
 
     private void validateHospitalRole(String role, List<MlUserAttribute> attributes) {
+        if (UserConstants.USER_ROLE_PATIENT.equals(role) && attributes != null && !attributes.isEmpty())
+            throw new MediLinkBusinessException("患者账号无需分配医生任职属性");
         if (!UserConstants.USER_ROLE_HOSPITAL_ADMIN.equals(role)) return;
         if (attributes == null || attributes.isEmpty() || iAttributeService.lambdaQuery()
                 .eq(MlAttribute::getAttributeName, "医院")
@@ -253,7 +255,7 @@ public class AdminServiceImpl implements AdminService {
 
                 QueryWrapper<MlUserAttribute> queryWrapper = new QueryWrapper<>();
                 queryWrapper.eq("user_id", entity.getUserId());
-                if (!userAttributeService.remove(queryWrapper)) {
+                if (userAttributeService.count(queryWrapper) > 0 && !userAttributeService.remove(queryWrapper)) {
                     throw new MediLinkBusinessException("用户更新失败");
                 }
 
@@ -365,6 +367,8 @@ public class AdminServiceImpl implements AdminService {
                 addAttributeEntityS.add(addAttributeEntity);
             }
             userRegisterContext.setAddAttributeEntityS(addAttributeEntityS);
+        } else {
+            userRegisterContext.setAddAttributeEntityS(Collections.emptyList());
         }
     }
 }

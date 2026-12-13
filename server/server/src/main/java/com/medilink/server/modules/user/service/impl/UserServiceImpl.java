@@ -84,7 +84,8 @@ public class UserServiceImpl extends ServiceImpl<MlUserMapper, MlUser> implement
     public String login(UserLoginContext userLoginContext) {
         checkLoginInfo(userLoginContext);
         generateAndSaveAccessToken(userLoginContext);
-        if (!UserConstants.USER_ROLE_HOSPITAL_ADMIN.equals(userLoginContext.getEntity().getRole())) {
+        String role = userLoginContext.getEntity().getRole();
+        if (!UserConstants.USER_ROLE_HOSPITAL_ADMIN.equals(role) && !UserConstants.USER_ROLE_PATIENT.equals(role)) {
             generateCPABESecretKey(userLoginContext);
         }
         return userLoginContext.getAccessToken();

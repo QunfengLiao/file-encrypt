@@ -91,7 +91,7 @@ public class CommonLoginAspect {
             String requestURI = request.getRequestURI();
             log.info("成功拦截到请求，URI为：{}", requestURI);
             // 如果校验通过，将 userId 存入当前请求
-            if (!checkAndSaveUserId(request)) {
+            if (!checkAndSaveUserId(request, proceedingJoinPoint.getTarget().getClass())) {
                 log.warn("成功拦截到请求，URI为：{}. 检测到用户未登录，将跳转至登录页面", requestURI);
                 return R.fail(ResponseCode.NEED_LOGIN);
             }
@@ -106,7 +106,7 @@ public class CommonLoginAspect {
      * @param request
      * @return
      */
-    private boolean checkAndSaveUserId(HttpServletRequest request) {
+    private boolean checkAndSaveUserId(HttpServletRequest request, Class<?> controller) {
         // 从请求头或请求参数中获取 accessToken
         String accessToken = request.getHeader(LOGIN_AUTH_REQUEST_HEADER_NAME);
         if (StringUtils.isBlank(accessToken)) {
@@ -132,6 +132,12 @@ public class CommonLoginAspect {
 
         // 如果比对成功，将 userId 存入当前请求
         if (Objects.equals(accessToken, redisAccessToken)) {
+            // 患者仅使用个人账号和病历授权，不进入医生的文件、转诊与任职接口。
+            if (UserConstants.USER_ROLE_PATIENT.equals(JwtUtil.analyzeToken(accessToken, UserConstants.USER_ROLE_PREFIX))
+                    && !com.medilink.server.modules.privacy.controller.ArchiveController.class.isAssignableFrom(controller)
+                    && !com.medilink.server.modules.user.controller.UserController.class.isAssignableFrom(controller)) {
+                throw new com.medilink.core.exception.MediLinkBusinessException("患者账号仅可使用本人的病历和授权服务");
+            }
             UserIdUtil.set(Long.valueOf(userId.toString()));
             return true;
         }
