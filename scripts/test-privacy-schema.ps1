@@ -69,22 +69,24 @@ try {
     $owned = $true
     Write-Host "MySQL $(Sql 'SELECT VERSION()')"
     Install 'fresh' 'cloud'
-    Expect "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA='fresh'" 15
-    Expect "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA='cloud'" 2
-    Write-Host 'PASS clean database: 11 legacy, 4 trusted, 2 cloud tables'
-    Sql "DROP TABLE fresh.ml_appointment_request; INSERT INTO fresh.ml_key_version (user_id,subject_ref,scheme_type,scope_ref,key_no,params_id,status,live_slot,key_meta_json,expires_at) VALUES (17,'existing-doctor','CPABE_S1','DOCTOR',3,'fixture','VALID',1,JSON_ARRAY(),UTC_TIMESTAMP() + INTERVAL 1 DAY);"
+    Expect "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA='fresh'" 18
+    Expect "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA='cloud'" 3
+    Write-Host 'PASS clean database: 11 legacy, 7 trusted, 3 cloud tables'
+    Sql "DROP TABLE fresh.ml_appointment_request, fresh.ml_archive_identity, fresh.ml_archive_record, fresh.ml_archive_consent, cloud.ml_cloud_archive; INSERT INTO fresh.ml_key_version (user_id,subject_ref,scheme_type,scope_ref,key_no,params_id,status,live_slot,key_meta_json,expires_at) VALUES (17,'existing-doctor','CPABE_S1','DOCTOR',3,'fixture','VALID',1,JSON_ARRAY(),UTC_TIMESTAMP() + INTERVAL 1 DAY);"
     Sql "ALTER TABLE cloud.ml_cloud_open_history DROP INDEX ix_open_code_scheme; INSERT INTO cloud.ml_cloud_open_history (scheme_type,subject_ref,share_code,version_no,first_opened_at,last_opened_at) VALUES ('CPABE_S1','fixture','test-code',1,NOW(),NOW());"
     Install 'fresh' 'cloud'
     Sql "INSERT INTO fresh.ml_appointment_request (doctor_user_id,hospital,kind,initiator_user_id,request_ref,expected_key_no,expected_status,status,created_at) VALUES (17,'fixture','LEAVE',17,'test-leave',3,'VALID','PENDING',UTC_TIMESTAMP());"
     Install 'fresh' 'cloud'
     Expect "SELECT COUNT(*) FROM fresh.ml_appointment_request WHERE request_ref='test-leave' AND status='PENDING'" 1
+    Expect "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA='fresh'" 18
+    Expect "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA='cloud'" 3
     Expect "SELECT key_no FROM fresh.ml_key_version WHERE subject_ref='existing-doctor' AND status='VALID'" 3
     Write-Host 'PASS existing 14-table trusted database gains appointments and repeat install preserves the key and request'
     Expect "SELECT COUNT(*) FROM cloud.ml_cloud_open_history WHERE share_code='test-code'" 1
     Expect "SELECT GROUP_CONCAT(column_name ORDER BY seq_in_index) FROM information_schema.statistics WHERE table_schema='cloud' AND table_name='ml_cloud_open_history' AND index_name='ix_open_code_scheme'" 'share_code,scheme_type'
     Write-Host 'PASS existing cloud history gains the lookup index and retains its receipt'
 
-    $tables = @(Sql "SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA='fresh' AND TABLE_NAME NOT IN ('ml_key_version','ml_clinical_record','ml_privacy_grant','ml_appointment_request')")
+    $tables = @(Sql "SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA='fresh' AND TABLE_NAME NOT IN ('ml_key_version','ml_clinical_record','ml_privacy_grant','ml_appointment_request','ml_archive_identity','ml_archive_record','ml_archive_consent')")
     Sql 'CREATE DATABASE previous_install; CREATE DATABASE upgraded;'
     foreach ($name in $tables) {
         $suffix = $name.Substring(3)

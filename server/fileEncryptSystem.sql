@@ -233,3 +233,49 @@ CREATE TABLE `ml_privacy_grant` (
   CHECK ((`manifest_hash` IS NULL AND `published_at` IS NULL)
       OR (`manifest_hash` IS NOT NULL AND `published_at` IS NOT NULL))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+-- 方案二。患者验签公钥与病历归属只在可信侧登记。
+CREATE TABLE `ml_archive_identity` (
+  `patient_id` BIGINT NOT NULL,
+  `verify_key` CHAR(44) NOT NULL,
+  PRIMARY KEY (`patient_id`),
+  UNIQUE KEY `uk_patient_vk` (`verify_key`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+CREATE TABLE `ml_archive_record` (
+  `rid` CHAR(36) NOT NULL,
+  `doctor_id` BIGINT NOT NULL,
+  `patient_id` BIGINT NOT NULL,
+  `hospital_id` BIGINT NOT NULL,
+  `report_no` VARCHAR(64) NOT NULL,
+  `version_no` INT UNSIGNED NOT NULL,
+  `labels` JSON NOT NULL,
+  `pin` JSON NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`rid`),
+  UNIQUE KEY `uk_archive_version` (`hospital_id`,`report_no`,`version_no`),
+  KEY `ix_archive_patient` (`patient_id`,`created_at`),
+  KEY `ix_archive_doctor` (`doctor_id`,`created_at`),
+  CHECK (`version_no` > 0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+CREATE TABLE `ml_archive_consent` (
+  `ref` CHAR(36) NOT NULL,
+  `patient_id` BIGINT NOT NULL,
+  `recipient_id` BIGINT NOT NULL,
+  `rid` CHAR(36) NULL,
+  `policy` JSON NOT NULL,
+  `status` VARCHAR(16) NOT NULL,
+  `cid` CHAR(44) NULL,
+  `consent` JSON NULL,
+  `registration` JSON NULL,
+  `expires` BIGINT NOT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `last_opened` DATETIME NULL,
+  PRIMARY KEY (`ref`),
+  UNIQUE KEY `uk_archive_cid` (`cid`),
+  KEY `ix_archive_grantor` (`patient_id`,`created_at`),
+  KEY `ix_archive_recipient` (`recipient_id`,`created_at`),
+  CHECK (`status` IN ('PENDING','ACTIVE','REJECTED','REVOKED')),
+  CHECK (`status` <> 'ACTIVE' OR (`rid` IS NOT NULL AND `cid` IS NOT NULL AND `registration` IS NOT NULL AND `consent` IS NOT NULL))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;

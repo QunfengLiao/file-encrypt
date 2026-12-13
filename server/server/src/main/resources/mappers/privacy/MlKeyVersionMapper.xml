@@ -22,6 +22,10 @@
         OR EXISTS(SELECT 1 FROM `ml_privacy_grant` g JOIN `ml_clinical_record` r ON r.id=g.record_id
             WHERE g.scheme_type='CPABE_S1' AND g.status='ACTIVE'
             AND (r.source_org_ref=#{id} OR JSON_CONTAINS(JSON_EXTRACT(g.policy_meta_json, '$**.id'), JSON_QUOTE(#{externalId}))))
+        OR EXISTS(SELECT 1 FROM ml_archive_record WHERE hospital_id=#{id}
+            OR JSON_CONTAINS(labels, JSON_QUOTE(CONCAT(#{name},'=',#{value}))))
+        OR EXISTS(SELECT 1 FROM ml_archive_consent WHERE status IN ('PENDING','ACTIVE')
+            AND JSON_CONTAINS(policy, JSON_QUOTE(CONCAT(#{name},'=',#{value}))))
         OR EXISTS(SELECT 1 FROM `ml_appointment_request` WHERE status='PENDING' AND (
             (#{name}='医院' AND hospital=#{value}) OR (#{name}='科室' AND #{value} IN (from_department,to_department))
             OR (#{name}='职称' AND #{value} IN (from_title,to_title))))

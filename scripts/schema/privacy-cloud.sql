@@ -34,3 +34,12 @@ CREATE TABLE `ml_cloud_open_history` (
   KEY `ix_open_code_scheme` (`share_code`,`scheme_type`),
   CHECK (`last_opened_at` >= `first_opened_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+-- 云端以随机版本标识存放不可覆盖的密文。患者与医学属性不进入本表。
+CREATE TABLE `ml_cloud_archive` (
+  `rid` CHAR(36) NOT NULL,
+  `headers` JSON NOT NULL,
+  `cipher` MEDIUMBLOB NOT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`rid`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
