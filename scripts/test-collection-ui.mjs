@@ -725,10 +725,12 @@ test('管理工作台按角色切换统计，保留审批和成员入口，不�
 
 test('系统设置切换工作台全局配色、日夜扩散、公告与手动更新', async t => {
     const page = await samplePage(t, { checkUpdate: true });
+    const { version } = require('./package.json');
+    const futureTag = 'v' + (Number(version.split('.')[0]) + 1) + '.0.0';
     const updates = [], queries = [];
     await page.route(releasesURL, route => {
         updates.push(route.request().headers());
-        return route.fulfill(updates.length === 1 ? { json: { tag_name: 'v1.2.3' } } : { status: 404, json: {} });
+        return route.fulfill(updates.length === 1 ? { json: { tag_name: futureTag } } : { status: 404, json: {} });
     });
     const records = Array.from({ length: 21 }, (_, i) => ({
         doctorName: ['王静', '李晨', '张宁', '陈明'][i % 4], hospital: '云州市中心医院',
@@ -809,7 +811,7 @@ test('系统设置切换工作台全局配色、日夜扩散、公告与手动�
     assert.equal(updates.length, 0);
     const update = tools.getByRole('button', { name: '检查更新' });
     await update.click();
-    await page.getByText('最新发布版本为 v1.2.3').waitFor();
+    await page.getByText((version === '0.0.0' ? '最新发布版本为 ' : '发现新版本 ') + futureTag).waitFor();
     assert.equal(updates.length, 1);
     assert.ok(!updates[0].authorization && !updates[0].cookie && !updates[0].referer);
     await page.keyboard.press('Escape');
