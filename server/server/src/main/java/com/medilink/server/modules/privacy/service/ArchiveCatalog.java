@@ -66,6 +66,24 @@ class ArchiveCatalog {
         return JSON.valueToTree(groups.values());
     }
 
+    // 更正以已成功归档的最高版本为准。截止后更正也不能让已被替代的旧版重新入选。
+    private static final String NEWER = "EXISTS (SELECT 1 FROM ml_archive_record v WHERE v.hospital_id=r.hospital_id "
+            + "AND v.patient_id=r.patient_id AND v.report_no=r.report_no AND v.version_no>r.version_no AND v.pin IS NOT NULL)";
+    private static final String CURRENT = "r.patient_id=? AND r.archived_ms<=? AND r.pin IS NOT NULL AND NOT " + NEWER;
+
+    List<ObjectNode> candidates(long patient, long cutoff, String rid) {
+        String query = "SELECT r.rid,r.pin,r.archived_ms,r.version_no,r.report_no,h.attribute_value hospital "
+                + "FROM ml_archive_record r JOIN ml_attribute h ON h.attribute_id=r.hospital_id WHERE " + CURRENT
+                + (rid == null ? " ORDER BY r.archived_ms DESC,r.rid" : " AND r.rid=?");
+        return db.query(query, (rs, i) -> {
+            ObjectNode row = JSON.createObjectNode().put("rid", rs.getString("rid")).put("archived", rs.getLong("archived_ms"))
+                    .put("reportNo", rs.getString("report_no")).put("version", rs.getInt("version_no"))
+                    .put("hospital", rs.getString("hospital"));
+            row.set("pin", parse(rs.getBytes("pin")));
+            return row;
+        }, rid == null ? new Object[]{patient, cutoff} : new Object[]{patient, cutoff, rid});
+    }
+
     ObjectNode overview(long actor, boolean patient) {
         ObjectNode result = JSON.createObjectNode().put("subject", IdUtil.encrypt(actor));
         result.set("dictionary", JSON.valueToTree(dictionary()));
@@ -75,7 +93,7 @@ class ArchiveCatalog {
             orgs.addObject().put("id", IdUtil.encrypt(Long.valueOf(org))).put("name", name);
         }
         ArrayNode records = result.putArray("records");
-        db.query("SELECT r.*,p.username patient,h.attribute_value hospital FROM ml_archive_record r "
+        db.query("SELECT r.*,p.username patient,h.attribute_value hospital,(" + NEWER + ") superseded FROM ml_archive_record r "
                         + "JOIN ml_user p ON p.user_id=r.patient_id AND p.role='patient' "
                         + "JOIN ml_attribute h ON h.attribute_id=r.hospital_id WHERE r.pin IS NOT NULL AND "
                         + (patient ? "r.patient_id" : "r.doctor_id") + "=? ORDER BY r.created_at DESC,r.rid",
@@ -84,10 +102,12 @@ class ArchiveCatalog {
                             .put("patient", rs.getString("patient")).put("hospital", rs.getString("hospital"))
                             .put("reportNo", rs.getString("report_no")).put("version", rs.getInt("version_no"))
                             .put("created", rs.getString("created_at"));
+                    if (rs.getObject("archived_ms") != null) row.put("archived", rs.getLong("archived_ms"));
+                    row.put("superseded", rs.getBoolean("superseded"));
                     row.set("labels", parse(rs.getBytes("labels")));
                 }, actor);
         ArrayNode grants = result.putArray("grants");
-        db.query("SELECT c.ref,c.cid,c.policy,c.status,c.expires,c.created_at,c.last_opened,c.rid,"
+        db.query("SELECT c.ref,c.cid,c.policy,c.status,c.expires,c.created_at,c.last_opened,c.rid,c.cutoff_ms,"
                         + "p.username patient,d.username recipient,c.patient_id=c.recipient_id AS self FROM ml_archive_consent c "
                         + "JOIN ml_user p ON p.user_id=c.patient_id JOIN ml_user d ON d.user_id=c.recipient_id WHERE "
                         + (patient ? "c.patient_id" : "c.recipient_id") + "=? ORDER BY c.created_at DESC,c.ref",
@@ -102,16 +122,18 @@ class ArchiveCatalog {
                             .put("created", rs.getString("created_at")).put("expires", expires)
                             .put("lastOpened", rs.getString("last_opened"));
                     row.set("policy", parse(rs.getBytes("policy")));
+                    if (rs.getObject("cutoff_ms") != null) row.put("cutoff", rs.getLong("cutoff_ms"));
                     if (patient || "ACTIVE".equals(state)) row.put("rid", rs.getString("rid")).put("cid", rs.getString("cid"));
                 }, actor);
         return result;
     }
 
     ObjectNode record(String rid, long actor, boolean patient) {
-        List<ObjectNode> records = db.query("SELECT rid,hospital_id,labels,pin FROM ml_archive_record WHERE rid=? AND "
+        List<ObjectNode> records = db.query("SELECT rid,hospital_id,patient_id,labels,pin FROM ml_archive_record WHERE rid=? AND "
                         + (patient ? "patient_id" : "doctor_id") + "=? FOR UPDATE",
                 (rs, i) -> {
                     ObjectNode row = JSON.createObjectNode().put("rid", rs.getString("rid")).put("org", rs.getString("hospital_id"));
+                    row.put("patient", IdUtil.encrypt(rs.getLong("patient_id")));
                     row.set("attributes", parse(rs.getBytes("labels")));
                     if (rs.getBytes("pin") != null) row.set("pin", parse(rs.getBytes("pin")));
                     return row;

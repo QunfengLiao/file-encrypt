@@ -40,6 +40,7 @@ public class ArchiveCloudController {
     public R<JsonNode> archive(@RequestHeader(value = PrivacyPeer.HEADER, required = false) String token,
                                @RequestBody ObjectNode input) {
         trust.authenticate(token);
+        if ("SCREEN".equals(input.path("op").asText())) return R.data(screen(input));
         String rid = input.path("rid").asText();
         require(rid.matches("[a-f0-9-]{36}"), "病历版本无效");
         switch (input.path("op").asText()) {
@@ -75,10 +76,27 @@ public class ArchiveCloudController {
         return rows.get(0);
     }
 
+    private JsonNode screen(ObjectNode input) {
+        require(input.path("candidates").isArray() && input.path("registration").path("reg").has("cutoff"), "范围授权无效");
+        com.fasterxml.jackson.databind.node.ArrayNode hits = JSON.createArrayNode();
+        for (JsonNode item : input.path("candidates")) {
+            String rid = item.path("rid").asText();
+            require(rid.matches("[a-f0-9-]{36}"), "病历版本无效");
+            ObjectNode request = JSON.createObjectNode().put("rid", rid);
+            for (String key : Arrays.asList("registration", "uid", "cid", "session")) request.set(key, input.get(key));
+            request.set("pin", item.get("pin"));
+            request.set("archived", item.get("archived"));
+            ObjectNode q = match(rid, request);
+            if (q != null) hits.add(q);
+        }
+        return hits;
+    }
+
     private ObjectNode match(String rid, ObjectNode input) {
         ObjectNode pack = headers(rid);
         input.set("pack", pack);
         ObjectNode state = (ObjectNode) crypto.call("s2.match", input);
+        if (state.has("matched") && !state.get("matched").asBoolean()) return null;
         state.set("pin", input.get("pin"));
         state.set("reg", input.path("registration").get("reg"));
         state.set("pack", pack);
