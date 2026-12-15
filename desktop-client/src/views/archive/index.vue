@@ -21,9 +21,9 @@
     <div v-if="!loading && !error" class="archive-info">
       <ShieldCheck :size="16" aria-hidden="true" />
       <span v-if="library">日常病历在本机加密，由患者指定调阅人。已明确接诊条件时可选择「共享转诊病历」。</span>
-      <span v-else-if="records">这里汇集医院为你归档的病历。每份授权限一位调阅人和你选定的报告版本。</span>
-      <span v-else-if="patient">医生申请调阅时，由你选择报告并签署授权。撤销可停止后续在线调阅，已保存的副本无法收回。</span>
-      <span v-else>仅患者确认的版本可发起调阅。打开病历时会核对医学条件和授权期限。</span>
+      <span v-else-if="records">这里汇集医院为你归档的病历。你可以授权单份报告，也可以按医学条件和归档时间授权多份报告。</span>
+      <span v-else-if="patient">你可以按报告或医学条件签署授权。撤销可停止后续在线调阅，已保存的副本无法收回。</span>
+      <span v-else>范围授权可先筛选符合条件的报告，再逐份核验并打开。</span>
     </div>
     <div v-if="!records && !error" class="filters">
       <SegmentedTabs v-model="filter" :options="filters" aria-label="授权状态" />
@@ -35,11 +35,11 @@
                    :action-label="search ? '清空搜索' : ''" @action="search = ''" />
     <CollectionTable v-else-if="records" :data="rows" row-key="rid" :filter-key="search" label="归档病历分页">
       <el-table-column label="报告号 / 版本" min-width="124">
-        <template #default="{ row }"><strong>{{ row.reportNo }}</strong><small>第 {{ row.version }} 版</small></template>
+        <template #default="{ row }"><strong>{{ row.reportNo }}</strong><small>第 {{ row.version }} 版{{ row.superseded ? ' · 已更正' : '' }}</small></template>
       </el-table-column>
       <el-table-column v-if="library" prop="patient" label="患者账号" min-width="142" show-overflow-tooltip />
       <el-table-column label="来源医院 / 归档时间" min-width="161">
-        <template #default="{ row }">{{ row.hospital }}<small>{{ date(row.created) }}</small></template>
+        <template #default="{ row }">{{ row.hospital }}<small>{{ date(row.archived || row.created) }}</small></template>
       </el-table-column>
       <el-table-column label="医学属性" min-width="156" show-overflow-tooltip>
         <template #default="{ row }">{{ row.labels.join('，') }}</template>
@@ -58,8 +58,9 @@
           <small>{{ date(row.created) }}</small>
         </template>
       </el-table-column>
-      <el-table-column label="医学条件 / 病历版本" min-width="165" show-overflow-tooltip>
-        <template #default="{ row }">{{ conditions(row.policy) }}<small v-if="row.rid">{{ versionLabel(row) }}</small></template>
+      <el-table-column label="医学条件 / 授权范围" min-width="165" show-overflow-tooltip>
+        <template #default="{ row }">{{ conditions(row.policy) }}<small v-if="row.cutoff">归档截至 {{ formatDateTime(row.cutoff) }}</small>
+          <small v-else-if="row.rid">{{ versionLabel(row) }}</small></template>
       </el-table-column>
       <el-table-column label="有效期至" min-width="143">
         <template #default="{ row }">
@@ -81,7 +82,7 @@
             <el-button link type="danger" :disabled="busy" @click="change(row, 'REJECT')">拒绝</el-button>
           </template>
           <template v-else-if="row.status === 'ACTIVE'">
-            <el-button v-if="!patient || row.self" link type="primary" :disabled="busy" @click="read(row)">解密查看</el-button>
+            <el-button v-if="!patient || row.self" link type="primary" :disabled="busy" @click="read(row)">{{ row.cutoff ? '筛选报告' : '解密查看' }}</el-button>
             <el-button v-if="patient" link type="danger" :disabled="busy" @click="change(row, 'REVOKE')">撤销</el-button>
           </template>
           <span v-else>—</span>
@@ -89,6 +90,28 @@
       </el-table-column>
     </CollectionTable>
     <ArchiveDialog ref="editor" :data="data" @saved="saved" />
+    <el-dialog v-model="showMatches" title="符合授权条件的报告" width="min(790px, 94vw)" append-to-body destroy-on-close
+               @closed="matches = []">
+      <p class="archive-info">{{ selectedGrant.patient }} · 归档截至 {{ formatDateTime(selectedGrant.cutoff) }}</p>
+      <el-table :data="matches" row-key="rid" max-height="360" empty-text="没有符合本次授权的有效报告">
+        <el-table-column label="报告号 / 版本" min-width="145">
+          <template #default="{ row }">{{ row.reportNo }} · 第 {{ row.version }} 版</template>
+        </el-table-column>
+        <el-table-column label="来源医院" prop="hospital" min-width="160" />
+        <el-table-column label="归档时间" min-width="168">
+          <template #default="{ row }">{{ formatDateTime(row.archived) }}</template>
+        </el-table-column>
+        <el-table-column label="操作" width="106">
+          <template #default="{ row }">
+            <el-button type="primary" link :disabled="busy || row.used" @click="readSelected(row)">{{ row.used ? '已使用' : '解密查看' }}</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+      <template #footer>
+        <el-button :disabled="busy" @click="read(selectedGrant)">重新筛选</el-button>
+        <el-button type="primary" @click="showMatches = false">关闭清单</el-button>
+      </template>
+    </el-dialog>
     <ReportPreview ref="preview" />
   </div>
 </template>
@@ -115,6 +138,7 @@ const records = library || route.name === 'PatientRecords'
 const data = ref({ records: [], grants: [], hospitals: [], dictionary: [] })
 const loading = ref(true), error = ref(''), busy = ref(false), editor = ref(), preview = ref()
 const search = ref(''), filter = ref('all')
+const showMatches = ref(false), matches = ref([]), selectedGrant = ref({})
 const states = { PENDING: '待确认', ACTIVE: '已授权', REVOKED: '已撤销', REJECTED: '已拒绝', EXPIRED: '已过期' }
 const pending = computed(() => data.value.grants.filter(g => g.status === 'PENDING').length)
 const filters = computed(() => [
@@ -164,11 +188,25 @@ function change(row, op) {
 async function openRecord(row) {
   const wait = ElMessage({ message: '正在核验授权并解密病历…', duration: 0, type: 'info' })
   try {
-    const report = await archiveDesktop('read', { cid: row.cid, rid: row.rid })
+    const report = await archiveDesktop('read', { cid: row.cid, rid: row.rid, ticket: row.ticket })
     if (preview.value) preview.value.show(report)
   } finally { wait.close() }
 }
-function read(row) { perform(() => openRecord(row)) }
+function read(row) {
+  perform(async () => {
+    if (!row.cutoff) return openRecord(row)
+    matches.value = []
+    selectedGrant.value = row
+    matches.value = await archiveDesktop('screen', { cid: row.cid })
+    showMatches.value = true
+  })
+}
+function readSelected(row) {
+  perform(async () => {
+    row.used = true
+    await openRecord(row)
+  })
+}
 function readOwn(row) {
   perform(async () => {
     let grant = data.value.grants.find(g => g.self && g.rid === row.rid && g.status === 'ACTIVE' && g.expires > Date.now())

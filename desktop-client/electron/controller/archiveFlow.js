@@ -30,15 +30,24 @@ export function createArchiveFlow(post, command) {
         },
         async authorize(form, identity) {
             const data = await post({ ...form, op: 'FORM' })
-            if (data.grant.rid !== form.rid || (data.grant.ref || '') !== (form.ref || ''))
+            if (data.grant.rid !== form.rid || data.grant.cutoff !== form.cutoff ||
+                (data.grant.ref || '') !== (form.ref || ''))
                 throw new Error('请重新确认报告版本和授权申请')
             const seed = await identity(data.grant.patient)
             const consent = await rpc('consent', { ...data, seed })
             return post({ op: 'AUTHORIZE', consent })
         },
-        async open({ cid, rid }) {
+        async screen({ cid }) {
+            const { key, session, items } = await post({ cid, op: 'SCREEN' })
+            return items.map(({ rid, pin, q, archived, reportNo, version, hospital }) => {
+                if (q.cid !== cid || q.rid !== rid || q.archived !== archived || q.session !== session)
+                    throw new Error('请重新获取报告清单')
+                return { cid, rid, archived, reportNo, version, hospital, context: { key, session, pin, q } }
+            })
+        },
+        async open({ cid, rid, context: selected }) {
             const ref = { cid, rid }
-            const context = await post({ ...ref, op: 'MATCH' })
+            const context = selected || await post({ ...ref, op: 'MATCH' })
             if (context.q.cid !== cid || context.q.rid !== rid) throw new Error('病历版本或授权不符')
             const proof = await rpc('prove', context)
             const { pack, partial } = await post({ ...ref, op: 'TRANSFORM', proof, nonce: context.q.nonce })

@@ -26,6 +26,7 @@ contextBridge.exposeInMainWorld('fileAPI', {
 contextBridge.exposeInMainWorld('archiveAPI', {
     store: (login, form) => ipcRenderer.invoke('archive-store', login, form),
     authorize: (login, form) => ipcRenderer.invoke('archive-authorize', login, form),
+    screen: (login, ref) => ipcRenderer.invoke('archive-screen', login, ref),
     read: (login, ref) => ipcRenderer.invoke('archive-read', login, ref),
     save: (login, id) => ipcRenderer.invoke('archive-save', login, id),
     close: (login, id) => ipcRenderer.invoke('archive-close', login, id)

@@ -24,12 +24,22 @@
             <strong>{{ target.recipient }} 申请调阅</strong>
             <p>{{ target.policy.map(group => group.join(' 或 ')).join('，且 ') }}</p><p>有效期至 {{ formatDateTime(target.expires) }}</p>
           </div>
-          <el-form-item label="选择病历版本" required>
+          <el-form-item label="授权范围" required>
+            <el-radio-group v-model="range">
+              <el-radio-button :value="false">单份报告</el-radio-button>
+              <el-radio-button :value="true">按条件筛选多份报告</el-radio-button>
+            </el-radio-group>
+          </el-form-item>
+          <el-form-item v-if="range" label="归档截止时间（含该时刻）" required>
+            <el-date-picker v-model="cutoff" type="datetime" :clearable="false" :disabled-date="future"
+                            placeholder="选择归档截止时间" format="YYYY-MM-DD HH:mm:ss" />
+          </el-form-item>
+          <el-form-item v-else label="选择病历版本" required>
             <el-select v-model="form.rid" filterable placeholder="选择一份已归档的病历" @change="selectRecord">
               <el-option v-for="r in data.records" :key="r.rid" :label="r.hospital + ' / ' + r.reportNo + ' / 第 ' + r.version + ' 版'" :value="r.rid" />
             </el-select>
           </el-form-item>
-          <p v-if="record" class="detail">{{ record.labels.join('，') }}</p>
+          <p v-if="record && !range" class="detail">{{ record.labels.join('，') }}</p>
         </template>
         <template v-if="mode !== 'approve'">
           <el-form-item :label="mode === 'store' ? '医学属性' : '调阅条件'" required>
@@ -45,8 +55,16 @@
             </el-form-item>
           </template>
         </template>
-        <el-alert v-if="patient && record && !satisfies" title="这份报告不满足所选条件，请重新选择。" type="warning" :closable="false" />
-        <p v-if="patient" class="signature-note">签署后只对所选版本生效。首次签署会将患者签名密钥保存在本机，请妥善保管。</p>
+        <template v-if="patient && range">
+          <el-alert v-if="!validTime" type="warning" title="请选择不晚于当前时间的归档截止时间。" :closable="false" />
+          <section v-else class="scope-summary">
+            <strong>当前符合条件的报告共 {{ hits.length }} 份</strong>
+            <div v-for="r in hits" :key="r.rid">{{ r.reportNo }} · 第 {{ r.version }} 版 · {{ r.hospital }}</div>
+            <small>仅包括截止时刻前（含）已归档且仍有效的报告。旧格式病历请单独授权。</small>
+          </section>
+        </template>
+        <el-alert v-else-if="patient && record && !satisfies" title="这份报告不满足所选条件，请重新选择。" type="warning" :closable="false" />
+        <p v-if="patient" class="signature-note">首次签署会将患者签名密钥保存在本机，请妥善保管。</p>
       </template>
       <div class="buttons">
         <el-button @click="dialog = false">取消</el-button>
@@ -76,20 +94,29 @@ const locked = computed(() => {
   return props.data.dictionary.length ? '' : '请联系 TA 先维护医学属性字典。'
 })
 const record = computed(() => props.data.records.find(r => r.rid === form.value.rid))
-const satisfies = computed(() => {
-  if (!record.value) return false
-  const groups = mode.value === 'approve' ? target.value.policy : Object.values(form.value.labels.reduce((map, label) => {
+const range = ref(false), cutoff = ref(null)
+const future = day => day.getTime() > Date.now()
+const validTime = computed(() => cutoff.value && !future(cutoff.value))
+const groups = computed(() => {
+  if (mode.value === 'approve') return target.value.policy
+  const names = new Map()
+  for (const label of form.value.labels || []) {
     const key = label.split('=')[0]
-    if (!map[key]) map[key] = []
-    map[key].push(label)
-    return map
-  }, {}))
-  return groups.length > 0 && groups.every(group => group.some(label => record.value.labels.includes(label)))
+    if (!names.has(key)) names.set(key, [])
+    names.get(key).push(label)
+  }
+  return [...names.values()]
 })
+const matches = row => groups.value.length > 0 && groups.value.every(g => g.some(item => row.labels.includes(item)))
+const hits = computed(() => props.data.records.filter(r => r.archived && r.archived <= cutoff.value?.getTime()
+    && !r.superseded && matches(r)))
+const satisfies = computed(() => range.value ? validTime.value && hits.value.length > 0 : record.value && matches(record.value))
 function selectRecord() {
   if (mode.value === 'give') form.value.labels = [...(record.value?.labels || [])]
 }
 function start(action, row) {
+  range.value = false
+  cutoff.value = new Date()
   mode.value = action
   target.value = row
   form.value = { patient: '', hospital: props.data.hospitals[0]?.id, reportNo: '', version: 1, labels: [], days: 7 }
@@ -115,7 +142,12 @@ async function submit() {
       await archiveRequest('REQUEST', f)
       ElMessage.success('申请已发送，等待患者确认')
     } else {
-      await archiveDesktop('authorize', f)
+      const authorization = { ...f }
+      if (range.value) {
+        delete authorization.rid
+        authorization.cutoff = cutoff.value.getTime()
+      }
+      await archiveDesktop('authorize', authorization)
       ElMessage.success('已签署授权')
     }
     dialog.value = false
@@ -127,6 +159,10 @@ defineExpose({ start })
 </script>
 
 <style scoped>
+.scope-summary { max-height: 126px; overflow-y: auto; padding: 12px 16px; border-radius: 8px;
+  background: var(--el-color-success-light-9); color: var(--ink); font-size: 13px; line-height: 1.7; }
+.scope-summary strong { color: var(--green-strong); }
+.scope-summary small { color: var(--muted); font-size: 12px; }
 .signature-note, .detail { font-size: 13px; line-height: 1.65; color: var(--muted); }
 .pair { display: grid; grid-template-columns: minmax(0, 1fr) 140px; gap: 14px; }
 .pair .el-input-number { width: 100%; }

@@ -55,8 +55,35 @@ function clear() {
     }
 }
 
-async function read(login, ref) {
-    const { name, bytes } = await flow(login).open(ref)
+// 每份报告仅保留一次独立核验所需的上下文，渲染进程只接收清单与临时索引。
+const selections = new Map()
+let selectionTimer
+function clearSelections() {
+    clearTimeout(selectionTimer)
+    selections.clear()
+}
+async function screen(login, { cid }) {
+    const matches = await flow(login).screen({ cid })
+    clearSelections()
+    selectionTimer = setTimeout(clearSelections, 60000)
+    const owner = fingerprint(login)
+    return matches.map(({ context, ...report }) => {
+        const ticket = randomUUID()
+        selections.set(ticket, { owner, context })
+        return { ...report, ticket }
+    })
+}
+
+async function read(login, { cid, rid, ticket }) {
+    let context
+    if (ticket) {
+        const match = selections.get(ticket)
+        if (!match || match.owner !== fingerprint(login) || match.context.q.expires <= Date.now())
+            throw new Error('清单已过期，请重新筛选报告')
+        selections.delete(ticket)
+        context = match.context
+    }
+    const { name, bytes } = await flow(login).open({ cid, rid, context })
     clear()
     const id = randomUUID()
     opened = { name, bytes, id, owner: fingerprint(login), timer: setTimeout(clear, 300000) }
@@ -77,7 +104,7 @@ async function save(login, id) {
 
 export function registerArchive() {
     const actions = {
-        store, read, save,
+        store, screen, read, save,
         authorize: (login, form) => flow(login).authorize(form, signingSeed),
         close: (login, id) => { if (opened?.id === id && opened?.owner === fingerprint(login)) clear() },
     }
@@ -86,4 +113,5 @@ export function registerArchive() {
         return fn(login, data)
     })
     app.on('before-quit', clear)
+    app.on('before-quit', clearSelections)
 }
