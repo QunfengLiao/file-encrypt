@@ -86,6 +86,13 @@ try {
     Expect "SELECT GROUP_CONCAT(column_name ORDER BY seq_in_index) FROM information_schema.statistics WHERE table_schema='cloud' AND table_name='ml_cloud_open_history' AND index_name='ix_open_code_scheme'" 'share_code,scheme_type'
     Write-Host 'PASS existing cloud history gains the lookup index and retains its receipt'
 
+    Sql "ALTER TABLE fresh.ml_archive_record DROP COLUMN archived_ms; ALTER TABLE fresh.ml_archive_consent DROP CHECK ck_archive_target, DROP COLUMN cutoff_ms, ADD CHECK (status <> 'ACTIVE' OR (rid IS NOT NULL AND cid IS NOT NULL AND registration IS NOT NULL AND consent IS NOT NULL));"
+    Sql "INSERT INTO fresh.ml_archive_record (rid,doctor_id,patient_id,hospital_id,report_no,version_no,labels,pin) VALUES ('legacy',1,2,3,'legacy',1,JSON_ARRAY(),JSON_OBJECT()); INSERT INTO fresh.ml_archive_consent(ref,patient_id,recipient_id,rid,policy,status,cid,consent,registration,expires) VALUES ('legacy',2,1,'legacy',JSON_ARRAY(),'ACTIVE','old',JSON_OBJECT(),JSON_OBJECT(),1);"
+    Install 'fresh' 'cloud'
+    Install 'fresh' 'cloud'
+    Expect "SELECT COUNT(*) FROM fresh.ml_archive_consent c JOIN fresh.ml_archive_record r ON r.rid=c.rid WHERE c.cid='old' AND c.cutoff_ms IS NULL AND r.archived_ms IS NULL" 1
+    Write-Host 'PASS previous single-report records, grants and ciphertext links survive the range upgrade'
+
     $tables = @(Sql "SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA='fresh' AND TABLE_NAME NOT IN ('ml_key_version','ml_clinical_record','ml_privacy_grant','ml_appointment_request','ml_archive_identity','ml_archive_record','ml_archive_consent')")
     Sql 'CREATE DATABASE previous_install; CREATE DATABASE upgraded;'
     foreach ($name in $tables) {

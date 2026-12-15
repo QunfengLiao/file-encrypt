@@ -110,13 +110,32 @@ Invoke-SchemaSql "CREATE DATABASE $stage CHARACTER SET utf8mb4 COLLATE utf8mb4_b
 try {
     $allDdl = (@($localDdl.Values) + @($cloudDdl.Values)) -join [Environment]::NewLine
     Invoke-SchemaSql "USE $stage; $allDdl"
+    # Only accept the two known pre-range layouts. Never infer a cutoff for existing single-report grants.
+    $legacyCheck = "CHECK (status <> 'ACTIVE' OR (rid IS NOT NULL AND cid IS NOT NULL AND registration IS NOT NULL AND consent IS NOT NULL))"
+    $oldDdl = $localDdl.ml_archive_consent.Replace('ml_archive_consent','old_consent') -replace '(?m)^.*cutoff_ms. BIGINT NULL,\r?\n','' -replace '(?m)^  CONSTRAINT .ck_archive_target.*$', $legacyCheck
+    Invoke-SchemaSql "USE $stage; CREATE TABLE old_record LIKE ml_archive_record; ALTER TABLE old_record DROP COLUMN archived_ms; $oldDdl"
     $shapes = Get-TableShapes $stageName
+    $upgrade = @()
     foreach ($database in $TargetDatabase,$CloudDatabase) {
         $existing = Get-TableShapes $database
         foreach ($name in $existing.Keys) {
             if ($name -ne 'ml_privacy_audit_log' -and $shapes[$name] -cne $existing[$name]) {
-                throw "Incompatible table $database.$name. Existing data was preserved."
+                if ($database -eq $TargetDatabase -and $name -eq 'ml_archive_record' -and $existing[$name] -ceq $shapes.old_record) {
+                    $upgrade += "ALTER TABLE $target.ml_archive_record ADD archived_ms BIGINT NULL;"
+                } elseif ($database -eq $TargetDatabase -and $name -eq 'ml_archive_consent' -and $existing[$name] -ceq $shapes.old_consent) {
+                    $check = Invoke-SchemaSql "SELECT CONSTRAINT_NAME FROM information_schema.CHECK_CONSTRAINTS WHERE CONSTRAINT_SCHEMA='$TargetDatabase' AND CONSTRAINT_NAME LIKE 'ml_archive_consent_%' AND CHECK_CLAUSE LIKE '%registration%';"
+                    if (!$check -or $check -notmatch '^ml_archive_consent_chk_[0-9]+$') { throw 'Unexpected archive consent constraint.' }
+                    $updatedCheck = [regex]::Match($localDdl.ml_archive_consent, '(?m)^  CONSTRAINT .ck_archive_target.*$').Value.Trim()
+                    $upgrade += "ALTER TABLE $target.ml_archive_consent DROP CHECK $check, ADD cutoff_ms BIGINT NULL, ADD $updatedCheck;"
+                } else { throw "Incompatible table $database.$name. Existing data was preserved." }
             }
+        }
+    }
+    foreach ($sql in $upgrade) { Invoke-SchemaSql $sql }
+    if ($upgrade.Count) {
+        $after = Get-TableShapes $TargetDatabase
+        foreach ($name in 'ml_archive_record','ml_archive_consent') {
+            if ($after[$name] -and $after[$name] -cne $shapes[$name]) { throw "Unexpected shape after upgrading $name" }
         }
     }
     if ($sources.Count) {

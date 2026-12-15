@@ -252,6 +252,7 @@ CREATE TABLE `ml_archive_record` (
   `labels` JSON NOT NULL,
   `pin` JSON NULL,
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `archived_ms` BIGINT NULL,
   PRIMARY KEY (`rid`),
   UNIQUE KEY `uk_archive_version` (`hospital_id`,`report_no`,`version_no`),
   KEY `ix_archive_patient` (`patient_id`,`created_at`),
@@ -272,10 +273,11 @@ CREATE TABLE `ml_archive_consent` (
   `expires` BIGINT NOT NULL,
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `last_opened` DATETIME NULL,
+  `cutoff_ms` BIGINT NULL,
   PRIMARY KEY (`ref`),
   UNIQUE KEY `uk_archive_cid` (`cid`),
   KEY `ix_archive_grantor` (`patient_id`,`created_at`),
   KEY `ix_archive_recipient` (`recipient_id`,`created_at`),
   CHECK (`status` IN ('PENDING','ACTIVE','REJECTED','REVOKED')),
-  CHECK (`status` <> 'ACTIVE' OR (`rid` IS NOT NULL AND `cid` IS NOT NULL AND `registration` IS NOT NULL AND `consent` IS NOT NULL))
+  CONSTRAINT `ck_archive_target` CHECK (`status` <> 'ACTIVE' OR (((`rid` IS NOT NULL) <> (`cutoff_ms` IS NOT NULL)) AND `cid` IS NOT NULL AND `registration` IS NOT NULL AND `consent` IS NOT NULL))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
