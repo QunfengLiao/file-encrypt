@@ -39,6 +39,7 @@ test('安装版独立加载登录页并调用随包的两种密码程序', { tim
     await page.locator('#login-password').waitFor()
     await page.waitForFunction(() => document.querySelector('.workspace-brand__seal')?.naturalWidth > 0)
     assert.equal(await page.locator('.login-demo-accounts').count(), 0)
+    assert.equal(await page.evaluate(() => typeof window.archiveAPI?.screen), 'function')
     assert.ok(await page.evaluate(async () => {
         document.cookie = 'test_session=1; path=/'
         return document.cookie.includes('test_session=1') && await window.rememberedLoginAPI.load() === null
@@ -55,4 +56,13 @@ test('安装版独立加载登录页并调用随包的两种密码程序', { tim
     assert.deepEqual(await readFile(input + '.out'), content)
     assert.equal(result.digest, createHash('sha256').update(content).digest('hex'))
     assert.deepEqual(await readFile(result.params), await readFile(new URL('../electron/res/pairingParameters.properties', import.meta.url)))
+
+    // 使用安装包自身的运行时与 JAR 验证 KP-ABE，避免误用构建机上的工具。
+    const testEnv = { ...process.env, MEDILINK_S1_JAVA_HOME: path.join(resources, 'runtime'),
+        MEDILINK_S1_JAR: path.join(resources, 'medilink-cpabe-s1.jar') }
+    // 独立运行协议测试，避免子进程继承 node:test 上下文而跳过执行。
+    delete testEnv.NODE_TEST_CONTEXT
+    execFileSync(process.execPath, [require.resolve('../../scripts/test-scheme-two.mjs')], {
+        env: testEnv, stdio: 'inherit', timeout: 60000,
+    })
 })

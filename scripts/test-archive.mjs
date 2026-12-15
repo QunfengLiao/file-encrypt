@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { randomBytes, randomUUID } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
-import { readFile, rm } from 'node:fs/promises'
+import { readFile, rm, writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
 import { createHospitalApprover, createTestDoctor, findMember } from './medical-demo/hospital-approver.mjs'
@@ -81,6 +81,12 @@ test('院端、医疗云、归档医生、患者和接诊医生完成双向授�
     assert.ok(data.dictionary.includes(labels[0]))
     const info = { hospital, reportNo: 'KP-' + randomUUID(), patient, version: 1, labels }
     const original = Buffer.from('医联模拟报告\n心电图记录\n', 'utf8'), name = '合成心电图.txt'
+    if (process.env.MEDILINK_ARCHIVE_RANGE === '1') {
+        const { exerciseRange } = await import('./medical-demo/archive-range.mjs')
+        await exerciseRange({ t, api, admin, attrs, patient, password, reader, origin, enrollPatient, owner, doctor,
+            hospital, store, grant, open, rpc, post })
+        return
+    }
     if (process.env.MEDILINK_ARCHIVE_UI === '1') {
         const { desktop } = await import('./medical-demo/archive-ui.mjs')
         await desktop({ origin, reader, patient, password, name, original })
@@ -127,6 +133,23 @@ test('院端、医疗云、归档医生、患者和接诊医生完成双向授�
     const newVersion = await grant.authorize({ rid: v2.rid, recipient: reader.username, labels, days }, sign)
     const recovered = await open.open(newVersion)
     assert.ok(recovered.bytes.equals(largest), '8 MB 版本须完整恢复')
+    if (process.env.MEDILINK_SINGLE_REPORT) {
+        // 前两次完整恢复已分别预热。每轮交换大小附件顺序，计时截止至解包完成。
+        const samples = ['round,order,original_bytes,open_ms,byte_equal']
+        const versions = [[approved, original], [newVersion, largest]]
+        for (let round = 1; round <= 10; round++) {
+            for (const [order, [authorization, bytes]] of versions.entries()) {
+                const start = performance.now()
+                const result = await open.open(authorization)
+                const elapsed = performance.now() - start
+                assert.ok(result.bytes.equals(bytes))
+                samples.push([round, order + 1, bytes.length, elapsed.toFixed(4), 1].join(','))
+            }
+            versions.reverse()
+        }
+        await writeFile(process.env.MEDILINK_SINGLE_REPORT, samples.join('\n') + '\n', 'utf8')
+        t.diagnostic('单份授权，两个版本各预热 1 轮、再实测 10 轮，全部逐字节一致')
+    }
     await assert.rejects(store.open(approved))
     await assert.rejects(grant.open(approved))
     const direct = await grant.authorize({ rid, recipient: reader.username, labels, days }, sign)
