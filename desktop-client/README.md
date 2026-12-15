@@ -24,7 +24,7 @@
 
 ### 2.1 病例资料库
 
-默认的「归档病历」供在岗医生上传已关联患者账号的病历，另有「共享转诊病历」入口。「授权调阅」供医生申请和打开获准的版本。患者登录后进入「我的病历」，可查看本人报告或选择医生授权，在「授权管理」中审核、拒绝或撤销。
+默认的「归档病历」供在岗医生上传已关联患者账号的病历，另有「共享转诊病历」入口。患者登录后进入「我的病历」，可以自阅、主动授权，或在「授权管理」中审核、拒绝、撤销授权。两种签署入口都可选择「单份报告」或「按条件筛选多份报告」。医生在「授权调阅」中直接打开单份，或先点「筛选报告」再逐份打开。清单失效后可以重新筛选。
 
 归档、签署和调阅须在桌面端完成。[主进程](electron/controller/ArchiveController.js)管理文件、患者签名密钥和限时预览，[调阅流程](electron/controller/archiveFlow.js)连接院端和本机密码工具。参见[本机演示](../LOCAL-RUN.md#archive)。
 
@@ -131,7 +131,7 @@ npm start
 <a id="desktop-release"></a>
 ### 5.4 安装版与三平台构建
 
-[下载桌面客户端](https://github.com/QunfengLiao/file-encrypt/releases)。安装版从本地加载界面，内置精简 Java 运行时、旧版文件加密工具和方案一客户端。使用者无需运行 Vite 或另装 Java。登录和业务操作仍依赖院端 `127.0.0.1:8082` 和云端 `127.0.0.1:8083`，服务与数据库请按[本地运行说明](../LOCAL-RUN.md)单独准备。已有演示环境可用 `scripts/start-local.ps1 -NoDesktop` 启动配套服务。
+[下载桌面客户端](https://github.com/QunfengLiao/file-encrypt/releases)。安装版从本地加载界面，内置精简 Java 运行时、旧版文件加密工具和 CP-ABE、KP-ABE 共用的密码工具。客户端无需 Vite 或单独安装 Java。请按[本地运行说明](../LOCAL-RUN.md#archive)准备同版本的院端 `127.0.0.1:8082`、医疗云 `127.0.0.1:8083` 和数据库。患者签名依赖原设备的系统密钥存储。Linux 需要可用的系统密钥环。
 
 在目标平台安装 Node.js 22、Maven 和 JDK 17，从 `desktop-client/` 执行以下命令。更换 JDK 或架构后，重新执行 Maven 的 `clean package`，再打包对应的运行时。
 
@@ -141,7 +141,7 @@ mvn -f ../crypto-cli/scheme-one/pom.xml clean package
 npm run dist
 ```
 
-安装包输出到 `dist-electron/`。手动运行 [MediLink Desktop 工作流](../.github/workflows/desktop-release.yml)可分别生成 Windows x64 EXE、macOS Apple Silicon 和 Intel DMG、Linux x64 AppImage。工作流逐个平台验证登录页、刷新、文件加解密和病历摘要，检查通过后才保留构建产物。发布者核对提交、版本与校验和后再发布 GitHub Release。
+安装包输出到 `dist-electron/`。手动运行 [MediLink Desktop 工作流](../.github/workflows/desktop-release.yml)可分别生成 Windows x64 EXE、macOS Apple Silicon 和 Intel DMG、Linux x64 AppImage。工作流逐个平台验证登录页、刷新、文件加解密、病历摘要及归档接口，并在随包 Java 运行时上执行 [KP-ABE 协议测试](../scripts/test-scheme-two.mjs)。连接双服务的[桌面验收](../specs/002-kpabe-archive/e_test-report.md#range-check)单独执行。
 
 当前未配置 Windows 发布者证书和 Apple Developer ID。macOS 包使用本地临时签名，未经 Apple 公证。Linux 下载后请给 AppImage 添加可执行权限。
 

@@ -2,6 +2,67 @@
 
 [功能索引](../README.md)  /  [现状调研](a_research.md) → [需求规格](b_spec.md) → [实施方案](c_plan.md) → [任务清单](d_tasks.md) → **测试报告** → [审查报告](f_review.md)
 
+<a id="range-check"></a>
+## 2026-12-15 发布前复核
+
+Windows 本机运行院端、医疗云和两库，使用两家模拟医院、临时账号与合成病历。下列结果按[验收标准](b_spec.md#acceptance)记录。
+
+| 场景 | 实测结果 |
+| --- | --- |
+| [范围授权](../../scripts/medical-demo/archive-range.mjs) | 8 份报告中有 4 份候选，命中心电图第 2 版与截止时刻归档的心脏超声。两份报告的来源医院不同，文件名和内容均与原件一致。 |
+| 状态变更 | 没有符合条件的报告时返回空清单。部分解密后撤销会阻止交付，另一份授权仍可用。截止后归档第 3 版，旧清单无法打开第 2 版，重新筛选只剩超声。 |
+| [单份授权](../../scripts/test-archive.mjs) | 复测原件恢复、8 MiB 上限、拒绝、授权到期、任职失效和重复审批。 |
+| [Electron 交互](../../scripts/medical-demo/archive-ui.mjs) | 开发版与本机打包后的 Windows 客户端均通过。患者本人可自阅。对单份和多份分别操作患者主动授权及医生申请后患者审批。两个接收人均能打开获准的报告，另存原件与上传内容逐字节一致。 |
+| [数据库升级](../../scripts/test-privacy-schema.ps1) | 独立 MySQL 实例 7 组检查通过，覆盖旧单份记录、授权和密文链接保留，重复执行不扩大授权。 |
+| [安装版检查](../../desktop-client/tests/packaged.electron.mjs) | 本机打包版通过登录页加载和刷新、归档接口检查、文件加解密及转诊报告摘要。另用包内 Java 和 JAR 运行方案二协议测试，确认签名、转换及正文恢复。 |
+
+复测时 Windows 保留了端口 3000，开发版临时将测试窗口的请求转到本机 Vite 端口 15173。安装版直接加载包内页面。院端和医疗云使用 8082 与 8083，服务端构建跳过 Maven 单元测试。本机结果不涵盖跨主机部署或其他操作系统与双服务的完整联调。
+
+### 复测安装版
+
+先按[本地运行说明](../../LOCAL-RUN.md#archive)启动同版本的院端和医疗云，准备演示账号。按[构建说明](../../desktop-client/README.md#desktop-release)打包，准备 Playwright 或设置 `MEDILINK_PLAYWRIGHT_PATH`。在仓库根目录执行以下示例，安装路径可替换为实际的客户端可执行文件。保持两轮桌面测试串行。
+
+```powershell
+$env:MEDILINK_PACKAGED_EXE = (Resolve-Path 'desktop-client/dist-electron/win-unpacked/MediLink.exe').Path
+try {
+    node --test desktop-client/tests/packaged.electron.mjs
+    $env:MEDILINK_ARCHIVE_UI = '1'
+    Remove-Item Env:MEDILINK_ARCHIVE_RANGE -ErrorAction SilentlyContinue
+    node --test scripts/test-archive.mjs
+    $env:MEDILINK_ARCHIVE_RANGE = '1'
+    node --test scripts/test-archive.mjs
+} finally {
+    Remove-Item Env:MEDILINK_ARCHIVE_RANGE, Env:MEDILINK_ARCHIVE_UI, Env:MEDILINK_PACKAGED_EXE -ErrorAction SilentlyContinue
+}
+```
+
+## 2026-12-14 范围授权与单份调阅复测
+
+在 Windows 本机启动院端、医疗云、密码程序和 Electron，使用两家模拟医院及临时账号。两次归档截止时间相同的签署分别走申请审批、主动授权。两条路径都从 8 份合成报告中选出心电图第 2 版和恰在截止时刻归档的心脏超声。另一名患者、旧版和两份晚归档的报告不进入候选。胃镜和冠脉造影不满足医学条件。两份文件逐字节恢复。
+
+部分解密后撤销会阻止该授权交付，另一份授权仍有效。清单生成后归档心电图第 3 版，原清单的第 2 版调阅被拒绝，重新筛选仅得到超声报告。另测空清单。两种模式的桌面实测均通过，单份授权还复测了 8 MiB 原件、授权过期和任职失效。迁移测试覆盖保留既有授权、密文链接及重复执行。原有转诊、普通共享和旧密文下载检查通过。
+
+沿用下节的本机环境。以下命令在仓库根目录分次执行，各轮使用临时用户，结束后清理本次新增记录。计时输出仅在设置相应环境变量时生成，请选择新的输出目录。范围计时的每个规模有 2 份命中，预热 1 轮、正式计时 10 轮。调阅单份时交替处理两个版本，每个版本预热 1 次、实测 10 次。
+
+```powershell
+$dest = Join-Path $env:TEMP ('medilink-check-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
+New-Item -ItemType Directory -Path $dest | Out-Null
+$env:MEDILINK_SINGLE_REPORT = Join-Path $dest 'single_timings.csv'
+node --test scripts/test-archive.mjs
+Remove-Item Env:MEDILINK_SINGLE_REPORT
+$env:MEDILINK_ARCHIVE_RANGE = '1'
+$env:MEDILINK_SCOPE_REPORT = Join-Path $dest 'range_timings.csv'
+node --test scripts/test-archive.mjs
+Remove-Item Env:MEDILINK_SCOPE_REPORT
+$env:MEDILINK_ARCHIVE_UI = '1'
+node --test scripts/test-archive.mjs
+Remove-Item Env:MEDILINK_ARCHIVE_RANGE
+node --test scripts/test-archive.mjs
+Remove-Item Env:MEDILINK_ARCHIVE_UI
+```
+
+范围截图见本机 `.local/ui-preview/archive-range/`。场景和逐字节断言见[范围测试](../../scripts/medical-demo/archive-range.mjs)及[桌面测试](../../scripts/medical-demo/archive-ui.mjs)。此轮未测多机网络及多副本部署。
+
 ## 2026-12-13 本机验收
 
 在 Windows 上从 `main` 的 `378c894` 创建 `feat/kpabe_design`。使用本地院端、医疗云、两个 MySQL 库、Redis、RocketMQ、Vite 和 Electron。测试仅使用合成病历。演示步骤见[本地运行](../../LOCAL-RUN.md#archive)，已知限制见[审查记录](f_review.md)。
