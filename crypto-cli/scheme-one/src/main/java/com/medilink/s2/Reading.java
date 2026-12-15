@@ -27,8 +27,13 @@ final class Reading {
         validate(pin, pack);
         verify(s(pin, "ta"), frame("registration", reg), s(registration, "signature"));
         current(reg);
-        same(reg, pin, "shortHash", "rid");
-        same(reg, in, "uid", "cid", "rid");
+        same(reg, in, "uid", "cid");
+        same(pin, in, "rid");
+        boolean range = reg.has("cutoff");
+        if (range) {
+            same(reg, pin, "scope");
+            check(in.get("archived").getAsLong() > 0 && in.get("archived").getAsLong() <= reg.get("cutoff").getAsLong());
+        } else same(reg, pin, "shortHash", "rid");
         JsonArray rows = array(reg, "rows");
         List<BigInteger[]> selected = new ArrayList<>();
         List<Integer> positions = new ArrayList<>(), rowIds = new ArrayList<>();
@@ -36,6 +41,7 @@ final class Reading {
             JsonObject row = rows.get(i).getAsJsonObject();
             int pos = Locator.find(full, s(row, "q"));
             if (pos == -1) continue;
+            if (range && positions.contains(pos)) return obj("matched", false);
             check(!positions.contains(pos));
             positions.add(pos);
             rowIds.add(i);
@@ -45,6 +51,7 @@ final class Reading {
             selected.add(numbers);
         }
         BigInteger[] weights = Policy.solve(selected, false);
+        if (range && weights == null) return obj("matched", false);
         check(weights != null);
         JsonArray terms = new JsonArray();
         for (int i = 0; i < weights.length; i++) if (weights[i].signum() != 0)
@@ -52,6 +59,10 @@ final class Reading {
         JsonObject q = obj("uid", in.get("uid"), "cid", in.get("cid"), "rid", in.get("rid"),
                 "session", in.get("session"), "shortHash", pin.get("shortHash"), "nonce", encode(random(32)),
                 "expires", Math.min(reg.get("expires").getAsLong(), System.currentTimeMillis() + 60000));
+        if (range) {
+            q.add("scope", reg.get("scope"));
+            q.add("archived", in.get("archived"));
+        }
         return obj("q", q, "terms", terms);
     }
 
@@ -62,7 +73,12 @@ final class Reading {
     private static BigInteger privateKey(JsonObject in) {
         JsonObject key = child(in, "key"), pin = child(in, "pin"), q = child(in, "q");
         current(q);
-        same(q, key, "cid", "uid", "rid");
+        same(q, key, "cid", "uid");
+        if (key.has("cutoff")) {
+            same(q, key, "scope");
+            same(q, pin, "scope");
+            check(q.get("archived").getAsLong() > 0 && q.get("archived").getAsLong() <= key.get("cutoff").getAsLong());
+        } else same(q, key, "rid");
         same(q, pin, "shortHash", "rid");
         same(q, in, "session");
         BigInteger z = read(s(key, "z"));
@@ -81,7 +97,15 @@ final class Reading {
         JsonObject q = child(in, "q"), proof = child(in, "proof"), reg = child(in, "reg"), pin = child(in, "pin");
         current(q);
         current(reg);
-        same(q, reg, "cid", "uid", "rid", "shortHash");
+        same(q, reg, "cid", "uid");
+        same(q, pin, "rid", "shortHash");
+        JsonObject full = child(in, "full");
+        same(q, full, "rid");
+        if (reg.has("cutoff")) {
+            same(q, reg, "scope");
+            same(q, pin, "scope");
+            check(q.get("archived").getAsLong() <= reg.get("cutoff").getAsLong());
+        } else same(q, reg, "rid", "shortHash");
         FP12 w = gt(s(proof, "w")), y = gt(s(reg, "y"));
         check(!w.isunity() && !y.isunity());
         BigInteger c = challenge(q, s(reg, "y"), s(proof, "w"));
@@ -96,7 +120,8 @@ final class Reading {
             ci.add(g1(array(child(in, "full"), "C").get(term.get("pos").getAsInt()).getAsString()).mul(weight));
         }
         ci.neg();
-        FP12 out = triple(a, g2(s(reg, "b1")), b, g2(s(reg, "b2")), ci, g2(s(reg, "k0")));
+        JsonObject bases = reg.has("cutoff") ? full : reg;
+        FP12 out = triple(a, g2(s(bases, "b1")), b, g2(s(bases, "b2")), ci, g2(s(reg, "k0")));
         current(reg);
         return obj("out", gtText(out), "challenge", encode(random(32)),
                 "expires", Math.min(reg.get("expires").getAsLong(), System.currentTimeMillis() + 60000));

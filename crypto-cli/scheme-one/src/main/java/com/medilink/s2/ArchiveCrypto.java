@@ -54,21 +54,28 @@ public final class ArchiveCrypto {
                 "k1", encode(random(32)), "k2", encode(random(32)), "k3", encode(random(32)), "sign", seed);
     }
 
-    private static String location(JsonObject msk, String attr, String rid) {
+    // 旧密文按版本定位。新密文按患者及完整属性派生，两种格式沿用各自的发钥规则。
+    private static String location(JsonObject msk, String attr, String rid, String patient) {
+        if (patient != null) return encode(prf(s(msk, "k1"), "patient-location", patient, attr));
         return encode(prf(encode(prf(s(msk, "k1"), "tag", attr)), "version", rid));
     }
 
-    private static ECP attribute(JsonObject msk, String attr) {
-        return BLS.bls_hash_to_point(prf(s(msk, "k2"), "attribute", attr));
+    private static ECP attribute(JsonObject msk, String attr, String patient) {
+        return BLS.bls_hash_to_point(patient == null ? prf(s(msk, "k2"), "attribute", attr)
+                : prf(s(msk, "k2"), "patient-attribute", patient, attr));
+    }
+
+    private static String scope(JsonObject msk, String patient) {
+        return encode(prf(s(msk, "k1"), "archive-subject", patient));
     }
 
     static JsonObject prepare(Path dir, JsonObject in) throws IOException {
         JsonObject msk = saved(dir.resolve("authority.json"), ArchiveCrypto::setup);
         JsonArray params = new JsonArray();
-        String rid = s(in, "rid");
+        String rid = s(in, "rid"), patient = in.has("patient") ? s(in, "patient") : null;
         for (JsonElement value : array(in, "attributes")) {
             String attr = value.getAsString();
-            params.add(obj("q", location(msk, attr, rid), "point", encode(attribute(msk, attr))));
+            params.add(obj("q", location(msk, attr, rid, patient), "point", encode(attribute(msk, attr, patient))));
         }
         return obj("rid", rid, "pk", msk.get("pk"), "values", params);
     }
@@ -117,13 +124,15 @@ public final class ArchiveCrypto {
         check(decode(s(brief, "vk")).length == 32 && decode(s(brief, "bodyHash")).length == 32);
         check(decode(s(child(full, "table"), "salt")).length == 32);
         for (JsonElement cell : array(child(full, "table"), "cells")) check(decode(cell.getAsString()).length == 20);
+        String patient = in.has("patient") ? s(in, "patient") : null;
         Set<Integer> slots = new HashSet<>();
         for (JsonElement attr : array(in, "attributes"))
-            check(slots.add(Locator.find(full, location(msk, attr.getAsString(), rid))));
+            check(slots.add(Locator.find(full, location(msk, attr.getAsString(), rid, patient))));
         check(!slots.contains(-1) && slots.size() == array(full, "C").size());
         pack.addProperty("signature", sign(seed, frame("hospital", brief)));
         JsonObject pin = obj("rid", rid, "hospital", pub(seed), "ta", pk.get("ta"), "base", pk.get("base"),
                 "shortHash", shortHash(pack));
+        if (patient != null) pin.addProperty("scope", scope(msk, patient));
         validate(pin, pack);
         return obj("pin", pin, "pack", pack);
     }
@@ -146,9 +155,14 @@ public final class ArchiveCrypto {
     }
 
     static JsonObject consent(JsonObject in) {
-        JsonObject pin = child(in, "pin"), pack = child(in, "pack"), grant = child(in, "grant");
-        verifyShort(pin, pack);
-        check(s(pin, "rid").equals(s(grant, "rid")) && s(child(pack, "brief"), "hash").equals(s(grant, "hash")));
+        JsonObject grant = child(in, "grant");
+        if (grant.has("cutoff")) {
+            checkRange(grant);
+        } else {
+            JsonObject pin = child(in, "pin"), pack = child(in, "pack");
+            verifyShort(pin, pack);
+            check(s(pin, "rid").equals(s(grant, "rid")) && s(child(pack, "brief"), "hash").equals(s(grant, "hash")));
+        }
         grant.addProperty("nonce", encode(random(32)));
         String cid = digest("patient", grant);
         return obj("cid", cid, "grant", grant, "vk", pub(s(in, "seed")),
@@ -160,28 +174,46 @@ public final class ArchiveCrypto {
         return dir.resolve("keys").resolve(Base64.getUrlEncoder().withoutPadding().encodeToString(decode(cid)) + ".json");
     }
 
+    private static void checkRange(JsonObject grant) {
+        long cut = grant.get("cutoff").getAsLong();
+        check(!grant.has("rid") && !grant.has("hash") && !s(grant, "patient").isBlank()
+                && cut > 0 && cut <= System.currentTimeMillis() && cut < grant.get("expires").getAsLong());
+    }
+
     static JsonObject issue(Path dir, JsonObject in) throws IOException {
         JsonObject msk = saved(dir.resolve("authority.json"), null);
-        JsonObject pin = child(in, "pin"), pack = child(in, "pack"), consent = child(in, "consent");
-        validate(pin, pack);
-        JsonObject grant = child(consent, "grant");
+        JsonObject consent = child(in, "consent"), grant = child(consent, "grant");
         String cid = s(consent, "cid");
-        check(s(pin, "ta").equals(s(child(msk, "pk"), "ta")) && digest("patient", grant).equals(cid)
-                && s(grant, "rid").equals(s(pin, "rid")) && s(grant, "hash").equals(s(child(pack, "brief"), "hash"))
-                && grant.get("expires").getAsLong() > System.currentTimeMillis() && decode(s(grant, "nonce")).length == 32);
+        check(digest("patient", grant).equals(cid) && grant.get("expires").getAsLong() > System.currentTimeMillis()
+                && decode(s(grant, "nonce")).length == 32);
         verify(s(in, "patientVk"), decode(cid), s(consent, "signature"));
-        JsonObject issued = saved(credential(dir, cid), () -> generate(msk, pin, child(pack, "full"), grant, cid));
+        boolean range = grant.has("cutoff");
+        if (range) {
+            checkRange(grant);
+        } else {
+            JsonObject pin = child(in, "pin"), pack = child(in, "pack");
+            validate(pin, pack);
+            check(s(pin, "ta").equals(s(child(msk, "pk"), "ta")) && s(grant, "rid").equals(s(pin, "rid"))
+                    && s(grant, "hash").equals(s(child(pack, "brief"), "hash")));
+            if (pin.has("scope")) check(s(pin, "scope").equals(scope(msk, s(grant, "patient"))));
+        }
+        JsonObject issued = saved(credential(dir, cid), () -> generate(msk, in, grant, cid));
         check(cid.equals(s(child(issued, "key"), "cid")));
         return issued.getAsJsonObject("registration");
     }
 
-    private static JsonObject generate(JsonObject msk, JsonObject pin, JsonObject full, JsonObject grant, String cid) {
-        BigInteger eta;
-        int counter = 0;
-        do { eta = new BigInteger(1, prf(s(msk, "k3"), "factor", cid, counter++)); }
-        while (eta.compareTo(BigInteger.ONE) <= 0 || eta.compareTo(P) >= 0);
+    private static JsonObject generate(JsonObject msk, JsonObject in, JsonObject grant, String cid) {
+        boolean range = grant.has("cutoff");
+        String rid = range ? null : s(grant, "rid");
+        String patient = range || child(in, "pin").has("scope") ? s(grant, "patient") : null;
+        BigInteger eta = BigInteger.ONE;
+        if (!range) {
+            int counter = 0;
+            do { eta = new BigInteger(1, prf(s(msk, "k3"), "factor", cid, counter++)); }
+            while (eta.compareTo(BigInteger.ONE) <= 0 || eta.compareTo(P) >= 0);
+        }
         BigInteger z = scalar(), r = scalar();
-        String rid = s(pin, "rid"), y = gtText(PAIR.GTpow(gt(s(pin, "base")), big(z)));
+        String y = gtText(PAIR.GTpow(gt(s(child(msk, "pk"), "base")), big(z)));
         JsonArray policy = array(grant, "policy");
         List<Policy.Row> rows = Policy.rows(policy);
         BigInteger[] v = new BigInteger[policy.size()];
@@ -196,18 +228,31 @@ public final class ArchiveCrypto {
                 n.add(number(row.vector[j]));
             }
             ECP key = G.mul(big(share));
-            key.add(attribute(msk, row.attr).mul(big(r)));
-            JsonObject item = obj("q", location(msk, row.attr, rid), "n", n);
+            key.add(attribute(msk, row.attr, patient).mul(big(r)));
+            JsonObject item = obj("q", location(msk, row.attr, rid, patient), "n", n);
             for (int i = 1; i <= 2; i++) {
                 BigInteger denominator = read(s(msk, "b" + i)).multiply(z).multiply(eta);
                 item.addProperty("k" + i, encode(key.mul(big(denominator.modInverse(P)))));
             }
             transformed.add(item);
         }
-        JsonObject reg = obj("cid", cid, "uid", grant.get("uid"), "rid", rid, "y", y, "expires", grant.get("expires"),
-                "shortHash", pin.get("shortHash"), "rows", transformed, "k0", encode(H.mul(big(r.multiply(z.modInverse(P))))),
-                "b1", encode(g2(s(full, "b1")).mul(big(eta))), "b2", encode(g2(s(full, "b2")).mul(big(eta))));
-        JsonObject key = obj("cid", cid, "uid", grant.get("uid"), "rid", rid, "y", y, "z", number(z));
+        JsonObject reg = obj("cid", cid, "uid", grant.get("uid"), "y", y, "expires", grant.get("expires"),
+                "rows", transformed, "k0", encode(H.mul(big(r.multiply(z.modInverse(P))))));
+        JsonObject key = obj("cid", cid, "uid", grant.get("uid"), "y", y, "z", number(z));
+        if (range) {
+            String subject = scope(msk, patient);
+            reg.addProperty("scope", subject);
+            key.addProperty("scope", subject);
+            reg.add("cutoff", grant.get("cutoff"));
+            key.add("cutoff", grant.get("cutoff"));
+        } else {
+            JsonObject full = child(child(in, "pack"), "full");
+            reg.addProperty("rid", rid);
+            key.addProperty("rid", rid);
+            reg.add("shortHash", child(in, "pin").get("shortHash"));
+            for (String k : List.of("b1", "b2"))
+                reg.addProperty(k, encode(g2(s(full, k)).mul(big(eta))));
+        }
         return obj("key", key, "registration", obj("reg", reg, "signature", sign(s(msk, "sign"), frame("registration", reg))));
     }
 }
