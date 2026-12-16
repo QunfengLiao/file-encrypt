@@ -9,8 +9,8 @@ import { fileURLToPath } from 'node:url'
 
 const jar = process.env.MEDILINK_S1_JAR || fileURLToPath(new URL('../crypto/cli/target/medilink-abe.jar', import.meta.url))
 const java = process.env.MEDILINK_S1_JAVA_HOME ? path.join(process.env.MEDILINK_S1_JAVA_HOME, 'bin', 'java') : 'java'
-export function worker(t, role) {
-    const process = spawn(java, ['-Dfile.encoding=UTF-8', '-jar', jar, role], { windowsHide: true })
+export function worker(t, role, executable = jar) {
+    const process = spawn(java, ['-Dfile.encoding=UTF-8', '-jar', executable, role], { windowsHide: true })
     t.after(() => process.stdin.end())
     const lines = createInterface({ input: process.stdout })[Symbol.asyncIterator]()
     return async (name, input, expected = 0, fail = false) => {
@@ -28,12 +28,16 @@ test('按患者签署的版本和策略调阅，核验签名、云端转换及�
     const dir = await mkdtemp(path.join(tmpdir(), 'medilink-cid-'))
     t.after(() => rm(dir, { recursive: true, force: true }))
     const ta = worker(t, 'ta'), client = worker(t, 'client'), cloud = worker(t, 'cloud')
+    // 指定旧包时用它生成归档和首份授权，再交给当前版本调阅。
+    const baseline = process.env.MEDILINK_S2_BASELINE_JAR
+    const issuer = baseline ? worker(t, 'ta', baseline) : ta
+    const uploader = baseline ? worker(t, 'client', baseline) : client
     const plain = Buffer.from('合成报告\x00').toString('base64')
     const attributes = ['心内科', '心电图', '常规']
     async function upload(rid) {
-        const params = await ta('prepare', { dir, rid, attributes })
-        const { body, ...draft } = await client('encrypt', { params, plain })
-        const result = await ta('sign', { dir, rid, org: '1', attributes, pack: draft })
+        const params = await issuer('prepare', { dir, rid, attributes })
+        const { body, ...draft } = await uploader('encrypt', { params, plain })
+        const result = await issuer('sign', { dir, rid, org: '1', attributes, pack: draft })
         await cloud('store', { ...result, pack: { ...result.pack, body } })
         return { ...result, body }
     }
@@ -46,7 +50,7 @@ test('按患者签署的版本和策略调阅，核验签名、云端转换及�
         const grant = { uid, rid, patient: 'p', policy, hash: brief.hash, expires: Date.now() + 600000 }
         const consent = await client('consent', { grant, seed, pin, pack: { brief, signature } })
         const input = { dir, pack, pin, patientVk: vk, consent }
-        const registration = await ta('issue', input)
+        const registration = await issuer('issue', input)
         assert.deepEqual(await ta('issue', input), registration)
         await ta('issue', { ...input, consent: { ...consent, grant: { ...consent.grant, uid: 'other' } } }, 0, true)
         return { pack, pin, registration, cid: consent.cid, uid, rid, session }
