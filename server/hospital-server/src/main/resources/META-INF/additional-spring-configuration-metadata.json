@@ -11,6 +11,102 @@
             "type": "java.lang.String",
             "description": "分享链接的前缀",
             "defaultValue": "http://127.0.0.1:serverPort/share/"
+        },
+        {
+            "name": "medilink.bloom.filter.local.items",
+            "type": "java.util.List",
+            "description": "需要用的布隆过滤器的集合",
+            "defaultValue": null
+        },
+        {
+            "name": "medilink.cache.caffeine.init-cache-capacity",
+            "type": "java.lang.Integer",
+            "description": "Caffeine缓存的初始容量",
+            "defaultValue": 256
+        },
+        {
+            "name": "medilink.cache.caffeine.max-cache-capacity",
+            "type": "java.lang.Long",
+            "description": "Caffeine缓存的最大容量",
+            "defaultValue": "10000L"
+        },
+        {
+            "name": "medilink.cache.caffeine.allow-null-value",
+            "type": "java.lang.Boolean",
+            "description": "Caffeine缓存是否允许null作为value的属性",
+            "defaultValue": "true"
+        },
+        {
+            "name": "medilink.storage.engine.local.root-file-path",
+            "type": "java.lang.String",
+            "description": "文件上传的根目录",
+            "defaultValue": "@see com.medilink.core.utils.FileUtils.generateDefaultStoreFileRealPath"
+        },
+        {
+            "name": "medilink.storage.engine.local.root-file-chunk-path",
+            "type": "java.lang.String",
+            "description": "文件分片上传的根目录",
+            "defaultValue": "@see com.medilink.core.utils.FileUtils.generateDefaultStoreFileChunkRealPath"
+        },
+        {
+            "name": "swagger2.show",
+            "type": "java.lang.Boolean",
+            "description": "是否展示接口文档",
+            "defaultValue": true
+        },
+        {
+            "name": "swagger2.group-name",
+            "type": "java.lang.String",
+            "description": "组名称",
+            "defaultValue": "medilink"
+        },
+        {
+            "name": "swagger2.title",
+            "type": "java.lang.String",
+            "description": "接口文档标题",
+            "defaultValue": "medilink-server"
+        },
+        {
+            "name": "swagger2.description",
+            "type": "java.lang.String",
+            "description": "接口文档描述",
+            "defaultValue": "medilink-server"
+        },
+        {
+            "name": "swagger2.terms-of-service-url",
+            "type": "java.lang.String",
+            "description": "接口文档基础请求路径",
+            "defaultValue": "http://127.0.0.1:${server.port}"
+        },
+        {
+            "name": "swagger2.base-package",
+            "type": "java.lang.String",
+            "description": "接口文档基础接口扫描路径",
+            "defaultValue": "com.medilink"
+        },
+        {
+            "name": "swagger2.contact-name",
+            "type": "java.lang.String",
+            "description": "联系人名称",
+            "defaultValue": "MediLink"
+        },
+        {
+            "name": "swagger2.contact-url",
+            "type": "java.lang.String",
+            "description": "联系人地址",
+            "defaultValue": "https://github.com/QunfengLiao/file-encrypt"
+        },
+        {
+            "name": "swagger2.contact-email",
+            "type": "java.lang.String",
+            "description": "联系人邮箱",
+            "defaultValue": ""
+        },
+        {
+            "name": "swagger2.version",
+            "type": "java.lang.String",
+            "description": "项目版本",
+            "defaultValue": "1.0"
         }
     ]
 }

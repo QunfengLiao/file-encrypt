@@ -53,7 +53,6 @@ import com.medilink.web.serializer.CPABETree;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections.CollectionUtils;
 import org.apache.commons.lang3.RandomStringUtils;
-import org.assertj.core.util.Sets;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
@@ -284,7 +283,7 @@ public class ShareServiceImpl extends ServiceImpl<MlShareMapper, MlShare> implem
         if (CollectionUtils.isEmpty(shareIdList)) {
             return;
         }
-        Set<Long> shareIdSet = Sets.newHashSet(shareIdList);
+        Set<Long> shareIdSet = new HashSet<>(shareIdList);
         shareIdSet.stream().forEach(this::refreshOneShareStatus);
     }
 

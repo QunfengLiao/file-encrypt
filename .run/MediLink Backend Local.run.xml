@@ -1,7 +1,7 @@
 <component name="ProjectRunConfigurationManager">
   <configuration default="false" name="MediLink Backend Local" type="Application" factoryName="Application">
     <option name="MAIN_CLASS_NAME" value="com.medilink.server.MediLinkServerLauncher" />
-    <module name="medilink-server" />
+    <module name="medilink-hospital-server" />
     <option name="PROGRAM_PARAMETERS" value="--spring.profiles.active=local --spring.config.additional-location=file:$PROJECT_DIR$/.local/idea-local.properties" />
     <option name="VM_PARAMETERS" value="-Xmx512m -XX:ActiveProcessorCount=4 -Dfile.encoding=UTF-8 -Dmedilink.secrets-file=$PROJECT_DIR$/.local/idea-local.properties -Dmedilink.data-dir=$PROJECT_DIR$/.local/crypto" />
     <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$/server" />

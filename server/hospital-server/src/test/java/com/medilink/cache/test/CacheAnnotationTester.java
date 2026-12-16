@@ -1,0 +1,25 @@
+package com.medilink.cache.test;
+
+import com.medilink.cache.core.constants.CacheConstants;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.Cacheable;
+
+/**
+ * Cache注解测试实体
+ */
+@Slf4j
+public class CacheAnnotationTester {
+
+    /**
+     * 测试自适应缓存注解
+     *
+     * @param name
+     * @return
+     */
+    @Cacheable(cacheNames = CacheConstants.MEDILINK_CACHE_NAME, key = "#name", sync = true)
+    public String testCacheable(String name) {
+        log.info("call com.medilink.cache.test.CacheAnnotationTester.testCacheable, param is {}", name);
+        return new StringBuilder("hello ").append(name).toString();
+    }
+
+}

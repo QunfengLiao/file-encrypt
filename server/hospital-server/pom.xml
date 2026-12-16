@@ -9,15 +9,13 @@
     </parent>
     <modelVersion>4.0.0</modelVersion>
 
-    <artifactId>medilink-server</artifactId>
-
-    <properties>
-        <maven.compiler.source>8</maven.compiler.source>
-        <maven.compiler.target>8</maven.compiler.target>
-        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-    </properties>
-
+    <artifactId>medilink-hospital-server</artifactId>
     <dependencies>
+        <dependency>
+            <groupId>com.medilink</groupId>
+            <artifactId>medilink-common</artifactId>
+            <version>${project.version}</version>
+        </dependency>
         <dependency>
             <groupId>it.unisa.dia.gas</groupId>
             <artifactId>jpbc-api</artifactId>
@@ -29,85 +27,82 @@
             <version>2.0.0</version>
         </dependency>
         <dependency>
-            <groupId>com.medilink</groupId>
-            <artifactId>medilink-web</artifactId>
-            <version>1.0</version>
-        </dependency>
-        <dependency>
-            <groupId>com.medilink</groupId>
-            <artifactId>medilink-swagger2</artifactId>
-            <version>1.0</version>
-        </dependency>
-        <!--        <dependency>-->
-        <!--            <groupId>org.springframework.boot</groupId>-->
-        <!--            <artifactId>spring-boot-devtools</artifactId>-->
-        <!--        </dependency>-->
-        <dependency>
-            <groupId>com.medilink</groupId>
-            <artifactId>medilink-mybatis-plus</artifactId>
-            <version>1.0</version>
-        </dependency>
-        <dependency>
-            <groupId>com.medilink</groupId>
-            <artifactId>medilink-schedule</artifactId>
-            <version>1.0</version>
-        </dependency>
-        <!--        <dependency>-->
-        <!--            <groupId>com.medilink</groupId>-->
-        <!--            <artifactId>medilink-cache-caffeine</artifactId>-->
-        <!--            <version>1.0</version>-->
-        <!--        </dependency>-->
-        <dependency>
-            <groupId>com.medilink</groupId>
-            <artifactId>medilink-cache-redis</artifactId>
-            <version>1.0</version>
-        </dependency>
-        <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-aop</artifactId>
         </dependency>
         <dependency>
-            <groupId>com.medilink</groupId>
-            <artifactId>medilink-storage-engine-local</artifactId>
-            <version>1.0</version>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-cache</artifactId>
         </dependency>
-        <!-- 导致OSS和FAST不被扫描 -->
-        <!--        <dependency>-->
-        <!--            <groupId>com.medilink</groupId>-->
-        <!--            <artifactId>medilink-storage-engine-fastdfs</artifactId>-->
-        <!--            <version>1.0</version>-->
-        <!--        </dependency>-->
-        <!--        <dependency>-->
-        <!--            <groupId>com.medilink</groupId>-->
-        <!--            <artifactId>medilink-storage-engine-oss</artifactId>-->
-        <!--            <version>1.0</version>-->
-        <!--        </dependency>-->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-redis</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.github.ben-manes.caffeine</groupId>
+            <artifactId>caffeine</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-integration</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.integration</groupId>
+            <artifactId>spring-integration-redis</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-stream</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.alibaba.cloud</groupId>
+            <artifactId>spring-cloud-starter-stream-rocketmq</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.baomidou</groupId>
+            <artifactId>mybatis-plus-boot-starter</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>mysql</groupId>
+            <artifactId>mysql-connector-java</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>io.springfox</groupId>
+            <artifactId>springfox-swagger2</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.springfox</groupId>
+            <artifactId>springfox-swagger-ui</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.github.xiaoymin</groupId>
+            <artifactId>swagger-bootstrap-ui</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.mapstruct</groupId>
+            <artifactId>mapstruct</artifactId>
+        </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-configuration-processor</artifactId>
             <optional>true</optional>
         </dependency>
         <dependency>
-            <groupId>com.medilink</groupId>
-            <artifactId>medilink-bloom-filter-local</artifactId>
-            <version>1.0</version>
-        </dependency>
-        <!--        <dependency>-->
-        <!--            <groupId>com.medilink</groupId>-->
-        <!--            <artifactId>medilink-lock-local</artifactId>-->
-        <!--            <version>1.0</version>-->
-        <!--        </dependency>-->
-        <dependency>
-            <groupId>com.medilink</groupId>
-            <artifactId>medilink-lock-redis</artifactId>
-            <version>1.0</version>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
         </dependency>
         <dependency>
-            <groupId>com.medilink</groupId>
-            <artifactId>medilink-stream-rocketmq</artifactId>
-            <version>1.0</version>
+            <groupId>com.baomidou</groupId>
+            <artifactId>mybatis-plus-generator</artifactId>
+            <scope>test</scope>
         </dependency>
-
+        <dependency>
+            <groupId>org.apache.velocity</groupId>
+            <artifactId>velocity-engine-core</artifactId>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>
@@ -143,7 +138,7 @@
                         <path>
                             <groupId>org.springframework.boot</groupId>
                             <artifactId>spring-boot-configuration-processor</artifactId>
-                            <version>2.1.9.RELEASE</version>
+                            <version>2.2.5.RELEASE</version>
                         </path>
                     </annotationProcessorPaths>
                 </configuration>
