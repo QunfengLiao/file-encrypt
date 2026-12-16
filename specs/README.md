@@ -8,12 +8,13 @@
 | `002-kpabe-archive`<br>方案二 · 病历归档与授权调阅 | S2-01–S2-11 本机通过，支持自阅、单份授权与跨院范围筛选 | [现状调研](002-kpabe-archive/a_research.md) | [需求规格](002-kpabe-archive/b_spec.md) | [实施方案](002-kpabe-archive/c_plan.md) | [任务清单](002-kpabe-archive/d_tasks.md) | [测试报告](002-kpabe-archive/e_test-report.md) | [审查报告](002-kpabe-archive/f_review.md) |
 | `003-ui-redesign`<br>桌面端 · 界面重构 | 已有样板和多角色验收记录，UI-08 暂缓 | [现状调研](003-ui-redesign/a_research.md) | [需求规格](003-ui-redesign/b_spec.md) | [实施方案](003-ui-redesign/c_plan.md) | [任务清单](003-ui-redesign/d_tasks.md) | [测试报告](003-ui-redesign/e_test-report.md) | [审查报告](003-ui-redesign/f_review.md) |
 | `004-role-dashboard`<br>工作台 · 分角色统计 | 医生、医院管理员和 TA 已通过本机双服务及界面验证 | [现状调研](004-role-dashboard/a_research.md) | [需求规格](004-role-dashboard/b_spec.md) | [实施方案](004-role-dashboard/c_plan.md) | [任务清单](004-role-dashboard/d_tasks.md) | [测试报告](004-role-dashboard/e_test-report.md) | [审查报告](004-role-dashboard/f_review.md) |
+| `005-project-structure`<br>服务端与密码工程重构 | 本机双服务、旧密文和 Windows 免安装目录已验证 | [现状调研](005-project-structure/a_research.md) | [需求规格](005-project-structure/b_spec.md) | [实施方案](005-project-structure/c_plan.md) | [任务清单](005-project-structure/d_tasks.md) | [测试报告](005-project-structure/e_test-report.md) | [审查报告](005-project-structure/f_review.md) |
 
 跨功能阅读可从[两种方案的业务界定](002-kpabe-archive/a_research.md#tracks)、[转诊数据库与数据流](001-cpabe-referral/c_plan.md#model)或[前端组件替换清单](003-ui-redesign/c_plan.md)开始。[转诊交互原型](../docs/directed-referral-prd.html)保留在原路径，供离线演示与同步脚本使用。
 
 ## 新功能如何建档
 
-1. 先查上表。同一功能继续更新原目录。独立的新功能取下一个三位编号，目录名使用小写英文和短横线，例如 `005-feature-name/`。编号分配后保持不变。
+1. 先查上表。同一功能继续更新原目录。独立的新功能取下一个三位编号，目录名使用小写英文和短横线，例如 `006-feature-name/`。编号分配后保持不变。
 2. 按下表的完整文件名建档，保留 `a_` 到 `f_` 的阅读顺序前缀，并在上表补充一行。各文件标题标明功能和文档用途，使用相对链接关联任务、测试和审查结果。
 3. 从调研和需求开始，按进度更新。没有执行的测试写“未执行”，尚未开展的审查写“待审查”。完成验证后再勾选任务并同步进展。
 

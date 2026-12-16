@@ -8,7 +8,7 @@
 
 | 原有风险 | 处理与证据 |
 | --- | --- |
-| 医生可以取得跨院数据 | [统计服务](../../server/server/src/main/java/com/medilink/server/modules/workspace/service/WorkspaceOverviewService.java)先读取当前角色再选择查询。医生请求带平台参数仍只返回个人范围。客户端遇到范围不匹配会隐藏图表并提供重试 |
+| 医生可以取得跨院数据 | [统计服务](../../server/hospital-server/src/main/java/com/medilink/server/modules/workspace/service/WorkspaceOverviewService.java)先读取当前角色再选择查询。医生请求带平台参数仍只返回个人范围。客户端遇到范围不匹配会隐藏图表并提供重试 |
 | 兼任医生的岗位可能归到另一家医院 | 在同一条任职组合中匹配医院和科室，各院只汇总自己的申请。已验证甲院离岗后乙院统计保持不变 |
 | 重复打开或同事复核抬高个人调阅量 | [云端](../../server/privacy-cloud/src/main/java/com/medilink/cloud/CloudPackages.java)仅按本人匿名标识汇总成功历史，返回计数。两客户端与重复调阅见[测试报告](e_test-report.md) |
 | 管理员首页变化导致原入口失效 | [路由](../../desktop-client/src/router/index.js)保留医院审批与成员管理、TA 成员与字典。已回归医院审批、平台成员、改密和旧入口跳转 |

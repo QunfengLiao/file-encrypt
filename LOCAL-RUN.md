@@ -20,7 +20,7 @@ cd D:\04_code\file-encrypt
 | 后端接口文档 | http://127.0.0.1:8082/doc.html |
 | 医疗云服务 | http://127.0.0.1:8083，托管两类密文，处理转诊预检、归档匹配和部分解密 |
 | 独立 MySQL | 127.0.0.1:13306，院端库 `medilink_local`，云端库 `medilink_cloud` |
-| 独立 Redis | 127.0.0.1:16379，DB 1 |
+| 独立 Redis | 127.0.0.1:16379，DB 1。端口不可绑定时用 26379，实际端口见启动输出和 `.local/idea-local.properties` |
 | RocketMQ NameServer / Broker | 19876 / 11911（原端口被 Windows 占用时选 21911） |
 
 浏览器可用于界面开发。登录后的本地密钥初始化、下载和加解密依赖 Electron，请使用桌面窗口体验完整流程。
@@ -41,7 +41,7 @@ cd D:\04_code\file-encrypt
 
 账号密码使用项目的盐值和哈希算法生成。FAME 私钥使用同一密码加密，并在登录时按当前属性重新签发。初始化器只在 `local` profile 下运行。旧演示账号 `testuser / testuser1` 分别迁移为 `drchen01 / drwang01`，保留原 ID、密码、文件和共享；已迁移账号不因重启重置。旧教育属性迁移为科室及职称，新建姓名、医院、协作角色及授权状态等属性。
 
-方案一使用独立的 JDK 11 或更高版本运行签发程序。启动脚本从当前 `javac` 查找 JDK，也可以在运行 `start-local.ps1 -Build` 前设置 `MEDILINK_S1_JAVA_HOME`。平台账号（`medadmin` 或本机两院演示的 `yilianta`）登录后先进入「平台工作台」，可查看全平台协作统计。在「协作成员 → 添加成员」选择「医院管理员」并绑定一家医院。医院管理员登录后先进入「医院工作台」，在「任职审批 → 待处理」审批本院申请，可在「已办理」查看结果，在「本院成员 → 办理任职」办理入岗或离岗。医院批准后 TA 服务自动签发，医生登录进入「会诊工作台」查看本人统计，Electron 在登录或调阅时同步私钥，也可在「我的任职与权限」手动同步。签发程序可通过 `medilink.s1.jar` 指定。受信目录 `.local/crypto/scheme-one/` 保存本地 TA 参数和已签发版本，随现有密钥资料备份。
+转诊和归档共用 `crypto/cli/target/medilink-abe.jar`，使用独立的 JDK 11 或更高版本。启动脚本从当前 `javac` 查找 JDK，也可以在运行 `start-local.ps1 -Build` 前设置 `MEDILINK_S1_JAVA_HOME`。平台账号（`medadmin` 或本机两院演示的 `yilianta`）登录后先进入「平台工作台」，可查看全平台协作统计。在「协作成员 → 添加成员」选择「医院管理员」并绑定一家医院。医院管理员登录后先进入「医院工作台」，在「任职审批 → 待处理」审批本院申请，可在「已办理」查看结果，在「本院成员 → 办理任职」办理入岗或离岗。医院批准后 TA 服务自动签发，医生登录进入「会诊工作台」查看本人统计，Electron 在登录或调阅时同步私钥，也可在「我的任职与权限」手动同步。签发程序可通过 `medilink.s1.jar` 指定。受信目录 `.local/crypto/scheme-one/` 保存本地 TA 参数和已签发版本，随现有密钥资料备份。
 
 本机两院演示中，`yilianfaqi` 负责发起方医院，`yilianjieshou` 负责接收方医院。例如，`yilianzhao` 提交的接收方医院转岗申请，由 `yilianjieshou` 办理。
 
@@ -109,7 +109,7 @@ node --test .\scripts\test-privacy-referral.mjs
 
 ## 本地工具与配置
 
-依赖：JDK 8、Maven 3.x、Node 22/npm、MySQL 8 Windows 二进制文件、Windows Redis。脚本会复用本机工具，首次运行记录路径至 `.local/tools.json`。它优先识别当前机器的 `D:\develop_tools` 安装目录，也可在首次运行前用环境变量指定可执行文件：
+依赖：JDK 8、JDK 11 或更高版本、Maven 3.x、Node 22/npm、MySQL 8 Windows 二进制文件、Windows Redis。脚本会复用本机工具，首次运行记录路径至 `.local/tools.json`。它优先识别当前机器的 `D:\develop_tools` 安装目录，也可在首次运行前用环境变量指定可执行文件：
 
 ```powershell
 $env:MEDILINK_JAVA = 'C:\tools\jdk8\bin\java.exe'
@@ -119,7 +119,7 @@ $env:MEDILINK_REDIS = 'C:\tools\redis\redis-server.exe'
 $env:MEDILINK_NODE = 'C:\tools\nodejs\node.exe'
 ```
 
-已有 `.local/tools.json` 时直接编辑其中的路径。Maven 使用 `scripts/maven-settings.xml`，避免依赖本机已有镜像及编译 profile。构建脚本将仓库 `crypto-cli/lab` 中的两个 JPBC 2.0.0 JAR 安装到本地 Maven 仓库，然后构建算法并更新 `desktop-client/electron/res/CPABE.jar`，再构建后端。修改算法后须重新构建并重启桌面进程。
+已有 `.local/tools.json` 时直接编辑其中的路径。Maven 使用 `scripts/maven-settings.xml`，避免依赖本机已有镜像及编译 profile。构建脚本将仓库 `crypto/fame/lab` 中的两个 JPBC 2.0.0 JAR 安装到本地 Maven 仓库，然后构建算法并更新 `desktop-client/electron/res/CPABE.jar`，再构建后端。单独构建双方案工具可运行 `.\scripts\build-abe.ps1`。旧命令 `.\scripts\build-scheme-one.ps1` 仍可使用。改动密码程序后重新构建并重启使用它的进程。
 
 RocketMQ 4.9.8 从 [Apache 官方下载目录](https://downloads.apache.org/rocketmq/4.9.8/) 获取，并校验 SHA512；解压在 `.local/tools`。
 
@@ -137,7 +137,7 @@ RocketMQ 4.9.8 从 [Apache 官方下载目录](https://downloads.apache.org/rock
 | `logs/` | 构建及各进程日志 |
 | `processes.json` | 本脚本管理的进程 ID 和启动时间 |
 
-后端本地配置位于 `server/server/src/main/resources/application-local.yaml`。独立库使用随机密码，通过启动脚本的环境变量传入；不要直接用默认 profile 连接本地测试库。
+后端本地配置位于 `server/hospital-server/src/main/resources/application-local.yaml`。独立库使用随机密码，通过启动脚本的环境变量传入；不要直接用默认 profile 连接本地测试库。
 
 ## 已有安装迁移
 

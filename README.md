@@ -18,50 +18,27 @@
 
 ## 1. 项目组成
 
-整个仓库由三个子模块构成：
+项目分为桌面端、双服务和密码工具，业务入口见[本地运行](LOCAL-RUN.md)。
 
 | 模块 | 目录 | 说明 |
 | --- | --- | --- |
-| **加密命令行工具** | `crypto-cli/` | FAME 算法的 Java 实现（基于 JPBC），以"命令行 JSON-RPC"形式打包成 `CPABE.jar`，供客户端调用（加解密、文件 AES 加解密） |
+| **密码工具** | [crypto/](crypto/pom.xml) | 旧版 FAME 文件分享使用 `CPABE.jar`。转诊 CP-ABE 和归档 KP-ABE 共用 `medilink-abe.jar`，按行收发 JSON。 |
 | **客户端** | `desktop-client/` | Electron + Vue 3 + Vite 桌面端（也支持浏览器模式）。负责本地密钥管理、文件 AES 加密、CP-ABE 加解密、策略树可视化构建、上传下载与网盘管理 |
-| **服务端** | `server/` | Spring Boot 2.2.5 后端（medilink）。负责用户/属性管理、文件存储、分片上传、分享链接、回收站、消息流与缓存等，同时承担系统初始化（生成主私钥/公钥）与用户密钥签发 |
+| **服务端** | [server/](server/README.md) | 院端负责成员、任职、签发、资料及授权。医疗云负责密文托管和外包计算。两个进程只共享公共代码。 |
 
-此外，仓库根目录还包含数据库初始化脚本 `fileEncryptSystem.sql`（MySQL 8，库名 `medilink`）。
+根目录的 `fileEncryptSystem.sql` 保存基础表结构。新装和升级都从 [本地初始化脚本](scripts/initialize-local-schema.ps1) 进入。
 
 ---
 
 ## 2. 系统架构
 
-```
-┌────────────────────────────────────────────────────────────┐
-│                       desktop-client                       │
-│   Electron 主进程 (main.js)                                  │
-│   ├── CPABEController ──spawn──> CPABE.jar (FAME 算法)       │
-│   │       ├── 文件 AES-128 加解密（随机密钥）                    │
-│   │       └── 密钥 / 策略树的 CP-ABE 加解密                    │
-│   ├── fileController / configController / syncController     │
-│   └── Vue 3 渲染进程（Vite，端口 3000）                       │
-└───────────────┬────────────────────────────────────────────┘
-                │ HTTP / JWT (Authorization 头)
-┌───────────────▼────────────────────────────────────────────┐
-│                           server                           │
-│   Spring Boot 2.2.5  (端口 8082, 文档 /doc.html)            │
-│   ├── modules/user    用户/管理员、属性管理                   │
-│   ├── modules/file    文件列表/上传(分片+秒传)/下载/预览/转移   │
-│   ├── modules/share   分享链接、访问策略树、转发分享            │
-│   ├── modules/cpabe   PK/SK 签发、密文 CT 存取、策略查询       │
-│   ├── modules/recycle 回收站                                  │
-│   └── framework       存储引擎、Redis 缓存、RocketMQ 流、      │
-│                       BloomFilter、分布式锁、MyBatis-Plus、    │
-│                       Swagger2 等自研组件                     │
-└───┬───────────────┬───────────────┬─────────────────────────┘
-    │               │               │
-    ▼               ▼               ▼
- MySQL 8 (medilink)   Redis 1         RocketMQ 127.0.0.1:9876
-    │               │               │
- 文件实体/用户/    缓存(用户信息、    异步事件（文件物理删除、
- 属性/分享/分片     分享简单详情等)   错误日志、搜索历史等)
-```
+| 进程 | 业务职责 | 使用的组件 |
+| --- | --- | --- |
+| Electron 桌面端 | 选择资料、管理本地密钥、加密和解密 | Vue 3、FAME 工具、双方案工具的 `client` 角色 |
+| 院端 `8082` | 成员与任职、共享与授权、签名和发钥 | 院端数据库、文件存储、Redis、RocketMQ、`ta` 角色 |
+| 医疗云 `8083` | 托管密文、执行预检和外包计算 | 云端数据库、密文目录、`cloud` 角色 |
+
+转诊和归档流程分别见[方案一](specs/001-cpabe-referral/b_spec.md)与[方案二](specs/002-kpabe-archive/b_spec.md)。两个服务通过各自的 HTTP 接口协作，院端和云端可以分开构建。
 
 ---
 
@@ -77,7 +54,7 @@
 
 ---
 
-## 4. 安全模型与加解密流程
+## 4. 旧版 FAME 文件分享流程
 
 系统涉及的密钥材料：
 
@@ -125,29 +102,34 @@
 
 | 端 | 技术 |
 | --- | --- |
-| **加密命令行工具** | Java 8、JPBC 2.0.0（Type A 配对）、Gson、Maven Assembly 打包 |
+| **密码工具** | FAME 使用 Java 8、JPBC 2.0.0。CP-ABE 与 KP-ABE 使用 Java 11+、MIRACL Core，CLI 通过 Maven Shade 打包。 |
 | **客户端** | Electron 33、Vue 3、Vite 6、Element Plus、Pinia、Vue Router、Axios、simple-uploader.js（分片上传）、spark-md5 / MD5（秒传）、ECharts（策略树可视化） |
-| **服务端** | Spring Boot 2.2.5、Spring Cloud Stream + RocketMQ、MyBatis-Plus 3.3.2、MySQL 8、Redis、Swagger2、MapStruct、Lombok、自研框架组件（core/web/orm/cache/schedule/storage-engine/bloom-filter/lock/stream） |
+| **服务端** | Java 8、Spring Boot 2.2.5、Spring Cloud Stream + RocketMQ、MyBatis-Plus、MySQL 8、Redis、Swagger2、MapStruct、Lombok |
 | **安全** | FAME（CP-ABE）、AES-128-CBC/PKCS5Padding、SHA-256、JWT（jjwt）、ID 加密传输（IdUtil） |
 
 ---
 
 ## 6. 目录结构
 
-```
+```text
 file-encrypt/
-├── README.md                 # 本文件
-├── fileEncryptSystem.sql     # MySQL 初始化脚本（库 medilink）
-├── crypto-cli/               # FAME CP-ABE 算法实现（Java）
-│   ├── pom.xml
-│   └── src/main/java/com/example/
-│       ├── Main.java         # JSON-RPC 入口 + encrypt/decrypt/encryptFile/decryptFile
-│       ├── Util.java         # 树→LSSS 转换、AES 工具、哈希映射
-│       ├── Tree.java / Node.java / LSSS.java
-│       └── Main_BSW.java     # BSW 方案参考实现（备份）
-├── desktop-client/           # Electron + Vue3 客户端（见其 README）
-└── server/                   # Spring Boot 服务端（见其 README）
+├── crypto/
+│   ├── fame/                 旧版文件分享与 JPBC 依赖
+│   ├── vendor/miracl-core/   随仓库构建的第三方配对库
+│   ├── abe-core/             两套方案共用的群运算与编码
+│   ├── cpabe/                跨院转诊
+│   ├── kpabe/                病历归档与调阅
+│   └── cli/                  双方案进程入口
+├── desktop-client/           Electron 与 Vue 3
+├── server/
+│   ├── common/               公共代码
+│   ├── hospital-server/      院端
+│   └── privacy-cloud/        医疗云
+├── scripts/                  构建、启动、迁移与回归
+└── specs/                    功能设计与验收记录
 ```
+
+[模块迁移对照](specs/005-project-structure/c_plan.md) · [各功能文档](specs/README.md)
 
 ---
 
@@ -157,53 +139,36 @@ file-encrypt/
 
 | 依赖 | 版本要求 |
 | --- | --- |
-| JDK | 8+（客户端需将 `java` 加入 PATH 以运行 CPABE.jar） |
-| Node.js / npm | Node 16+（构建客户端） |
-| Maven | 3.x（构建服务端与 CPABE） |
+| JDK | 8 构建服务端与 FAME，11+ 构建与运行双方案工具，桌面发行构建采用 17 |
+| Node.js / npm | 本地开发和打包采用 Node.js 22 |
+| Maven | 3.x |
 | MySQL | 8.x |
 | Redis | 任意较新版本 |
 | RocketMQ | 4.x，Namesrv 默认 `127.0.0.1:9876` |
 
 ### 7.2 初始化数据库
 
-```bash
-mysql -uroot -p < fileEncryptSystem.sql
+首次运行前按[本地运行说明](LOCAL-RUN.md)准备工具。启动脚本会创建本地院端库和云端库，按已有版本执行迁移。已有安装保留 `.local/` 中的数据、文件和密钥。
+
+### 7.3 启动本地双服务
+
+从仓库根目录运行以下命令，启动依赖、院端、医疗云和 Vite。
+
+```powershell
+.\scripts\start-local.ps1 -Build -NoDesktop
 ```
 
-两个同名 SQL 文件均只包含 11 张业务表的结构。全新本地实例由启动脚本建表并创建虚构医疗账号，旧实例按原 ID 复制到新库。
-
-### 7.3 启动服务端
-
-```bash
-cd server
-mvn clean package -DskipTests          # 聚合构建 framework + server
-java -jar server/target/medilink-server.jar
-```
-
-启动成功后：
-- 服务端口：`8082`
-- 接口文档：`http://127.0.0.1:8082/doc.html`
-
-> 请先确认 MySQL、Redis、RocketMQ 已启动，并配置数据库连接以及部署密钥（见 LOCAL-RUN.md）。
+院端监听 `8082`，医疗云监听 `8083`。接口文档见 [本地接口文档](http://127.0.0.1:8082/doc.html)。需要同时打开 Electron 时去掉 `-NoDesktop`。
 
 ### 7.4 启动客户端
 
-浏览器模式（需要先启动服务端）：
+用上一步的启动脚本运行后，直接访问 [Vite](http://localhost:3000) 即可使用浏览器模式。需要另开桌面窗口时，在项目根目录执行以下命令。
 
-```bash
-cd desktop-client
-npm install
-npm run dev        # Vite 开发服务器，端口 3000
+```powershell
+npm.cmd --prefix desktop-client start
 ```
 
-开发模式的 Electron 加载 `http://localhost:3000`。
-
-```bash
-# 终端 1
-npm run dev
-# 终端 2
-npm start
-```
+若院端和云端都在独立运行，先用 `npm.cmd --prefix desktop-client run dev` 单独启动 Vite，再打开 Electron。
 
 从 [GitHub Releases](https://github.com/QunfengLiao/file-encrypt/releases) 下载 Windows、macOS 或 Linux 客户端。安装版内置页面和 Java 运行时，仍需启动[院端和云端服务](LOCAL-RUN.md)。构建步骤见[桌面端说明](desktop-client/README.md#desktop-release)。
 
@@ -259,13 +224,9 @@ npm start
 **Q2：客户端登录后无法加解密（提示 Java 进程错误）？**
 客户端依赖 `java` 命令运行 `desktop-client/electron/res/CPABE.jar`，请确认本机已安装 JDK 8+ 且 `java` 在 PATH 中，`electron/res/` 下存在 `CPABE.jar` 与 `pairingParameters.properties`。
 
-**Q3：CPABE.jar 如何重新构建？**
-```bash
-cd crypto-cli
-mvn clean package
-# 产物：target/CPABE-1.0-SNAPSHOT-jar-with-dependencies.jar
-# 从当前目录复制到 ../desktop-client/electron/res/CPABE.jar
-```
+**Q3：如何重新构建密码工具？**
+
+在已完成本机初始化的仓库根目录运行 `.\scripts\build-local.ps1`，重建 FAME、更新桌面端 `CPABE.jar` 并编译双服务。只改动转诊或归档时运行 `.\scripts\build-abe.ps1`。使用新包前重启相应进程。
 
 **Q4：加密文件列表在哪里？**
 加密上传的文件统一存放在用户根目录下名为 `全部文件` 之下的特殊目录（数据库 `parent_id = -10`），客户端"分享"流程即基于该目录的密文。

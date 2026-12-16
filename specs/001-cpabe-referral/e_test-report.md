@@ -50,7 +50,7 @@
 | 刘主任新开客户端，首次打开，云端进程已启动 | 1 | 17.190 秒 | 2.911 秒 |
 | 刘主任从本人历史再次打开 | 1 | 17.681 秒 | 0.258 秒 |
 
-原先每条密码指令各启一个 JVM，单独测量一次新进程的令牌或配对调用约需 2.4–2.9 秒。同一云端进程连续预检耗时 12–24 毫秒，部分解密耗时 21–33 毫秒。现在桌面、TA 和云端各自复用本角色的进程。并发云端运算各自独占进程，服务保留一个空闲进程供后续调用。每次按码调阅仍生成新令牌，交付前核验共享状态、报告和当前密钥版本。[桌面进程桥接](../../desktop-client/electron/controller/javaRpc.js) · [服务端进程管理](../../server/framework/web/src/main/java/com/medilink/web/privacy/SchemeOneProcess.java)
+原先每条密码指令各启一个 JVM，单独测量一次新进程的令牌或配对调用约需 2.4–2.9 秒。同一云端进程连续预检耗时 12–24 毫秒，部分解密耗时 21–33 毫秒。现在桌面、TA 和云端各自复用本角色的进程。并发云端运算各自独占进程，服务保留一个空闲进程供后续调用。每次按码调阅仍生成新令牌，交付前核验共享状态、报告和当前密钥版本。[桌面进程桥接](../../desktop-client/electron/controller/javaRpc.js) · [服务端进程管理](../../server/common/src/main/java/com/medilink/web/privacy/SchemeOneProcess.java)
 
 小样本优化前从收到云端响应头到读完密文正文耗时 0.13–0.34 毫秒。另以 8 MiB 随机附件复跑全流程，密文共 8,391,803 字节，正文传输耗时 53–58 毫秒。新开客户端首次打开用时 3.465 秒，已启动的客户端打开用时 0.835–0.867 秒。跨主机带宽与时延另测。设置 `MEDILINK_REFERRAL_LARGE_FILE=1` 可复跑大附件，设置 `MEDILINK_REFERRAL_SCREENSHOTS=1` 会把桌面走查图存入 `.local/ui-preview/referral-reuse/`。
 

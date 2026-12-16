@@ -137,7 +137,7 @@ npm start
 
 ```bash
 npm ci
-mvn -f ../crypto-cli/scheme-one/pom.xml clean package
+mvn -f ../crypto/pom.xml -pl cli -am clean package
 npm run dist
 ```
 
@@ -219,8 +219,8 @@ npm run dist
 从仓库根目录执行。
 
 ```powershell
-mvn -f .\crypto-cli\pom.xml clean package
-Copy-Item .\crypto-cli\target\CPABE-1.0-SNAPSHOT-jar-with-dependencies.jar .\desktop-client\electron\res\CPABE.jar
+mvn -f .\crypto\fame\pom.xml clean package
+Copy-Item .\crypto\fame\target\CPABE-1.0-SNAPSHOT-jar-with-dependencies.jar .\desktop-client\electron\res\CPABE.jar
 ```
 
 **Q4：下载/加密目录如何修改？**

@@ -53,7 +53,7 @@
 | 医院管理员 | 默认进入「医院工作台」，保留「任职审批」「本院成员」。公告只读且限绑定的医院，审批操作留在审批页 |
 | TA | 默认进入「平台工作台」，保留「协作成员」。旧的 `/admin/home` 重定向到 `/admin/user`。维护属性的入口改为「属性字典」。不展示医院公告和审批队列 |
 
-**只读接口**　[院端控制器](../../server/server/src/main/java/com/medilink/server/modules/privacy/controller/AppointmentRequestController.java)提供 `GET /privacy/appointment-notices?page=1`。服务端根据登录账号查询当前有效任职或管理员绑定医院，不采信客户端传入的医院或人员。返回[公开字段](../../server/server/src/main/java/com/medilink/server/modules/privacy/vo/AppointmentNoticeVO.java)仅含医生显示名、医院、变更类型、变更前后的科室和职称、生效时间。沿用已有分页约定，多取一条用于判定下一页。响应禁止缓存。申请原因、审批意见、内部编号和密钥信息不返回客户端。
+**只读接口**　[院端控制器](../../server/hospital-server/src/main/java/com/medilink/server/modules/privacy/controller/AppointmentRequestController.java)提供 `GET /privacy/appointment-notices?page=1`。服务端根据登录账号查询当前有效任职或管理员绑定医院，不采信客户端传入的医院或人员。返回[公开字段](../../server/hospital-server/src/main/java/com/medilink/server/modules/privacy/vo/AppointmentNoticeVO.java)仅含医生显示名、医院、变更类型、变更前后的科室和职称、生效时间。沿用已有分页约定，多取一条用于判定下一页。响应禁止缓存。申请原因、审批意见、内部编号和密钥信息不返回客户端。
 
 ## 明确不重构的部分
 

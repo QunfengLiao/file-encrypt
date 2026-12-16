@@ -24,5 +24,5 @@
 原型用测试数据模拟可信登记和通信。医联通过已有账号、院端任职、患者签名密钥、双服务与独立数据库实现登记和调阅。形式化分析以及独立原型的配对计数不直接用于认定医联的实测结果。当前证据见[测试报告](e_test-report.md)。
 
 - [方案一的转诊规则](../001-cpabe-referral/b_spec.md)及[角色工作台](../004-role-dashboard/b_spec.md)
-- [院端归档服务](../../server/server/src/main/java/com/medilink/server/modules/privacy/service/ArchiveService.java)与[医疗云](../../server/privacy-cloud/src/main/java/com/medilink/cloud/ArchiveCloudController.java)
-- [桌面业务页面](../../desktop-client/src/views/archive/index.vue)和[密码协议](../../crypto-cli/scheme-one/src/main/java/com/medilink/s2/ArchiveCrypto.java)
+- [院端归档服务](../../server/hospital-server/src/main/java/com/medilink/server/modules/privacy/service/ArchiveService.java)与[医疗云](../../server/privacy-cloud/src/main/java/com/medilink/cloud/ArchiveCloudController.java)
+- [桌面业务页面](../../desktop-client/src/views/archive/index.vue)和[密码协议](../../crypto/kpabe/src/main/java/com/medilink/s2/ArchiveCrypto.java)

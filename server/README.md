@@ -2,9 +2,9 @@
 
 基于 **Spring Boot 2.2.5** 的网盘服务端（工程名 `medilink`）。负责用户/属性管理、文件存储与分片上传、分享链接与访问策略、回收站、异步事件流，以及 CP-ABE 的系统初始化和用户密钥签发。服务端只存储与分发密文，**不解密任何用户文件**。
 
-方案二的[院端服务](server/src/main/java/com/medilink/server/modules/privacy/service/ArchiveService.java)和[医疗云服务](privacy-cloud/src/main/java/com/medilink/cloud/ArchiveCloudController.java)各自提供 `POST /privacy/archive`。院端负责账号、有效任职、医学字典、患者签名核验和密钥签发，云端只接收内部服务调用。单份授权用 `MATCH`。范围授权用 `SCREEN`，院端按患者、归档截止时间和当前版本确定候选，云端逐份匹配。两者都逐份执行 `TRANSFORM` 和 `RELEASE`。部署需同时更新两库结构和 Java 11 密码工具。参见[接口与数据流](../specs/002-kpabe-archive/c_plan.md)及[本机启动](../LOCAL-RUN.md#archive)。
+方案二的[院端服务](hospital-server/src/main/java/com/medilink/server/modules/privacy/service/ArchiveService.java)和[医疗云服务](privacy-cloud/src/main/java/com/medilink/cloud/ArchiveCloudController.java)各自提供 `POST /privacy/archive`。院端负责账号、有效任职、医学字典、患者签名核验和密钥签发，云端只接收内部服务调用。单份授权用 `MATCH`。范围授权用 `SCREEN`，院端按患者、归档截止时间和当前版本确定候选，云端逐份匹配。两者都逐份执行 `TRANSFORM` 和 `RELEASE`。部署需同时更新两库结构和 Java 11 密码工具。参见[接口与数据流](../specs/002-kpabe-archive/c_plan.md)及[本机启动](../LOCAL-RUN.md#archive)。
 
-启动入口：`com.medilink.server.MediLinkServerLauncher`（`server/src/main/java`）。
+院端入口为 `com.medilink.server.MediLinkServerLauncher`，医疗云入口为 `com.medilink.cloud.PrivacyCloudApplication`。
 
 ---
 
@@ -14,11 +14,11 @@
 | --- | --- |
 | 基础框架 | Spring Boot 2.2.5、Spring Cloud Hoxton.SR3、Spring Cloud Alibaba 2.2.1 |
 | ORM | MyBatis-Plus 3.3.2（MySQL 8） |
-| 缓存 | Redis + Caffeine（cache 模块） |
-| 消息 | Spring Cloud Stream + RocketMQ（stream 模块） |
-| 分布式锁 | lock-redis 模块 |
-| 布隆过滤器 | bloom-filter-local 模块 |
-| 存储 | storage-engine 抽象，默认本地磁盘，可切换 OSS / FastDFS |
+| 缓存 | 默认 Redis，可选 Caffeine |
+| 消息 | Spring Cloud Stream + RocketMQ |
+| 分布式锁 | RedisLockRegistry |
+| 布隆过滤器 | 本地布隆过滤器 |
+| 存储 | 本地磁盘存储适配器 |
 | 文档 | Swagger2 + swagger-bootstrap-ui（`/doc.html`） |
 | 代码生成 | MapStruct、Lombok |
 | 安全 | JWT（jjwt）、ID 加密传输（IdUtil）、CORS 过滤器 |
@@ -27,38 +27,15 @@
 
 ## 2. 工程结构
 
-`server` 是一个 Maven 多模块工程：
+| 模块 | 内容 | 运行方式 |
+| --- | --- | --- |
+| [common](common/pom.xml) | 公共类型、工具、Web 支持和密码进程通信 | 库，随两个应用构建 |
+| [hospital-server](hospital-server/pom.xml) | 业务、Mapper、存储、缓存、锁、任务和消息适配 | 院端，端口 `8082` |
+| [privacy-cloud](privacy-cloud/pom.xml) | 密文托管与外包计算 | 医疗云，端口 `8083` |
 
-```
-server/
-├── pom.xml                    # 父 POM（聚合 framework + server）
-├── framework/                 # 自研框架层（medilink-framework）
-│   ├── core/                  # 常量、统一响应 R、ID 加解密、工具类
-│   ├── web/                   # CORS、全局异常、HTTP 日志、CPABE 树序列化、校验器
-│   ├── orm/mybatis-plus/      # MyBatis-Plus 配置
-│   ├── cache/                 # cache-core / cache-caffeine / cache-redis
-│   ├── schedule/              # 定时任务
-│   ├── storage-engine/        # 存储引擎抽象 + storage-engine-local（本地磁盘）
-│   ├── bloom-filter/          # 布隆过滤器（local）
-│   ├── lock/                  # 分布式锁（lock-core / lock-local / lock-redis）
-│   ├── stream/                # RocketMQ 事件流（stream-core / stream-rocketmq）
-│   └── swagger2/              # 接口文档配置
-├── server/                    # 业务模块（medilink-server，最终可执行 jar）
-│   └── src/main/
-│       ├── resources/application.yaml   # 全局配置
-│       ├── resources/mappers/           # MyBatis XML
-│       └── java/com/medilink/server/
-│           ├── MediLinkServerLauncher.java
-│           ├── common/                  # 注解、切面、缓存、拦截器、事件、定时任务、工具类
-│           └── modules/                 # 业务模块
-│               ├── user/      # 用户 + admin（属性管理）
-│               ├── file/      # 文件管理
-│               ├── recycle/   # 回收站
-│               ├── share/     # 分享
-│               ├── cpabe/     # CP-ABE 接口
-│               └── log/       # 错误日志
-└── data/                      # 运行期数据目录（见 §6）
-```
+Spring、Redis、RocketMQ 和 MyBatis-Plus 等组件通过 Maven 引入。院端的 `com.medilink.cache`、`storage`、`lock` 等包保留项目自己的适配逻辑。代码生成工具只在测试类路径上使用。
+
+院端业务在 [modules](hospital-server/src/main/java/com/medilink/server/modules/)，SQL 映射在 [mappers](hospital-server/src/main/resources/mappers/)。本机联调使用[项目启动脚本](../LOCAL-RUN.md)，脚本同时处理端口、双库及两套 Java 运行环境。
 
 ---
 
@@ -113,7 +90,7 @@ server/
 | Redis | 默认 `127.0.0.1:6379`，database 1 |
 | RocketMQ | 默认 Namesrv `127.0.0.1:9876`（Spring Cloud Stream binder） |
 
-> 代码中 `pom.xml` 默认启用 Redis 缓存 / Redis 锁 / RocketMQ 流；若不需要可注释相应依赖并关闭对应自动配置。
+院端默认使用 Redis 缓存与 Redis 锁。caffeine 与 local-lock 两个 Spring profile 可分别启用进程内缓存和锁，仅用于单进程场景。
 
 ---
 
@@ -132,12 +109,12 @@ cd server
 mvn clean package -DskipTests
 ```
 
-产物：`server/target/medilink-server.jar`。
+院端产物为 `hospital-server/target/medilink-server.jar`，医疗云为 `privacy-cloud/target/medilink-privacy-cloud.jar`。仅构建其中一个时，在 `server/` 下使用 `mvn -pl hospital-server -am package -DskipTests` 或 `mvn -pl privacy-cloud -am package -DskipTests`。
 
 ### 5.3 运行
 
 ```bash
-java -jar server/target/medilink-server.jar
+java -jar hospital-server/target/medilink-server.jar
 ```
 
 启动成功日志：
@@ -164,11 +141,11 @@ MediLink server has started successfully!
 | `data/SK/<userId>.properties` | 各用户私钥（用各自密码 AES 加密） |
 | `data/CT/<fileId>.properties` | 各文件的 CP-ABE 密文 |
 
-物理文件由本地存储引擎存放于用户主目录 `~/medilink`（`framework/core` 的 `FileUtils.generateDefaultStoreFileRealPath()`），可通过配置 `medilink.storage.engine.local.root-file-path` / `root-file-chunk-path` 修改；分片存于 `~/medilink/chunks`（过期分片由定时任务清理）。
+物理文件由本地存储引擎存放于用户主目录 `~/medilink`（`common` 的 `FileUtils.generateDefaultStoreFileRealPath()`），可通过配置 `medilink.storage.engine.local.root-file-path` / `root-file-chunk-path` 修改；分片存于 `~/medilink/chunks`（过期分片由定时任务清理）。
 
 ---
 
-## 7. 关键配置（`server/src/main/resources/application.yaml`）
+## 7. 关键配置（`hospital-server/src/main/resources/application.yaml`）
 
 | 配置 | 默认 | 说明 |
 | --- | --- | --- |
