@@ -70,7 +70,17 @@ $env:MEDILINK_DB_PASSWORD = $secrets.databasePassword
 $env:MEDILINK_DEMO_PASSWORD = $secrets.demoPassword
 
 # IDEA reads the same local values without storing passwords in shared run configurations.
+$redisConfig = Join-Path $LocalRoot 'redis.conf'
+$redisRecord = Get-ManagedProcesses | Where-Object { $_.name -eq 'redis' }
+if ($redisRecord -and (Test-ManagedProcess $redisRecord)) {
+    $redisPort = [int](Select-String -Path $redisConfig -Pattern '^port (\d+)$').Matches[0].Groups[1].Value
+} else {
+    $redisPort = 16379,26379 | Where-Object { Test-LocalBind $_ } | Select-Object -First 1
+    if (!$redisPort) { throw 'Local Redis ports 16379 and 26379 are unavailable.' }
+}
+$env:MEDILINK_REDIS_PORT = $redisPort
 $ideaProperties = [ordered]@{
+    MEDILINK_REDIS_PORT = $redisPort
     MEDILINK_S1_SERVICE_TOKEN = $cloudSecrets.serviceToken
     MEDILINK_JWT_KEY = $env:MEDILINK_JWT_KEY
     MEDILINK_ID_VECTOR = $env:MEDILINK_ID_VECTOR
@@ -138,16 +148,16 @@ GRANT SELECT, INSERT, UPDATE ON medilink_cloud.* TO 'medilink_cloud'@'127.0.0.1'
 if ($LASTEXITCODE -ne 0) { throw 'Local database creation failed.' }
 & "$PSScriptRoot/initialize-local-schema.ps1" -Mysql $mysql -ClientConfig $mysqlClientConfig -PreviousDatabase $PreviousDatabase
 
-$redisConfig = Join-Path $LocalRoot 'redis.conf'
 Write-Utf8File $redisConfig @"
 bind 127.0.0.1
-port 16379
+port $redisPort
 dir "$($LocalRoot.Replace('\','/'))/redis"
 appendonly yes
 maxmemory 128mb
 "@
-Start-ManagedProcess 'redis' $tools.redis @($redisConfig) $LocalRoot 16379
-& "$PSScriptRoot/migrate-local-state.ps1" -LocalRoot $LocalRoot -RedisCli (Join-Path (Split-Path -Parent $tools.redis) 'redis-cli.exe')
+Start-ManagedProcess 'redis' $tools.redis @($redisConfig) $LocalRoot $redisPort
+Write-Host "Local Redis: 127.0.0.1:$redisPort"
+& "$PSScriptRoot/migrate-local-state.ps1" -LocalRoot $LocalRoot -RedisPort $redisPort -RedisCli (Join-Path (Split-Path -Parent $tools.redis) 'redis-cli.exe')
 
 $rocketHome = Join-Path $LocalRoot 'tools/rocketmq-all-4.9.8-bin-release'
 if (!(Test-Path -LiteralPath (Join-Path $rocketHome 'lib'))) {
@@ -169,7 +179,7 @@ $brokerRecord = Get-ManagedProcesses | Where-Object { $_.name -eq 'broker' }
 if ($brokerRecord -and (Test-ManagedProcess $brokerRecord)) {
     $brokerPort = [int]((Select-String '^listenPort=(\d+)$' $brokerConfig).Matches[0].Groups[1].Value)
 } else {
-    $brokerPort = @(11911,21911 | Where-Object { Test-BrokerPortRange $_ } | Select-Object -First 1)[0]
+    $brokerPort = @(11911,21911 | Where-Object { Test-LocalBind @(($_ - 2), $_, ($_ + 1)) ([Net.IPAddress]::Any) } | Select-Object -First 1)[0]
     if (!$brokerPort) { throw 'The local broker, fast-remoting, and replication ports are unavailable.' }
 }
 Write-Utf8File $brokerConfig @"

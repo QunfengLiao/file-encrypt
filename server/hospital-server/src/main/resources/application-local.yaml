@@ -6,7 +6,7 @@ spring:
     password: ${MEDILINK_DB_PASSWORD}
   redis:
     host: 127.0.0.1
-    port: 16379
+    port: ${MEDILINK_REDIS_PORT:16379}
     database: 1
   cloud:
     stream:

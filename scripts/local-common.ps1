@@ -32,11 +32,11 @@ function Test-LocalPort([int]$Port) {
     finally { $client.Dispose() }
 }
 
-function Test-BrokerPortRange([int]$Port) {
+function Test-LocalBind([int[]]$Ports, [Net.IPAddress]$Address = [Net.IPAddress]::Loopback) {
     $listeners = @()
     try {
-        foreach ($number in @(($Port - 2), $Port, ($Port + 1))) {
-            $listener = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Any, $number)
+        foreach ($number in $Ports) {
+            $listener = [Net.Sockets.TcpListener]::new($Address, $number)
             $listeners += $listener
             $listener.Start()
         }

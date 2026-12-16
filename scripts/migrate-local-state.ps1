@@ -1,4 +1,4 @@
-param([Parameter(Mandatory)][string]$LocalRoot, [Parameter(Mandatory)][string]$RedisCli)
+param([Parameter(Mandatory)][string]$LocalRoot, [Parameter(Mandatory)][string]$RedisCli, [int]$RedisPort = 16379)
 
 $ErrorActionPreference = 'Stop'
 $marker = Join-Path $LocalRoot 'medilink-state-v1'
@@ -14,7 +14,7 @@ if ($previous.Count) {
 }
 
 # Transfer opaque login sessions with their TTLs. Object caches are rebuilt from MySQL under the new classes.
-$connection = @('-h','127.0.0.1','-p','16379','-n','1','--raw')
+$connection = @('-h','127.0.0.1','-p',$RedisPort,'-n','1','--raw')
 $sessionKeys = @(& $RedisCli @connection --scan --pattern '*::USER_LOGIN_*')
 if ($LASTEXITCODE -ne 0) { throw 'Cannot enumerate sessions on the project Redis instance.' }
 $oldKeys = @($sessionKeys | Where-Object { $_ -cmatch '^[^:]+::USER_LOGIN_[0-9]+$' -and !$_.StartsWith('MEDILINK_CACHE::') })
