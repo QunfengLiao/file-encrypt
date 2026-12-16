@@ -68,12 +68,12 @@
         "filter": ["CPABE.jar", "pairingParameters.properties"]
       },
       {
-        "from": "../crypto-cli/scheme-one/target/desktop-runtime",
+        "from": "../crypto/cli/target/desktop-runtime",
         "to": "runtime"
       },
       {
-        "from": "../crypto-cli/scheme-one/target/medilink-cpabe-s1.jar",
-        "to": "medilink-cpabe-s1.jar"
+        "from": "../crypto/cli/target/medilink-abe.jar",
+        "to": "medilink-abe.jar"
       }
     ],
     "appId": "com.medilink.desktop",

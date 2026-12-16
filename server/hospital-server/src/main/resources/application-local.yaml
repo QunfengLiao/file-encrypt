@@ -25,7 +25,7 @@ medilink:
   s1:
     service-token: ${MEDILINK_S1_SERVICE_TOKEN:}
     cloud-url: ${MEDILINK_S1_CLOUD_URL:http://127.0.0.1:8083}
-    jar: ${MEDILINK_LOCAL_DIR}/../crypto-cli/scheme-one/target/medilink-cpabe-s1.jar
+    jar: ${MEDILINK_LOCAL_DIR}/../crypto/cli/target/medilink-abe.jar
   local-demo-password: ${MEDILINK_DEMO_PASSWORD:MediLinkLocal123!}
   server:
     share-prefix: http://localhost:3000/share/

@@ -57,7 +57,7 @@ final class HybridBody {
         if (unusedBits(bitLength) != 0) {
             canonical[canonical.length - 1] &= (byte) (0xff << unusedBits(bitLength));
         }
-        byte[] key = Groups.mask(seed, KEY_BYTES);
+        byte[] key = CpabePrimitives.mask(seed, KEY_BYTES);
         byte[] nonce = sampleBytes(randomness, NONCE_BYTES);
         try {
             byte[] ciphertextAndTag = gcm(Cipher.ENCRYPT_MODE, key, nonce, bitLength).doFinal(canonical);
@@ -75,7 +75,7 @@ final class HybridBody {
             return null;
         }
         byte[] nonce = Arrays.copyOf(wire, NONCE_BYTES);
-        byte[] key = Groups.mask(seed, KEY_BYTES);
+        byte[] key = CpabePrimitives.mask(seed, KEY_BYTES);
         try {
             int offset = NONCE_BYTES;
             byte[] plaintext = gcm(Cipher.DECRYPT_MODE, key, nonce, bitLength)

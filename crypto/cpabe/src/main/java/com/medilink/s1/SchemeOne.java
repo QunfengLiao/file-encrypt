@@ -11,7 +11,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.miracl.core.BLS12381.*;
-import static com.medilink.s1.Groups.*;
+import static com.medilink.abe.Groups.*;
+import static com.medilink.s1.CpabePrimitives.*;
 
 /** 分别供 TA、发起端、医生端和 CSP 调用的方案一算法。 */
 final class SchemeOne {

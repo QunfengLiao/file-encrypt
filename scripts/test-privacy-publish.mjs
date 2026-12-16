@@ -30,7 +30,7 @@ function ok(r) { assert.equal(r.code,0,r.message); return r.data; }
 function denied(r) { assert.notEqual(r.code,0,'请求应被拒绝'); }
 
 function cli(role, method, params) {
-    const jar=path.join(repo,'crypto-cli/scheme-one/target/medilink-cpabe-s1.jar');
+    const jar=path.join(repo,'crypto/cli/target/medilink-abe.jar');
     const java=process.env.MEDILINK_S1_JAVA_HOME ? path.join(process.env.MEDILINK_S1_JAVA_HOME,'bin/java') : 'java';
     const run=spawnSync(java,['-Dfile.encoding=UTF-8','-jar',jar,role],{input:json({id:1,method,params})+'\n',encoding:'utf8',windowsHide:true});
     assert.equal(run.status,0,method);

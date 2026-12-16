@@ -37,7 +37,7 @@ function ok(result) {
 
 function cli(role, method, params, expected = 'success') {
     const java = process.env.MEDILINK_S1_JAVA_HOME ? path.join(process.env.MEDILINK_S1_JAVA_HOME, 'bin/java') : 'java';
-    const jar = path.join(root, 'crypto-cli/scheme-one/target/medilink-cpabe-s1.jar');
+    const jar = path.join(root, 'crypto/cli/target/medilink-abe.jar');
     const run = spawnSync(java, ['-Dfile.encoding=UTF-8', '-jar', jar, role], {
         input: JSON.stringify({ id: 1, method, params }) + '\n', encoding: 'utf8', windowsHide: true, timeout: 30000
     });

@@ -79,11 +79,22 @@ final class ReportArchive {
         }
         if (!contentHash.equals(expected)) throw new IllegalArgumentException("所选原件与登记报告的摘要不一致");
         SchemeOne.Sealed sealed = SchemeOne.encrypt(key, values, packed.toByteArray());
-        SchemeOneCli.saveNew(output.toString(), sealed.body);
+        saveNew(output.toString(), sealed.body);
         JsonObject result = JSON.toJsonTree(sealed).getAsJsonObject();
         result.addProperty("contentHash", contentHash);
         result.addProperty("cipherHash", digest(sealed.body));
         result.addProperty("cipherBytes", sealed.body.length);
         return result;
+    }
+
+    static void saveNew(String name, byte[] content) throws IOException {
+        Path target = Path.of(name).toAbsolutePath();
+        Path temp = Files.createTempFile(target.getParent(), ".s1-", ".tmp");
+        try {
+            Files.write(temp, content);
+            Files.move(temp, target);
+        } finally {
+            Files.deleteIfExists(temp);
+        }
     }
 }

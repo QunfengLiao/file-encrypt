@@ -2,9 +2,9 @@ import { execFileSync } from 'node:child_process'
 import { accessSync, existsSync } from 'node:fs'
 import path from 'node:path'
 
-// 与方案一 JAR 一起放在 Maven 的构建目录，每个系统用本机 JDK 生成对应架构的运行时。
-const target = path.resolve('../crypto-cli/scheme-one/target')
-for (const file of ['electron/res/CPABE.jar', 'electron/res/pairingParameters.properties', path.join(target, 'medilink-cpabe-s1.jar')]) {
+// 与双方案 ABE JAR 一起放在 Maven 的构建目录，每个系统用本机 JDK 生成对应架构的运行时。
+const target = path.resolve('../crypto/cli/target')
+for (const file of ['electron/res/CPABE.jar', 'electron/res/pairingParameters.properties', path.join(target, 'medilink-abe.jar')]) {
     accessSync(file)
 }
 const runtime = path.join(target, 'desktop-runtime')

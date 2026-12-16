@@ -11,7 +11,7 @@ import org.springframework.validation.annotation.Validated;
 @Validated
 @ConfigurationProperties("medilink.s1")
 public class SchemeOneConfig {
-    private String jar = "medilink-cpabe-s1.jar";
+    private String jar = "medilink-abe.jar";
     @Min(1)
     private int validityDays = 365;
 }

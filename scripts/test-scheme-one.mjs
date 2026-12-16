@@ -7,7 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 
-const jar = fileURLToPath(new URL('../crypto-cli/scheme-one/target/medilink-cpabe-s1.jar', import.meta.url));
+const jar = process.env.MEDILINK_S1_JAR || fileURLToPath(new URL('../crypto/cli/target/medilink-abe.jar', import.meta.url));
 const java = process.env.MEDILINK_S1_JAVA_HOME ? path.join(process.env.MEDILINK_S1_JAVA_HOME, 'bin', 'java') : 'java';
 const hospital = '市第一人民医院';
 const target = [hospital, '精神科', '主治医师'];

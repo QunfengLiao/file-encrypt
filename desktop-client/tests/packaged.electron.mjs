@@ -25,7 +25,7 @@ test('安装版独立加载登录页并调用随包的两种密码程序', { tim
     assert.deepEqual(await app.evaluate(({ app }) => [app.isPackaged, app.getVersion()]), [true, manifest.version])
     const resources = await app.evaluate(() => process.resourcesPath)
     const entries = require('@electron/asar').listPackage(path.join(resources, 'app.asar'))
-    for (const file of ['crypto/CPABE.jar', 'medilink-cpabe-s1.jar']) {
+    for (const file of ['crypto/CPABE.jar', 'medilink-abe.jar']) {
         const names = execFileSync('jar', ['tf', path.join(resources, file)], { encoding: 'utf8' })
         entries.push(...names.split(/\r?\n/))
     }
@@ -59,7 +59,7 @@ test('安装版独立加载登录页并调用随包的两种密码程序', { tim
 
     // 使用安装包自身的运行时与 JAR 验证 KP-ABE，避免误用构建机上的工具。
     const testEnv = { ...process.env, MEDILINK_S1_JAVA_HOME: path.join(resources, 'runtime'),
-        MEDILINK_S1_JAR: path.join(resources, 'medilink-cpabe-s1.jar') }
+        MEDILINK_S1_JAR: path.join(resources, 'medilink-abe.jar') }
     // 独立运行协议测试，避免子进程继承 node:test 上下文而跳过执行。
     delete testEnv.NODE_TEST_CONTEXT
     execFileSync(process.execPath, [require.resolve('../../scripts/test-scheme-two.mjs')], {

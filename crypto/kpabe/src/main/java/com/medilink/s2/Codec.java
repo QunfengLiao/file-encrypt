@@ -13,7 +13,7 @@ import javax.crypto.spec.*;
 import org.bouncycastle.crypto.params.*;
 import org.bouncycastle.crypto.signers.Ed25519Signer;
 import org.miracl.core.BLS12381.*;
-import static com.medilink.s1.Groups.*;
+import static com.medilink.abe.Groups.*;
 
 /** 归档协议的编码与签名。哈希前递归排序对象键，避免数据库和不同客户端改变字段顺序。 */
 final class Codec {

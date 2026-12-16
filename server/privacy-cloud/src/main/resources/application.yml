@@ -12,7 +12,7 @@ spring:
       max-request-size: 3073MB
 medilink:
   cloud:
-    crypto-jar: ${MEDILINK_S1_JAR:medilink-cpabe-s1.jar}
+    crypto-jar: ${MEDILINK_S1_JAR:medilink-abe.jar}
     objects: ${MEDILINK_CLOUD_OBJECTS:objects}
     trust-url: ${MEDILINK_S1_TRUST_URL:http://127.0.0.1:8082}
     service-token: ${MEDILINK_S1_SERVICE_TOKEN}

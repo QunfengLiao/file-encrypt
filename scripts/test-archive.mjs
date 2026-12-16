@@ -10,7 +10,7 @@ import { createArchiveFlow, packAttachment } from '../desktop-client/electron/co
 import { createJavaRpc, javaPath } from '../desktop-client/electron/controller/javaRpc.js'
 
 const dir = fileURLToPath(new URL('../.local/', import.meta.url))
-const jar = fileURLToPath(new URL('../crypto-cli/scheme-one/target/medilink-cpabe-s1.jar', import.meta.url))
+const jar = fileURLToPath(new URL('../crypto/cli/target/medilink-abe.jar', import.meta.url))
 async function api(route, token, data) {
     const result = await fetch('http://127.0.0.1:8082' + route, {
         method: data ? 'POST' : 'GET', headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: token } : {}) },

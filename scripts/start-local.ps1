@@ -197,8 +197,8 @@ if ($InfrastructureOnly) { return }
 
 $serverJar = Join-Path $RepoRoot 'server/hospital-server/target/medilink-server.jar'
 $cloudJar = Join-Path $RepoRoot 'server/privacy-cloud/target/medilink-privacy-cloud.jar'
-$s1Jar = Join-Path $RepoRoot 'crypto-cli/scheme-one/target/medilink-cpabe-s1.jar'
-if ($env:MEDILINK_S1_JAVA_HOME -and ($Build -or !(Test-Path -LiteralPath $s1Jar))) { & "$PSScriptRoot/build-scheme-one.ps1" }
+$abeJar = Join-Path $RepoRoot 'crypto/cli/target/medilink-abe.jar'
+if ($env:MEDILINK_S1_JAVA_HOME -and ($Build -or !(Test-Path -LiteralPath $abeJar))) { & "$PSScriptRoot/build-abe.ps1" }
 if ($Build -or !(Test-Path -LiteralPath $cloudJar) -or (!$ForIdea -and !(Test-Path -LiteralPath $serverJar))) { & "$PSScriptRoot/build-local.ps1" }
 $cloudRoot = Join-Path $LocalRoot 'privacy-cloud'
 New-Item -ItemType Directory -Path $cloudRoot -Force | Out-Null
@@ -211,7 +211,7 @@ foreach ($setting in @('MEDILINK_JWT_KEY','MEDILINK_ID_VECTOR','MEDILINK_DEMO_PA
 try {
     $env:MEDILINK_CLOUD_DB_PASSWORD = $cloudSecrets.databasePassword
     $savedS1Jar = $env:MEDILINK_S1_JAR
-    $env:MEDILINK_S1_JAR = $s1Jar
+    $env:MEDILINK_S1_JAR = $abeJar
     $env:MEDILINK_S1_SERVICE_TOKEN = $cloudSecrets.serviceToken
     Start-ManagedProcess 'privacy-cloud' $tools.java @('-Xmx256m','-XX:ActiveProcessorCount=2','-Dfile.encoding=UTF-8','-jar',$cloudJar) $cloudRoot 8083
 } finally {

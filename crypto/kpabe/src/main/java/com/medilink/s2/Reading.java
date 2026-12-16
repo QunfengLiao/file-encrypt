@@ -5,7 +5,7 @@ import java.math.BigInteger;
 import java.util.*;
 import javax.crypto.Cipher;
 import org.miracl.core.BLS12381.*;
-import static com.medilink.s1.Groups.*;
+import static com.medilink.abe.Groups.*;
 import static com.medilink.s2.ArchiveCrypto.*;
 import static com.medilink.s2.Codec.*;
 

@@ -4,7 +4,7 @@ import com.google.gson.*;
 import java.math.BigInteger;
 import java.nio.ByteBuffer;
 import java.util.*;
-import static com.medilink.s1.Groups.*;
+import static com.medilink.abe.Groups.*;
 import static com.medilink.s2.Codec.*;
 
 /** 三位置异或定位表。建表时按度为一的顶点剥离边，逆序回填 32 位位置和 128 位校验串。 */
@@ -61,7 +61,7 @@ final class Locator {
                 for (int j : where[item[1]]) if (j != item[0]) xor(value, table[j]);
                 table[item[0]] = value;
             }
-            return obj("salt", salt, "cells", Arrays.stream(table).map(com.medilink.s1.Groups::encode).toArray());
+            return obj("salt", salt, "cells", Arrays.stream(table).map(com.medilink.abe.Groups::encode).toArray());
         }
         throw new IllegalArgumentException();
     }
