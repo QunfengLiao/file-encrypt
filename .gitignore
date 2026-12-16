@@ -5,6 +5,8 @@
 /server/config/application-local.yml
 /crypto-cli/src/main/resources/static/
 /crypto-cli/src/sk_encrypted.txt
+/crypto/fame/src/main/resources/static/
+/crypto/fame/src/sk_encrypted.txt
 .env
 .env.*
 !.env.example
@@ -18,6 +20,8 @@
 /desktop-client/dist-electron/
 /crypto-cli/out/
 /crypto-cli/dependency-reduced-pom.xml
+/crypto/fame/out/
+/crypto/fame/dependency-reduced-pom.xml
 /desktop-client/auto-imports.d.ts
 /desktop-client/components.d.ts
 __pycache__/
