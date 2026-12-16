@@ -13,7 +13,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const local = path.join(root, '.local');
 const work = path.join(local, 'medical-demo');
 const readJson = async file => JSON.parse(await readFile(file, 'utf8'));
-const catalog = await readJson(path.join(root, 'server/server/src/main/resources/demo/medical-demo.json'));
+const catalog = await readJson(path.join(root, 'server/hospital-server/src/main/resources/demo/medical-demo.json'));
 const assets = await readJson(path.join(work, 'assets.json'));
 const tools = await readJson(path.join(local, 'tools.json'));
 const { demoPassword } = await readJson(path.join(local, 'local-secrets.json'));

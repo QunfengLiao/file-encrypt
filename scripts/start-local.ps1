@@ -195,7 +195,7 @@ Start-ManagedProcess 'namesrv' $tools.java ($mqArgs + @('org.apache.rocketmq.nam
 Start-ManagedProcess 'broker' $tools.java ($mqArgs + @('org.apache.rocketmq.broker.BrokerStartup','-c',$brokerConfig)) $LocalRoot $brokerPort
 if ($InfrastructureOnly) { return }
 
-$serverJar = Join-Path $RepoRoot 'server/server/target/medilink-server.jar'
+$serverJar = Join-Path $RepoRoot 'server/hospital-server/target/medilink-server.jar'
 $cloudJar = Join-Path $RepoRoot 'server/privacy-cloud/target/medilink-privacy-cloud.jar'
 $s1Jar = Join-Path $RepoRoot 'crypto-cli/scheme-one/target/medilink-cpabe-s1.jar'
 if ($env:MEDILINK_S1_JAVA_HOME -and ($Build -or !(Test-Path -LiteralPath $s1Jar))) { & "$PSScriptRoot/build-scheme-one.ps1" }

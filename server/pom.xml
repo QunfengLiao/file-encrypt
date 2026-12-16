@@ -5,7 +5,7 @@
     <!--项目的子模块-->
     <modules>
         <module>framework</module>
-        <module>server</module>
+        <module>hospital-server</module>
         <module>privacy-cloud</module>
     </modules>
     <!--继承 Spring-Boot 父项目，继承默认配置，使用父项目依赖版本-->
